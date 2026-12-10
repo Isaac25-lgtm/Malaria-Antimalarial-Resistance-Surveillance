@@ -171,3 +171,11 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .ch-upline{margin:0 0 8px;font-size:13.5px;line-height:1.6}
 .ch-upline b{font-size:17px}
 .sv-sec > .panel{margin-bottom:14px}
+
+/* normal channel: legend line swatches; tooltip on top of everything, solid */
+.ch-legend i.ln{width:22px;height:3px;border-radius:2px;vertical-align:4px}
+.ch-legend i.ln.dash,.ch-legend i.ln.dot{height:0;background:none;border-top:2px dashed;border-radius:0}
+.ch-legend i.ln.dot{border-top-style:dotted;border-top-width:3px}
+.ch-svg{display:block}
+.tip{background:#ffffff!important;opacity:1!important;z-index:2147483000!important;border:1px solid #c3cfdc!important;box-shadow:0 10px 30px rgba(11,37,69,.28)!important;color:#0b2545!important;font-size:12.5px!important;max-width:360px!important;padding:10px 12px!important}
+.tip .def b{display:inline;margin:0}

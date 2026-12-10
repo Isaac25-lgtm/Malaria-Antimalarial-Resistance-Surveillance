@@ -69,105 +69,171 @@ export function channelFor(series: WeekSeries | undefined, year: number, level =
     return { weeks, status: upsurgeStatus(weeks), year, excluded: screened.excluded.filter((e) => used.has(e.period.slice(0, 4))) }
 }
 
-export function ChannelChart({ weeks, showMean, h = 300 }: { weeks: ChannelWeek[]; showMean: boolean; h?: number }) {
+/** Line colours (validated for colour-blind separation; each line also differs by dash and is named at its end). */
+export const CH_COL = { cases: '#b3261e', p75: '#d97706', p50: '#6b7280', p25: '#0d9488', mean: '#7c3aed', band: '#e9f4ee', surge: '#fbe3e0' }
+
+/**
+ * The malaria normal channel, drawn the way Uganda's outbreak reports draw it: this year's weekly cases as a bold line
+ * over the 25th percentile, median and 75th percentile (threshold) lines, each named at its end, with the normal range
+ * (25th to 75th percentile) lightly shaded and the weeks of an upsurge marked. The weekly reporting rate is printed
+ * under each week.
+ */
+export function ChannelChart({ weeks, showMean, year, h = 470 }: { weeks: ChannelWeek[]; showMean: boolean; year: number; h?: number }) {
     const tip = useTip()
-    const W = 1200
-    const pad = { l: 60, r: 12, t: 12, b: 30 }
+    const W = 1280
+    const rrH = 70 // reporting strip
+    const pad = { l: 76, r: 200, t: 18, b: 64 + rrH }
     const n = weeks.length
+    const plotW = W - pad.l - pad.r
+    const plotB = h - pad.b
     const vals = weeks.flatMap((w) => [w.p75, w.cases, showMean ? w.mean2sd : null]).filter((v): v is number => v != null)
-    const { top, step } = nice(Math.max(1, ...vals) * 1.12)
-    const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, n - 1)
-    const y = (v: number) => pad.t + (1 - Math.min(v, top) / top) * (h - pad.t - pad.b)
-    // continuous runs of weeks with a baseline
-    const runs: ChannelWeek[][] = []
-    let run: ChannelWeek[] = []
-    for (const w of weeks) {
-        if (w.p75 == null) {
-            if (run.length) runs.push(run)
-            run = []
-        } else run.push(w)
-    }
-    if (run.length) runs.push(run)
-    const band = (run: ChannelWeek[], lo: (w: ChannelWeek) => number, hi: (w: ChannelWeek) => number) =>
-        'M' + run.map((w) => `${x(w.week - 1).toFixed(1)},${y(hi(w)).toFixed(1)}`).join('L') + 'L' + [...run].reverse().map((w) => `${x(w.week - 1).toFixed(1)},${y(lo(w)).toFixed(1)}`).join('L') + 'Z'
-    const line = (pts: [number, number][]) => (pts.length ? 'M' + pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join('L') : '')
-    const seg = (pick: (w: ChannelWeek) => number | null) => {
-        const out: string[] = []
-        let cur: [number, number][] = []
+    const { top, step } = nice(Math.max(1, ...vals) * 1.08)
+    const x = (i: number) => pad.l + (i * plotW) / Math.max(1, n - 1)
+    const y = (v: number) => pad.t + (1 - Math.min(v, top) / top) * (plotB - pad.t)
+    const colW = plotW / Math.max(1, n - 1)
+    const path = (pick: (w: ChannelWeek) => number | null) => {
+        let d = ''
+        let on = false
         for (const w of weeks) {
             const v = pick(w)
             if (v == null) {
-                if (cur.length) out.push(line(cur))
-                cur = []
-            } else cur.push([x(w.week - 1), y(v)])
+                on = false
+                continue
+            }
+            d += `${on ? 'L' : 'M'}${x(w.week - 1).toFixed(1)},${y(v).toFixed(1)}`
+            on = true
         }
-        if (cur.length) out.push(line(cur))
-        return out.join('')
+        return d
     }
+    // the normal range (25th to 75th percentile), in continuous runs
+    const bands: string[] = []
+    let run: ChannelWeek[] = []
+    const flush = () => {
+        if (run.length > 1)
+            bands.push('M' + run.map((w) => `${x(w.week - 1).toFixed(1)},${y(w.p75!).toFixed(1)}`).join('L') + 'L' + [...run].reverse().map((w) => `${x(w.week - 1).toFixed(1)},${y(w.p25!).toFixed(1)}`).join('L') + 'Z')
+        run = []
+    }
+    for (const w of weeks) (w.p25 != null && w.p75 != null ? run.push(w) : flush())
+    flush()
+    // weeks belonging to an upsurge: runs of 2 or more counted weeks above the threshold (a missing week breaks a run)
+    const surge = new Set<number>()
+    let cur: number[] = []
+    const close = () => {
+        if (cur.length >= CHANNEL.upsurgeWeeks) cur.forEach((k) => surge.add(k))
+        cur = []
+    }
+    for (const w of weeks) {
+        if (w.cases == null) close()
+        else if (w.lowReporting) continue
+        else if (w.zone === 'upsurge') cur.push(w.week)
+        else close()
+    }
+    close()
+    // direct labels at the right-hand end, nudged apart so they never overlap
+    const lastOf = (pick: (w: ChannelWeek) => number | null) => {
+        for (let k = weeks.length - 1; k >= 0; k--) {
+            const v = pick(weeks[k])
+            if (v != null) return { v, i: k }
+        }
+        return null
+    }
+    const series = [
+        { key: 'cases', label: `${year} confirmed cases`, col: CH_COL.cases, pick: (w: ChannelWeek) => w.cases },
+        { key: 'p75', label: '75th percentile (threshold)', col: CH_COL.p75, pick: (w: ChannelWeek) => w.p75 },
+        { key: 'p50', label: 'Median', col: CH_COL.p50, pick: (w: ChannelWeek) => w.p50 },
+        { key: 'p25', label: '25th percentile', col: CH_COL.p25, pick: (w: ChannelWeek) => w.p25 },
+        ...(showMean ? [{ key: 'mean', label: 'Mean + 2 SD', col: CH_COL.mean, pick: (w: ChannelWeek) => w.mean2sd }] : []),
+    ]
+    const labels = series
+        .map((s2) => ({ ...s2, end: lastOf(s2.pick) }))
+        .filter((s2) => s2.end)
+        .map((s2) => ({ ...s2, ly: y(s2.end!.v) }))
+        .sort((a, b) => a.ly - b.ly)
+    for (let k = 1; k < labels.length; k++) if (labels[k].ly - labels[k - 1].ly < 16) labels[k].ly = labels[k - 1].ly + 16
     const yt: number[] = []
     for (let v = 0; v <= top + 1e-9; v += step) yt.push(v)
+    const rrTop = plotB + 46 // below the week numbers
+    const rrY = (v: number) => rrTop + (1 - Math.min(100, v) / 100) * (rrH - 16)
     return (
-        <svg viewBox={`0 0 ${W} ${h}`} width="100%" role="img" aria-label="Malaria normal channel: weekly confirmed cases against the 5-year baseline">
-            {runs.map((r, i) => (
-                <g key={i}>
-                    <path d={band(r, () => 0, (w) => w.p25!)} fill={ZONE.low.fill} />
-                    <path d={band(r, (w) => w.p25!, (w) => w.p50!)} fill={ZONE.normal.fill} />
-                    <path d={band(r, (w) => w.p50!, (w) => w.p75!)} fill={ZONE.alert.fill} />
-                    <path d={band(r, (w) => w.p75!, () => top)} fill={ZONE.upsurge.fill} />
-                </g>
+        <svg viewBox={`0 0 ${W} ${h}`} width="100%" role="img" aria-label={`Malaria normal channel ${year}: weekly confirmed cases against the 25th, 50th and 75th percentiles of the 5 previous years`} className="ch-svg">
+            {/* upsurge weeks */}
+            {[...surge].map((k) => (
+                <rect key={'s' + k} x={x(k - 1) - colW / 2} y={pad.t} width={colW} height={plotB - pad.t} fill={CH_COL.surge} />
             ))}
+            {/* grid and y axis */}
             {yt.map((v) => (
                 <g key={v}>
-                    <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#fff" strokeOpacity={0.7} />
-                    <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={13} fill="#5b6b7d">{fint(v)}</text>
+                    <line x1={pad.l} x2={pad.l + plotW} y1={y(v)} y2={y(v)} stroke="#e8ecf1" />
+                    <text x={pad.l - 10} y={y(v) + 4.5} textAnchor="end" fontSize={13} fill="#5b6b7d">{fint(v)}</text>
                 </g>
             ))}
-            {weeks.filter((w) => w.week === 1 || w.week % 4 === 0).map((w) => (
-                <text key={w.week} x={x(w.week - 1)} y={h - 8} textAnchor="middle" fontSize={13} fill="#5b6b7d">W{w.week}</text>
+            <text transform={`translate(18 ${(pad.t + plotB) / 2}) rotate(-90)`} textAnchor="middle" fontSize={13} fill="#34495e" fontWeight={600}>Confirmed cases per week</text>
+            {/* normal range */}
+            {bands.map((d, k) => <path key={'b' + k} d={d} fill={CH_COL.band} />)}
+            {/* reference lines */}
+            <path d={path((w) => w.p25)} fill="none" stroke={CH_COL.p25} strokeWidth={2} strokeDasharray="2 4" strokeLinecap="round" />
+            <path d={path((w) => w.p50)} fill="none" stroke={CH_COL.p50} strokeWidth={1.6} strokeDasharray="7 5" />
+            <path d={path((w) => w.p75)} fill="none" stroke={CH_COL.p75} strokeWidth={2.4} />
+            {showMean && <path d={path((w) => w.mean2sd)} fill="none" stroke={CH_COL.mean} strokeWidth={2} strokeDasharray="12 5" />}
+            {/* this year */}
+            <path d={path((w) => w.cases)} fill="none" stroke={CH_COL.cases} strokeWidth={3} strokeLinejoin="round" />
+            {weeks.filter((w) => w.cases != null).map((w) => {
+                const up = surge.has(w.week)
+                return (
+                    <circle key={'c' + w.week} cx={x(w.week - 1)} cy={y(w.cases!)} r={up ? 5 : 3.6}
+                        fill={w.lowReporting ? '#ffffff' : up ? CH_COL.cases : '#ffffff'}
+                        stroke={w.lowReporting ? '#8a98a6' : CH_COL.cases} strokeWidth={w.lowReporting ? 1.6 : 2} strokeDasharray={w.lowReporting ? '2 2' : undefined} />
+                )
+            })}
+            {/* direct labels */}
+            {labels.map((s2) => (
+                <g key={'l' + s2.key}>
+                    <line x1={x(s2.end!.i) + 6} x2={pad.l + plotW + 8} y1={y(s2.end!.v)} y2={s2.ly} stroke={s2.col} strokeWidth={1} opacity={0.6} />
+                    <text x={pad.l + plotW + 12} y={s2.ly + 4.5} fontSize={13.5} fontWeight={s2.key === 'cases' || s2.key === 'p75' ? 700 : 500} fill="#1f2d3d">
+                        <tspan fill={s2.col}>● </tspan>
+                        {s2.label}
+                    </text>
+                </g>
             ))}
-            <path d={seg((w) => w.p75)} fill="none" stroke="#c0392b" strokeWidth={1.4} />
-            <path d={seg((w) => w.p50)} fill="none" stroke="#5b6b7d" strokeWidth={1} strokeDasharray="4 3" />
-            <path d={seg((w) => w.p25)} fill="none" stroke="#2f8f5b" strokeWidth={1} />
-            {showMean && <path d={seg((w) => w.mean2sd)} fill="none" stroke="#6c3fa8" strokeWidth={1.3} strokeDasharray="6 4" />}
-            <path d={seg((w) => w.cases)} fill="none" stroke="#0b2545" strokeWidth={2.2} />
-            {weeks.filter((w) => w.cases != null).map((w) => (
-                <circle key={w.week} cx={x(w.week - 1)} cy={y(w.cases!)} r={3.2}
-                    fill={w.lowReporting ? '#fff' : w.zone ? ZONE[w.zone].dot : '#0b2545'} stroke={w.lowReporting ? '#8a98a6' : '#fff'} strokeWidth={1.2} />
+            {/* x axis */}
+            <line x1={pad.l} x2={pad.l + plotW} y1={plotB} y2={plotB} stroke="#b8c2cc" />
+            {weeks.filter((w) => w.week === 1 || w.week % 2 === 0).map((w) => (
+                <text key={'x' + w.week} x={x(w.week - 1)} y={plotB + 18} textAnchor="middle" fontSize={12} fill="#5b6b7d">{w.week}</text>
             ))}
+            {/* reporting rate per week, printed */}
+            <text x={pad.l - 10} y={rrTop + 18} textAnchor="end" fontSize={11.5} fill="#34495e" fontWeight={600}>Reports</text>
+            <text x={pad.l - 10} y={rrTop + 32} textAnchor="end" fontSize={11.5} fill="#34495e" fontWeight={600}>received %</text>
+            <line x1={pad.l} x2={pad.l + plotW} y1={rrY(CHANNEL.minReporting)} y2={rrY(CHANNEL.minReporting)} stroke="#c0392b" strokeDasharray="3 3" strokeWidth={0.8} />
+            <text x={pad.l + plotW + 12} y={rrY(CHANNEL.minReporting) + 4} fontSize={11.5} fill="#c0392b">{CHANNEL.minReporting}% reporting line</text>
+            {weeks.filter((w) => w.rr != null && (w.rr > 0 || w.cases != null)).map((w) => {
+                const v = Math.min(100, w.rr!)
+                const low = w.rr! < CHANNEL.minReporting
+                return (
+                    <g key={'r' + w.week}>
+                        <rect x={x(w.week - 1) - colW * 0.36} y={rrY(v)} width={colW * 0.72} height={Math.max(1, rrTop + (rrH - 16) - rrY(v))} rx={2} fill={low ? '#e7a59c' : '#a9bfd2'} />
+                        <text x={x(w.week - 1)} y={rrY(v) - 3} textAnchor="middle" fontSize={9.5} fill={low ? '#a1291f' : '#34495e'}>{Math.round(w.rr!)}</text>
+                    </g>
+                )
+            })}
+            <text x={pad.l + plotW / 2} y={h - 6} textAnchor="middle" fontSize={13} fill="#34495e" fontWeight={600}>Epidemiological week</text>
+            {/* hover targets */}
             {weeks.map((w) => (
-                <rect key={'h' + w.week} x={x(w.week - 1) - (W - pad.l - pad.r) / n / 2} y={pad.t} width={(W - pad.l - pad.r) / n} height={h - pad.t - pad.b} fill="transparent"
+                <rect key={'h' + w.week} x={x(w.week - 1) - colW / 2} y={pad.t} width={colW} height={h - pad.t} fill="transparent"
                     {...tip(
                         <>
-                            <b>Week {w.week}</b>
-                            <br />
+                            <b>Week {w.week}, {year}</b>
                             Confirmed cases: {w.cases == null ? 'not reported yet' : fint(w.cases)}
                             {w.rr != null && <> · reports received {fmt(w.rr)}%</>}
                             {w.lowReporting && <><br /><i>Under {CHANNEL.minReporting}% of reports: not counted</i></>}
                             <br />
-                            75th percentile (threshold): {w.p75 == null ? '—' : fint(w.p75)} · median {w.p50 == null ? '—' : fint(w.p50)} · 25th {w.p25 == null ? '—' : fint(w.p25)}
+                            75th percentile (threshold): {w.p75 == null ? '—' : fint(w.p75)}
+                            <br />
+                            Median: {w.p50 == null ? '—' : fint(w.p50)} · 25th percentile: {w.p25 == null ? '—' : fint(w.p25)}
                             {showMean && w.mean2sd != null && <><br />Mean + 2 SD: {fint(w.mean2sd)}</>}
-                            {w.zone && <><br />{ZONE[w.zone].label}</>}
+                            {w.zone && <><br />{ZONE[w.zone].label}{surge.has(w.week) ? ' · part of an upsurge' : ''}</>}
                         </>
                     )}
                 />
-            ))}
-        </svg>
-    )
-}
-
-function ReportingBars({ weeks }: { weeks: ChannelWeek[] }) {
-    const tip = useTip()
-    const W = 1200, h = 54, l = 60, r = 12
-    const bw = (W - l - r) / weeks.length
-    const y = (v: number) => 4 + (1 - v / 100) * (h - 12)
-    return (
-        <svg viewBox={`0 0 ${W} ${h}`} width="100%" role="img" aria-label="033b reports received by week">
-            <text x={l - 6} y={h - 10} textAnchor="end" fontSize={10} fill="#5b6b7d">reports</text>
-            <line x1={l} x2={W - r} y1={y(CHANNEL.minReporting)} y2={y(CHANNEL.minReporting)} stroke="#c0392b" strokeDasharray="3 3" strokeWidth={0.8} />
-            <text x={l - 6} y={y(CHANNEL.minReporting) + 3} textAnchor="end" fontSize={10} fill="#c0392b">{CHANNEL.minReporting}%</text>
-            {weeks.filter((w) => w.rr != null).map((w) => (
-                <rect key={w.week} x={l + (w.week - 1) * bw + 1} y={y(Math.min(100, w.rr!))} width={Math.max(1, bw - 2)} height={h - 8 - y(Math.min(100, w.rr!))}
-                    fill={w.rr! < CHANNEL.minReporting ? '#e0a49c' : '#9fb7cc'} {...tip(<>Week {w.week}: {fmt(w.rr)}% of 033b reports received</>)} />
             ))}
         </svg>
     )
@@ -337,15 +403,16 @@ export function NormalChannelPanel({ c }: { c: ChannelChoice }) {
                 <>
                     <div className={`ch-status z-${s.tone}`}>{s.text}</div>
                     <UpsurgePanel c={c} compact />
-                    <ChannelChart weeks={weeks} showMean={showMean} />
-                    <ReportingBars weeks={weeks} />
-                    <div className="legend">
-                        {(['low', 'normal', 'alert', 'upsurge'] as Zone[]).map((z) => (
-                            <span key={z}><i style={{ background: ZONE[z].fill, border: '1px solid #d6dde5' }} />{ZONE[z].label}</span>
-                        ))}
-                        <span><i style={{ background: '#0b2545' }} />{year} confirmed cases</span>
-                        {showMean && <span><i style={{ background: '#6c3fa8' }} />Mean + 2 SD</span>}
-                        <span className="muted">hollow dot = under {CHANNEL.minReporting}% of reports, not counted · bars = reports received</span>
+                    <ChannelChart weeks={weeks} showMean={showMean} year={year} />
+                    <div className="legend ch-legend">
+                        <span><i className="ln" style={{ background: CH_COL.cases }} />{year} confirmed cases</span>
+                        <span><i className="ln" style={{ background: CH_COL.p75 }} />75th percentile: epidemic threshold</span>
+                        <span><i className="ln dash" style={{ borderColor: CH_COL.p50 }} />Median</span>
+                        <span><i className="ln dot" style={{ borderColor: CH_COL.p25 }} />25th percentile</span>
+                        {showMean && <span><i className="ln dash" style={{ borderColor: CH_COL.mean }} />Mean + 2 SD</span>}
+                        <span><i style={{ background: CH_COL.band }} />Normal range (25th–75th percentile)</span>
+                        <span><i style={{ background: CH_COL.surge }} />Upsurge weeks</span>
+                        <span className="muted">filled red dot = week in an upsurge · grey hollow dot = under {CHANNEL.minReporting}% of reports, not counted</span>
                     </div>
                     {excluded.length > 0 && (
                         <p className="note bad">
