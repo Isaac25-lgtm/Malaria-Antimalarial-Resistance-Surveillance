@@ -1,11 +1,11 @@
 // Weekly HMIS 033b figures from eHMIS, through the gateway's /hmis route (a second sign-in, kept separate from
 // eRegisters). Aggregate figures only; held in memory for this tab.
 import { DATA_START_YEAR, FACILITY_WEEK_CAPS, POPULATION, W033B, WEEKLY_REPORTING } from '../config/ehmis'
-import { isoWeekOf, isoWeeksInYear, period, toWeekSeries, windowPeriods, type WeekSeries } from '../engine/channel'
+import { channelPeriods, isoWeekOf, selectableYears, toWeekSeries, windowPeriods, type WeekSeries } from '../engine/channel'
 
 const BATCH = 50
 const cache = new Map<string, WeekSeries>()
-const detailCache = new Map<string, Record<string, Partial<Record<keyof typeof W033B, number>>>>()
+let generation = 0
 let signedIn: Promise<boolean> | null = null
 
 /** Whether this browser has an eHMIS session (checked once per page load). */
@@ -18,13 +18,12 @@ export function ehmisSignedIn(): Promise<boolean> {
 
 async function analytics(params: [string, string][]): Promise<{ headers: string[]; rows: string[][] }> {
     const q = new URLSearchParams(params)
+    const started = generation
     const r = await fetch('/hmis/api/analytics?' + q, { credentials: 'same-origin' })
-    if (r.status === 401) {
-        signedIn = Promise.resolve(false)
-        throw new Error('signed-out')
-    }
+    checkSession(r, started)
     if (!r.ok) throw new Error(`eHMIS answered ${r.status}`)
     const j = await r.json()
+    if (started !== generation) throw new Error('signed-out')
     return { headers: (j.headers || []).map((h: { name: string }) => h.name), rows: j.rows || [] }
 }
 
@@ -38,16 +37,26 @@ const pending = new Map<string, Promise<void>>()
  */
 export async function loadChannelSeries(ids: string[], today: string, under?: { root: string; level: number }): Promise<Map<string, WeekSeries>> {
     const { year, week } = isoWeekOf(today)
-    const periods = windowPeriods(year, week, DATA_START_YEAR).join(';')
+    const started = generation
+    const recent = windowPeriods(year, week, DATA_START_YEAR)
+    const oldest = selectableYears(year, DATA_START_YEAR).slice(-1)[0] ?? year
+    const early = channelPeriods(oldest, 1).filter(p => +p.slice(0, 4) >= DATA_START_YEAR && !recent.includes(p))
+    const windows = early.length ? [recent, early] : [recent]
     const fetchFor = async (ou: string, expect: string[]) => {
-        const g = await analytics([
+        const replies = await Promise.all(windows.map(periods => analytics([
             ['dimension', `dx:${W033B.confirmed};${WEEKLY_REPORTING}`],
-            ['dimension', `pe:${periods}`],
+            ['dimension', `pe:${periods.join(';')}`],
             ['dimension', `ou:${ou}`],
             ['skipMeta', 'true'],
-        ])
-        const got = toWeekSeries(g.rows, g.headers, W033B.confirmed, WEEKLY_REPORTING)
-        for (const [id, s] of got) cache.set(id, s)
+        ])))
+        if (started !== generation) throw new Error('signed-out')
+        const merged = new Map<string, WeekSeries>()
+        for (const g of replies) for (const [id, part] of toWeekSeries(g.rows, g.headers, W033B.confirmed, WEEKLY_REPORTING)) {
+            const series = merged.get(id) ?? new Map()
+            for (const [key, value] of part) series.set(key, value)
+            merged.set(id, series)
+        }
+        for (const [id, series] of merged) cache.set(id, series)
         for (const id of expect) if (!cache.has(id)) cache.set(id, new Map())
     }
     const waits: Promise<void>[] = []
@@ -56,7 +65,7 @@ export async function loadChannelSeries(ids: string[], today: string, under?: { 
         const key = `${under.root};LEVEL-${under.level}`
         let job = pending.get(key)
         if (!job) {
-            job = fetchFor(key, need).finally(() => pending.delete(key))
+            job = fetchFor(key, need).finally(() => { if (started === generation) pending.delete(key) })
             pending.set(key, job)
         }
         waits.push(job)
@@ -64,7 +73,7 @@ export async function loadChannelSeries(ids: string[], today: string, under?: { 
         const fresh = need.filter((id) => !pending.has(id))
         for (let i = 0; i < fresh.length; i += BATCH) {
             const batch = fresh.slice(i, i + BATCH)
-            const job = fetchFor(batch.join(';'), batch).finally(() => batch.forEach((id) => pending.delete(id)))
+            const job = fetchFor(batch.join(';'), batch).finally(() => { if (started === generation) batch.forEach(id => pending.delete(id)) })
             batch.forEach((id) => pending.set(id, job))
         }
         for (const id of need) {
@@ -73,27 +82,8 @@ export async function loadChannelSeries(ids: string[], today: string, under?: { 
         }
     }
     await Promise.all(waits)
+    if (started !== generation) throw new Error('signed-out')
     return new Map(ids.map((id) => [id, cache.get(id) || new Map()]))
-}
-
-/** Every 033b malaria figure for one place, for the weeks of one year: period -> item -> value. */
-export async function loadWeekDetail(id: string, year: number, today: string): Promise<Record<string, Partial<Record<keyof typeof W033B, number>>>> {
-    const hit = detailCache.get(id + '|' + year)
-    if (hit) return hit
-    const now = isoWeekOf(today)
-    const last = year === now.year ? now.week : isoWeeksInYear(year)
-    const periods = Array.from({ length: last }, (_, i) => period(year, i + 1)).join(';')
-    const byId = new Map<string, keyof typeof W033B>(Object.entries(W033B).map(([k, v]) => [v, k as keyof typeof W033B]))
-    const g = await analytics([['dimension', `dx:${Object.values(W033B).join(';')}`], ['dimension', `pe:${periods}`], ['filter', `ou:${id}`], ['skipMeta', 'true']])
-    const [dx, pe, v] = ['dx', 'pe', 'value'].map((n) => g.headers.indexOf(n))
-    const out: Record<string, Partial<Record<keyof typeof W033B, number>>> = {}
-    for (const r of g.rows) {
-        const key = byId.get(r[dx])
-        const n = Number(r[v])
-        if (key && Number.isFinite(n)) (out[r[pe]] ??= {})[key] = n
-    }
-    detailCache.set(id + '|' + year, out)
-    return out
 }
 
 // ---------- places the eHMIS account can see (for the normal channel's own place picker) ----------
@@ -109,10 +99,13 @@ let roots: Promise<string[]> | null = null
 const PLACE_FIELDS = 'id,name,level,parent[id]'
 
 async function getJson(path: string, params: [string, string][]): Promise<any> {
+    const started = generation
     const r = await fetch(`/hmis/api/${path}?` + new URLSearchParams(params), { credentials: 'same-origin' })
-    if (r.status === 401) throw new Error('signed-out')
+    checkSession(r, started)
     if (!r.ok) throw new Error(`eHMIS answered ${r.status}`)
-    return r.json()
+    const data = await r.json()
+    if (started !== generation) throw new Error('signed-out')
+    return data
 }
 function keep(rows: { id: string; name: string; level: number; parent?: { id: string } }[]) {
     for (const o of rows) places.set(o.id, { id: o.id, name: String(o.name).trim(), level: o.level, parent: o.parent?.id || null })
@@ -120,6 +113,7 @@ function keep(rows: { id: string; name: string; level: number; parent?: { id: st
 
 /** The account's eHMIS view roots, with the regions and districts under them (one request each). */
 export function loadEhmisPlaces(): Promise<string[]> {
+    const started = generation
     roots ??= (async () => {
         const me = await getJson('me', [['fields', 'id,dataViewOrganisationUnits[id,name,level]']])
         const rs: { id: string; name: string; level: number }[] = me.dataViewOrganisationUnits || []
@@ -130,7 +124,7 @@ export function loadEhmisPlaces(): Promise<string[]> {
         }
         return rs.map((r) => r.id)
     })().catch((e) => {
-        roots = null
+        if (started === generation) roots = null
         throw e
     })
     return roots
@@ -172,6 +166,7 @@ export async function loadPopulation(ids: string[], year: number): Promise<Map<s
         const batch = missing.slice(i, i + BATCH)
         const g = await analytics([['dimension', `dx:${POPULATION}`], ['dimension', `pe:${year};${year - 1}`], ['dimension', `ou:${batch.join(';')}`], ['skipMeta', 'true']])
         const [pe, ou, v] = ['pe', 'ou', 'value'].map((n) => g.headers.indexOf(n))
+        if ([pe, ou, v].includes(-1)) throw new Error('Unexpected eHMIS population columns')
         const got = new Map<string, Record<string, number>>()
         for (const r of g.rows) {
             const n = Number(r[v])
@@ -205,21 +200,24 @@ export async function loadWeekTotals(place: string, isFacility: boolean, wk: str
         ['filter', `pe:${wk}`],
         ['skipMeta', 'false'],
     ])
+    const started = generation
     const r = await fetch('/hmis/api/analytics?' + q, { credentials: 'same-origin' })
-    if (r.status === 401) throw new Error('signed-out')
+    checkSession(r, started)
     if (!r.ok) throw new Error(`eHMIS answered ${r.status}`)
     const j = await r.json()
+    if (started !== generation) throw new Error('signed-out')
     const H: string[] = (j.headers || []).map((h: { name: string }) => h.name)
     const [dx, ou, v] = ['dx', 'ou', 'value'].map((n) => H.indexOf(n))
+    if ([dx, ou, v].includes(-1)) throw new Error('Unexpected eHMIS weekly columns')
     const names: Record<string, { name?: string }> = j.metaData?.items || {}
     const out: WeekTotals = { totals: {}, facilities: 0, excluded: [] }
     const seen = new Set<string>()
     for (const row of j.rows || []) {
         const item = byId.get(row[dx])
         const n = Number(row[v])
-        if (!item || !Number.isFinite(n)) continue
+        if (!item || !String(row[v] ?? '').trim() || !Number.isFinite(n)) continue
         seen.add(row[ou])
-        if (n > FACILITY_WEEK_CAPS[item]) {
+        if (n < 0 || n > FACILITY_WEEK_CAPS[item]) {
             out.excluded.push({ facility: names[row[ou]]?.name || row[ou], item, value: n })
             continue
         }
@@ -229,4 +227,25 @@ export async function loadWeekTotals(place: string, isFacility: boolean, wk: str
     out.excluded.sort((a, b) => b.value - a.value)
     weekCache.set(place + '|' + wk, out)
     return out
+}
+
+export function clearWeekly() {
+    generation++
+    signedIn = null
+    roots = null
+    cache.clear()
+    pending.clear()
+    places.clear()
+    loadedUnder.clear()
+    popCache.clear()
+    weekCache.clear()
+}
+
+function checkSession(response: Response, started: number) {
+    if (started !== generation) throw new Error('signed-out')
+    if (response.status === 401) {
+        clearWeekly()
+        signedIn = Promise.resolve(false)
+        throw new Error('signed-out')
+    }
 }

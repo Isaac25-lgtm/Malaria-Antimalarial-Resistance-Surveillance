@@ -22,6 +22,7 @@ export interface Person {
 }
 
 const PEOPLE = new Map<string, Person>()
+let generation = 0
 
 export function toPerson(attrs: { attribute: string; displayName?: string; value?: string }[], today: string): Person {
     const a: Record<string, string> = {}
@@ -54,6 +55,7 @@ export const personDetail = (p: string): string => {
 
 /** Read the people not yet known, 50 at a time. People eRegisters does not return stay anonymous. */
 export async function loadPeople(eng: DataEngineLike, ids: string[], today: string, signal?: AbortSignal): Promise<number> {
+    const started = generation
     const missing = [...new Set(ids)].filter((p) => !PEOPLE.has(p))
     let added = 0
     for (let i = 0; i < missing.length; i += PEOPLE_BATCH) {
@@ -63,6 +65,7 @@ export async function loadPeople(eng: DataEngineLike, ids: string[], today: stri
             { t: { resource: 'tracker/trackedEntities', params: { trackedEntities: batch.join(','), program: PROGRAM, fields: PERSON_FIELDS, pageSize: batch.length } } },
             { signal }
         )
+        if (signal?.aborted || started !== generation) return added
         for (const t of r?.t?.trackedEntities || r?.t?.instances || []) {
             if (!t?.trackedEntity || !batch.includes(t.trackedEntity)) continue
             PEOPLE.set(t.trackedEntity, toPerson(t.attributes || [], today))
@@ -72,4 +75,7 @@ export async function loadPeople(eng: DataEngineLike, ids: string[], today: stri
     return added
 }
 
-export const clearPeople = () => PEOPLE.clear()
+export function clearPeople() {
+    generation++
+    PEOPLE.clear()
+}

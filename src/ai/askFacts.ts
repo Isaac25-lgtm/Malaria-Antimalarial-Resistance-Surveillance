@@ -5,7 +5,7 @@ import { EVIDENCE, evidence, REPEAT, type Engine } from '../engine/engine'
 import type { Period } from '../engine/types'
 import { fint, fmt } from '../ui/format'
 import { findings } from '../ui/insights'
-import { CHANNEL, isoWeekOf, normalChannel, upsurgeStatus } from '../engine/channel'
+import { CHANNEL, currentStatus, isoWeekOf, minReportingFor, normalChannel, screenSpikes, upsurgeStatus } from '../engine/channel'
 import { cachedSeries } from '../data/weekly'
 
 const ZONE_WORDS = { low: 'below the 25th percentile', normal: 'in the normal range', alert: 'in the alert zone (above the median)', upsurge: 'above the threshold (75th percentile)' } as const
@@ -16,26 +16,22 @@ export function channelFacts(eng: Engine, uid: string): string[] {
     const out: string[] = []
     const own = cachedSeries(uid)
     if (own) {
-        const s = upsurgeStatus(normalChannel(own, year))
+        const s = upsurgeStatus(normalChannel(screenSpikes(own).series, year, minReportingFor(eng.ds.units[uid]?.level ?? 3)))
         const w = s.latest
         if (w)
             out.push(
                 `Malaria normal channel for ${name(uid)} (weekly confirmed cases, HMIS 033b): in week ${w.week} of ${year} there were ${fint(w.cases)} confirmed cases against a threshold of ${fint(w.p75)} (75th percentile of the same week in ${year - CHANNEL.baselineYears}-${year - 1}); this is ${ZONE_WORDS[w.zone!]}, with ${s.weeksAbove} consecutive adequately reported weeks above the threshold, so ${name(uid)} is ${s.inUpsurge ? '' : 'not '}in upsurge.`
             )
     }
-    const up: string[] = []
-    let checked = 0
-    const walk = (id: string) => {
-        const u = eng.ds.units[id]
-        if (!u) return
-        if (id !== uid && cachedSeries(id)) {
-            checked++
-            if (upsurgeStatus(normalChannel(cachedSeries(id)!, year)).inUpsurge) up.push(name(id))
-        }
-        u.children.forEach(walk)
-    }
-    walk(uid)
-    if (checked) out.push(`Places within ${name(uid)} in malaria upsurge (2 or more adequately reported weeks in a row above the 75th percentile, HMIS 033b): ${up.length} of ${checked}${up.length ? `: ${up.slice(0, 10).join(', ')}` : ''}.`)
+    const statuses = eng.subunits(uid).flatMap(id => {
+        const series = cachedSeries(id)
+        const level = eng.ds.units[id]?.level ?? 3
+        return series ? [{ id, status: upsurgeStatus(normalChannel(screenSpikes(series).series, year, minReportingFor(level))) }] : []
+    })
+    const newest = Math.max(0, ...statuses.map(({ status }) => status.latest?.week ?? 0))
+    const current = statuses.filter(({ status }) => currentStatus(status, newest))
+    const up = current.filter(({ status }) => status.inUpsurge).map(({ id }) => name(id))
+    if (current.length) out.push(`Current places within ${name(uid)} in malaria upsurge (HMIS 033b): ${up.length} of ${current.length}${up.length ? `: ${up.slice(0, 10).join(', ')}` : ''}.`)
     return out
 }
 

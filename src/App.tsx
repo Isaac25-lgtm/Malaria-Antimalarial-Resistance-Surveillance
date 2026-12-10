@@ -1,3 +1,5 @@
+import { clearPeople } from './data/people'
+import { clearWeekly } from './data/weekly'
 import { useDataEngine } from '@dhis2/app-runtime'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { indexedKV, PatientCache, sharedComputer, wipeCache } from './data/cache'
@@ -54,9 +56,11 @@ const App = () => {
     useEffect(() => {
         const ac = new AbortController()
         const sessionChanged = (event: StorageEvent) => {
-            if (event.key !== 'mars-session') return
+            if (event.key !== 'mars-session' && event.key !== 'mars-ehmis-session') return
+            clearPeople()
+            clearWeekly()
             ac.abort()
-            setStage({ kind: 'error', message: 'The eRegisters session changed in another tab. Reload to continue.' })
+            setStage({ kind: 'error', message: 'The sign-in session changed in another tab. Reload to continue.' })
         }
         window.addEventListener('storage', sessionChanged)
         ;(async () => {

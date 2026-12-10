@@ -1,3 +1,5 @@
+import { isoWeeksInYear } from '../../src/engine/channel.ts'
+import { ASK_TOPICS, ASK_CATEGORIES, ASK_PAGES, ASK_NOTES, approvedAnswerTag } from '../../src/ai/providerContract.ts'
 // MARS - hosted build with a narrow, same-origin, READ-ONLY gateway to eRegisters (same design as the MNCAH dashboard).
 //
 // Why: eRegisters sends no CORS headers, so a browser app on another domain cannot call its API directly. This Worker
@@ -111,6 +113,11 @@ function peopleAllowed(params) {
         ids.every((x) => uid.test(x)) && new Set(ids).size === ids.length && (size == null || (/^\d+$/.test(size) && +size >= ids.length && +size <= PEOPLE_MAX))
 }
 
+function singlePersonAllowed(params) {
+    return [...params.keys()].every(key => ['program', 'fields'].includes(key) && params.getAll(key).length === 1) &&
+        params.get('program') === PROGRAM && params.get('fields') === PERSON_FIELDS
+}
+
 const journeyFields = {
     [STAGES.visit]: new Set([DE.diagnosis, DETAIL.age, DETAIL.weight, DETAIL.temperature, DETAIL.symptoms, DETAIL.patientType,
         DETAIL.referralIn, DETAIL.transferIn, DETAIL.emergency, DETAIL.outcome, DETAIL.ward, DETAIL.admitted, DETAIL.discharged,
@@ -165,7 +172,8 @@ async function proxy(request, env) {
     if ((HMIS_ANALYTICS.test(path) && !analyticsAllowed(url.searchParams, false)) ||
         (EVENT_ANALYTICS.test(path) && !analyticsAllowed(url.searchParams, true)) ||
         (EVENTS.test(path) && !eventsAllowed(url.searchParams)) ||
-        (PEOPLE.test(path) && !peopleAllowed(url.searchParams)))
+        (PEOPLE.test(path) && !peopleAllowed(url.searchParams)) ||
+        (IDENTIFIED_READ.test(path) && !singlePersonAllowed(url.searchParams)))
         return json(403, 'The query is outside MARS reporting access.')
 
     const headers = new Headers()
@@ -218,7 +226,11 @@ const ok = (obj, status = 200) => new Response(JSON.stringify(obj), { status, he
 const HMIS_COOKIE = 'MARS_HMIS'
 const HMIS_PREFIX = '/hmis'
 const hmisItems = new Set(EHMIS_ITEMS)
-const ISO_WEEK = /^20\d{2}W([1-9]|[1-4]\d|5[0-3])$/
+const ISO_WEEK = /^(20\d{2})W([1-9]|[1-4]\d|5[0-3])$/
+const isoWeekAllowed = (value) => {
+    const week = ISO_WEEK.exec(value)
+    return !!week && Number(week[2]) <= isoWeeksInYear(Number(week[1]))
+}
 const cookieValue = (header, name) => (header || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === name)?.slice(1).join('=') || ''
 const withoutCookie = (header, name) => (header || '').split(/;\s*/).filter((c) => c && !c.startsWith(name + '=')).join('; ')
 
@@ -228,18 +240,20 @@ export function hmisAnalyticsAllowed(params) {
         if (!allowed.has(key)) return false
         if (key === 'skipMeta' && (!['true', 'false'].includes(value) || params.getAll(key).length !== 1)) return false
     }
-    const seen = new Set()
+    const seen = new Map()
     for (const value of [...params.getAll('dimension'), ...params.getAll('filter')].flatMap((part) => part.split(','))) {
         const [type, items, extra] = value.split(':')
         if (extra !== undefined || !items || seen.has(type)) return false
-        seen.add(type)
         const list = items.split(';')
+        seen.set(type, list)
         if (type === 'dx' && (list.every((x) => hmisItems.has(x)) || (list.length === 1 && list[0] === POPULATION))) continue
-        if (type === 'pe' && list.length <= 400 && list.every((x) => ISO_WEEK.test(x) || /^20\d{2}$/.test(x))) continue
+        if (type === 'pe' && list.length <= 400 && list.every((x) => isoWeekAllowed(x) || /^20\d{2}$/.test(x))) continue
         if (type === 'ou' && list.length <= 300 && list.every((x) => uid.test(x) || /^LEVEL-[1-6]$/.test(x))) continue
         return false
     }
-    return seen.has('dx') && seen.has('pe') && seen.has('ou')
+    const periods = seen.get('pe')
+    if (!seen.has('dx') || !periods || !seen.has('ou')) return false
+    return seen.get('dx')[0] === POPULATION ? periods.every(value => /^20\d{2}$/.test(value)) : periods.every(isoWeekAllowed)
 }
 
 // places the eHMIS account can see, for the normal channel's own place picker: names and hierarchy only
@@ -270,14 +284,14 @@ async function hmisProxy(request, url) {
         }
         return new Response(await up.text(), { status: up.status, headers: out })
     }
-    if (path === '/logout') {
+    if (path === '/logout' && method === 'POST') {
         if (session) await fetch(EHMIS_ORIGIN + '/dhis-web-commons-security/logout.action', { headers, redirect: 'manual' }).catch(() => {})
         return new Response(null, { status: 204, headers: { 'set-cookie': `${HMIS_COOKIE}=; Path=${HMIS_PREFIX}; Max-Age=0; Secure; HttpOnly; SameSite=Lax`, 'cache-control': 'no-store' } })
     }
     if (method !== 'GET') return json(403, 'MARS is read-only: the request was blocked by the gateway.')
     const p = url.searchParams
     const allowed =
-        (path === '/api/me' && [...p.keys()].every((k) => k === 'fields') && ['id', 'id,username', HMIS_ME_FIELDS].includes(p.get('fields') || 'id')) ||
+        (path === '/api/me' && p.getAll('fields').length <= 1 && [...p.keys()].every((k) => k === 'fields') && ['id', 'id,username', HMIS_ME_FIELDS].includes(p.get('fields') || 'id')) ||
         (path === '/api/organisationUnits' && hmisPlacesAllowed(p)) ||
         (path === '/api/system/info' && ![...p.keys()].length) ||
         (path === '/api/analytics' && hmisAnalyticsAllowed(p))
@@ -286,15 +300,25 @@ async function hmisProxy(request, url) {
     const up = await fetch(EHMIS_ORIGIN + path + url.search, { headers, redirect: 'manual' })
     // an expired eHMIS session redirects to its login page: report it as signed out
     if (up.status >= 300 && up.status < 400) return json(401, 'Not signed in to eHMIS.')
+    if (path === '/api/analytics' && up.ok) {
+        const grid = await up.json()
+        const headers = Array.isArray(grid.headers) ? grid.headers.map(({ name }) => ({ name })) : []
+        const rows = Array.isArray(grid.rows) ? grid.rows : []
+        const ou = headers.findIndex(header => header.name === 'ou')
+        const items = {}
+        for (const id of new Set(rows.map(row => row[ou]))) {
+            if (typeof id !== 'string' || !uid.test(id)) continue
+            const name = grid.metaData?.items?.[id]?.name
+            if (typeof name === 'string') items[id] = { name }
+        }
+        return ok({ headers, rows, metaData: { items } })
+    }
     return new Response(up.body, { status: up.status, headers: { 'content-type': up.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } })
 }
 
 // ---------- Ask MARS with DeepSeek (same design as the MNCAH dashboard) ----------
-// The API key is a Cloudflare secret (DEEPSEEK_API_KEY): set it with `npx wrangler secret put DEEPSEEK_API_KEY`. It is
-// never sent to browsers. Only signed-in eRegisters users can call /ai/ask. Only the question and aggregate dashboard
-// statements (counts and percentages for places and periods) are sent: never patient names, IDs, dates of single visits
-// or records, whatever the identified-display switch says. The model may quote a statement only by its reference
-// ([[fact:N]]) or write qualitative text; the browser rejects any other number and any claim of resistance.
+// The provider receives only fixed topic and reference categories. Statement content stays in the browser.
+
 const DS_URL = 'https://api.deepseek.com'
 let MODEL = null
 async function pickModel(env) {
@@ -326,7 +350,8 @@ async function deepseek(env, messages, maxTokens) {
     }
 }
 async function signedIn(request) {
-    const cookie = request.headers.get('cookie') || ''
+    const session = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
+    const cookie = session ? 'JSESSIONID=' + session : ''
     if (!/JSESSIONID=/.test(cookie)) return false
     try {
         const me = await fetch(UPSTREAM + '/api/me?fields=id', { headers: { cookie, 'x-requested-with': 'XMLHttpRequest', accept: 'application/json' }, redirect: 'manual' })
@@ -346,41 +371,30 @@ function rateLimited(request) {
     if (HITS.size > 5000) HITS.clear()
     return arr.length > 30 // per 10 minutes
 }
-/** A calendar day: never needed for aggregate statements. */
-const DAY_DATE = /\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(\s+\d{4})?\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/i
-/** Text that reads like an individual patient: dropped before the provider call. */
-export const caseLike = (t) =>
-    DAY_DATE.test(String(t)) || /\bMARS-[A-Z0-9]{8}\b/.test(String(t)) ||
-    /\b(mrs?|ms|aged \d+|\d+[- ]years?[- ]old|(she|he) (died|was|had|came|tested|received)|patient name|nin)\b/i.test(String(t))
-/** Free-text questions: remove anything that looks like a personal identifier before it leaves. */
-export const redact = (q) =>
-    String(q)
-        .replace(new RegExp(DAY_DATE.source, 'gi'), '[date removed]')
-        .replace(/\bMARS-[A-Z0-9]{8}\b/g, '[removed]')
-        .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[removed]')
-        .replace(/\bC[MF][A-Z0-9]{12}\b/gi, '[removed]')
-        .replace(/(\+?256|0)\s?7\d{2}\s?\d{3}\s?\d{3}/g, '[removed]')
-        .replace(/\b\d{6,}\b/g, '[removed]')
-        .replace(/\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{11}\b/g, '[removed]')
 async function readLimited(request, max) {
     const len = Number(request.headers.get('content-length') || 0)
     if (len > max) return null
-    const text = await request.text()
-    return text.length > max ? null : text
+    if (!request.body) return ''
+    const reader = request.body.getReader()
+    const decoder = new TextDecoder()
+    let bytes = 0
+    let text = ''
+    try {
+        for (;;) {
+            const { done, value } = await reader.read()
+            if (done) return text + decoder.decode()
+            bytes += value.byteLength
+            if (bytes > max) {
+                await reader.cancel()
+                return null
+            }
+            text += decoder.decode(value, { stream: true })
+        }
+    } finally {
+        reader.releaseLock()
+    }
 }
-const ASK_SYSTEM = `You are Ask MARS, the assistant of Uganda's Ministry of Health malaria surveillance dashboard (MARS). You answer questions from district and national programme staff using ONLY the verified dashboard statements provided.
-
-RULES
-- Each statement has a reference such as [[fact:3]]. To give any figure, put that reference ALONE on its own line in "answer"; the dashboard shows the full original statement. Never write numbers, percentages, dates or quantities yourself, not even spelled out.
-- Other lines are short qualitative sentences that interpret, compare or explain, using place names exactly as given. Never name or describe individual patients.
-- MARS cannot confirm antimalarial resistance or treatment failure. Never say or imply that a drug is failing, that resistance exists, or that a repeat positive is a treatment failure. Say a pattern "needs a look" and that confirmation needs therapeutic efficacy studies, molecular markers or laboratory investigation.
-- Be careful with causes: use "may reflect", "is consistent with". Repeat positives can be new infections, missed doses or an RDT that stays positive after cure. Data entry problems (see data audit statements) can explain unusual figures.
-- If the statements do not answer the question, say so in one sentence and suggest which dashboard page to open. Do not guess.
-- Clinical treatment advice is out of scope: refer to the Uganda Clinical Guidelines.
-- Formal, clear UK English. 2 to 6 short lines, each one or two sentences. Keep the whole answer brief. No mention of AI, models or "the statements provided".
-
-OUTPUT
-Return ONLY json: {"answer":["line", "[[fact:2]]", "line"], "page": one of "overview","testing","repeats","journeys","treatment","map","dq","audit","report" or null}`
+const ASK_SYSTEM = `Choose dashboard references relevant to the supplied topic. Inputs are topic and statement category labels. A local category is the dashboard's exact answer and should come first. Reply only with JSON { "answer": ["[[fact:1]]"], "page": null }. Use only listed references and optionally these note tags: ${Object.keys(ASK_NOTES).map(key => '[[note:' + key + ']]').join(', ')}. Select a page from ${ASK_PAGES.join(', ')} or null. Choose at most six lines. When no result addresses the topic, choose [[note:insufficient]].`
 
 async function handleAI(request, env, path) {
     if (path === '/ai/status') {
@@ -409,18 +423,16 @@ async function handleAI(request, env, path) {
     } catch {
         return ok({ error: 'bad json' }, 400)
     }
-    const question = redact(String(body.question || '').slice(0, 500)).trim()
-    if (!question) return ok({ error: 'empty question' }, 400)
-    // numbering must match the browser's list, so a case-like statement is blanked, not removed
-    const facts = (Array.isArray(body.facts) ? body.facts : []).slice(0, 40).map((f) => String(f).slice(0, 600)).map((f) => (caseLike(f) ? '(not available)' : redact(f)))
-    const msg = `Place: ${redact(String(body.place || '').slice(0, 120))}\nPeriod: ${redact(String(body.period || '').slice(0, 120))}\nVerified dashboard statements:\n${facts.map((f, i) => `[[fact:${i + 1}]] ${f}`).join('\n')}\n\nQuestion: ${question}`
+    const topic = ASK_TOPICS.includes(body?.topic) ? body.topic : 'general'
+    const categories = (Array.isArray(body?.categories) ? body.categories : []).slice(0, 40)
+        .map(category => ASK_CATEGORIES.includes(category) ? category : 'unavailable')
+    const msg = JSON.stringify({ topic, statements: categories.map((category, i) => ({ ref: `[[fact:${i + 1}]]`, category })) })
     try {
-        // newer DeepSeek models spend part of the budget before answering: 700 tokens cut answers off (live, 4 Dec 2026)
         const out = await deepseek(env, [{ role: 'system', content: ASK_SYSTEM }, { role: 'user', content: msg }], 2500)
-        const answer = (Array.isArray(out.answer) ? out.answer : []).map((x) => String(x).slice(0, 600)).slice(0, 8)
-        return ok({ answer, page: typeof out.page === 'string' ? out.page : null })
-    } catch (e) {
-        return ok({ error: e instanceof Error ? e.message : 'AI service error' }, 502)
+        const answer = [...new Set((Array.isArray(out?.answer) ? out.answer : []).filter(line => approvedAnswerTag(line, categories.length)))].slice(0, 8)
+        return ok({ answer, page: ASK_PAGES.includes(out?.page) ? out.page : null })
+    } catch {
+        return ok({ error: 'Assistant temporarily unavailable.' }, 502)
     }
 }
 
@@ -451,7 +463,8 @@ export default {
         if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 303, headers: { location: '/signin.html', 'cache-control': 'no-store' } })
         const isPage = request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')
         if (isPage) {
-            const cookie = request.headers.get('cookie') || ''
+            const session = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
+            const cookie = session ? 'JSESSIONID=' + session : ''
             let ok200 = false
             if (/JSESSIONID=/.test(cookie)) {
                 try {

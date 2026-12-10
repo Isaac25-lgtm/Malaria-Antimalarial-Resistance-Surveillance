@@ -138,10 +138,11 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
       tf = document.getElementById('tf'), go = document.getElementById('go'), m = document.getElementById('m');
   // Two sign-ins (owner, 10 Dec 2026): eHMIS first (weekly HMIS 033b for the malaria normal channel), then eRegisters.
   // ?ehmis=1 signs in to eHMIS only and returns to MARS (used from the dashboard when the eHMIS session has ended).
-  var onlyEhmis = /[?&]ehmis=1\b/.test(location.search), step = 0;
+  var onlyEhmis = /[?&]ehmis=1\b/.test(location.search), step = 0, busy = true;
+  go.disabled = true;
   var SYS = ['eHMIS', 'eRegisters'];
   function setStep(k) {
-    step = k;
+    step = k; busy = false;
     document.getElementById('t').textContent = k === 0 ? 'Sign in to eHMIS' : 'Sign in to eRegisters';
     document.getElementById('sub').textContent = k === 0
       ? 'Step 1 of 2. Use your eHMIS (hmis.health.go.ug) username and password. eHMIS supplies the weekly figures for the malaria normal channel.'
@@ -155,7 +156,7 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
     (u.value ? p : u).focus();
     if (k === 1) offerSaved();
   }
-  document.getElementById('skip').onclick = function (e) { e.preventDefault(); setStep(1); };
+  document.getElementById('skip').onclick = function (e) { e.preventDefault(); if (!busy) setStep(1); };
   document.getElementById('eye').onclick = function () {
     p.type = p.type === 'password' ? 'text' : 'password';
     this.setAttribute('aria-label', p.type === 'password' ? 'Show password' : 'Hide password');
@@ -193,8 +194,9 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
     .catch(function () { setStep(onlyEhmis ? 0 : 1); });
   f.onsubmit = function (e) {
     e.preventDefault();
+    if (busy) return;
     if (!u.value.trim() || !p.value) { say('Enter your username and password.'); return; }
-    go.disabled = true; go.textContent = 'Signing in…'; m.className = 'msg';
+    busy = true; go.disabled = true; go.textContent = 'Signing in…'; m.className = 'msg';
     var body = { username: u.value.trim(), password: p.value };
     if (c.value.trim()) body.twoFactorCode = c.value.trim();
     var sys = SYS[step];
@@ -203,6 +205,7 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
       .then(function (x) {
         var st = (x.j && x.j.loginStatus) || '';
         if (x.ok && st === 'SUCCESS' && step === 0) {
+          try { localStorage.setItem('mars-ehmis-session', crypto.randomUUID()); } catch (e) {}
           if (onlyEhmis) { say('Signed in to eHMIS. Returning to MARS…', 'info'); location.replace('/'); return; }
           say('Signed in to eHMIS. Now sign in to eRegisters.', 'info');
           var keep = m.textContent; setStep(1); say(keep, 'info');
@@ -223,11 +226,11 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
           tf.style.display = 'block'; c.focus();
           say(/INCORRECT/.test(st) && c.value ? 'The two-factor code is not correct.' : 'Enter the two-factor code from your authenticator app or email.', /INCORRECT/.test(st) && c.value ? 'err' : 'info');
         } else if (MSG[st]) say(MSG[st]);
-        else if (x.status === 401 || x.status === 400) { say('Incorrect username or password.'); p.select(); }
+        else if (x.status === 401 || x.status === 400) { say('Incorrect ' + sys + ' username or password.'); p.select(); }
         else say(sys + ' could not be reached right now. Please try again in a moment.');
-        go.disabled = false; go.textContent = 'Sign in';
+        busy = false; go.disabled = false; go.textContent = 'Sign in';
       })
-      .catch(function () { say(sys + ' could not be reached right now. Please check your connection and try again.'); go.disabled = false; go.textContent = 'Sign in'; });
+      .catch(function () { say(sys + ' could not be reached right now. Please check your connection and try again.'); busy = false; go.disabled = false; go.textContent = 'Sign in'; });
   };
 })();
 </script>

@@ -146,7 +146,7 @@ export function normalChannel(series: WeekSeries, year: number, minReporting: nu
             baseline,
             cases: cur?.cases ?? null,
             rr: cur?.rr ?? null,
-            lowReporting: cur?.cases != null && minReporting > 0 && (cur.rr == null || cur.rr < minReporting),
+            lowReporting: cur != null && minReporting > 0 && (cur.rr == null || cur.rr < minReporting),
             zone: null,
         }
         if (cw.cases != null) cw.zone = zoneOf(cw.cases, cw)
@@ -170,7 +170,12 @@ export function upsurgeStatus(weeks: ChannelWeek[]): UpsurgeStatus {
     const good = withData.filter((w) => !w.lowReporting && w.zone)
     const latest = good[good.length - 1] || null
     let run = 0
-    for (let i = good.length - 1; i >= 0 && good[i].zone === 'upsurge'; i--) run++
+    for (let i = latest ? weeks.indexOf(latest) : -1; i >= 0; i--) {
+        const week = weeks[i]
+        if (week.lowReporting) continue
+        if (week.zone !== 'upsurge') break
+        run++
+    }
     return { latest, weeksAbove: run, inUpsurge: run >= CHANNEL.upsurgeWeeks, newest: withData[withData.length - 1] || null }
 }
 
@@ -180,8 +185,9 @@ export function toWeekSeries(rows: string[][], headers: string[], casesItem: str
     if ([dx, pe, ou, v].includes(-1)) throw new Error('Unexpected eHMIS analytics columns')
     const out = new Map<string, WeekSeries>()
     for (const r of rows) {
+        if (!r[ou] || !r[pe] || (r[dx] !== casesItem && r[dx] !== reportingItem)) continue
         const n = Number(r[v])
-        if (!Number.isFinite(n)) continue
+        if (!String(r[v] ?? '').trim() || !Number.isFinite(n) || n < 0 || (r[dx] === reportingItem && n > 100)) continue
         let s = out.get(r[ou])
         if (!s) out.set(r[ou], (s = new Map()))
         const pt = s.get(r[pe]) || { cases: null, rr: null }
@@ -192,4 +198,22 @@ export function toWeekSeries(rows: string[][], headers: string[], casesItem: str
     // eHMIS analytics leaves out zero values: a week with reports received but no case row had no confirmed cases
     for (const s of out.values()) for (const pt of s.values()) if (pt.cases == null && pt.rr != null && pt.rr > 0) pt.cases = 0
     return out
+}
+
+export function incidenceWeek(ids: string[], series: Map<string, WeekSeries>, year: number): number | undefined {
+    if (!ids.length) return undefined
+    for (let week = isoWeeksInYear(year); week >= 1; week--) {
+        const key = period(year, week)
+        let adequate = 0
+        for (const id of ids) {
+            const point = series.get(id)?.get(key)
+            if (point?.cases != null && (point.rr ?? 0) >= CHANNEL.minReporting) adequate++
+        }
+        if (adequate >= ids.length / 2) return week
+    }
+    return undefined
+}
+
+export function currentStatus(status: UpsurgeStatus, newest: number): boolean {
+    return status.latest !== null && status.latest.week >= newest - STALE_WEEKS
 }

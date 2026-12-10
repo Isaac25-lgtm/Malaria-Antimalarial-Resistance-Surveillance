@@ -5,9 +5,12 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 type TipApi = (content: ReactNode, action?: () => void) => {
     onMouseMove: (e: React.MouseEvent) => void
     onMouseLeave: () => void
+    onFocus: (e: React.FocusEvent) => void
+    onBlur: () => void
+    onKeyDown: (e: React.KeyboardEvent) => void
     onClick: (e: React.MouseEvent) => void
 }
-const Ctx = createContext<TipApi>(() => ({ onMouseMove: () => {}, onMouseLeave: () => {}, onClick: () => {} }))
+const Ctx = createContext<TipApi>(() => ({ onMouseMove: () => {}, onMouseLeave: () => {}, onClick: () => {}, onFocus: () => {}, onBlur: () => {}, onKeyDown: () => {} }))
 export const useTip = (): TipApi => useContext(Ctx)
 const TOUCH = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
 
@@ -42,6 +45,14 @@ export function TipProvider({ children }: { children: ReactNode }) {
             },
             onMouseLeave: () => {
                 if (!TOUCH) setTip(null)
+            },
+            onFocus: (e) => {
+                const bounds = e.currentTarget.getBoundingClientRect()
+                setTip({ content, x: bounds.left, y: bounds.bottom })
+            },
+            onBlur: () => setTip(null),
+            onKeyDown: (e) => {
+                if (e.key === 'Escape') setTip(null)
             },
             onClick: (e) => {
                 if (!TOUCH) {

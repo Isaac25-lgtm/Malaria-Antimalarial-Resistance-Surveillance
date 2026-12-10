@@ -1,3 +1,5 @@
+import { clearPeople } from '../data/people'
+import { clearWeekly } from '../data/weekly'
 import { reportingTime } from '../engine/periods'
 // Shell: sidebar, top bar (place and period), breadcrumbs, district loading bar, footer.
 import React, { useMemo, useState, type ReactNode } from 'react'
@@ -68,10 +70,12 @@ export function SignOut() {
                 e.preventDefault()
                 try {
                     try { localStorage.setItem('mars-session', crypto.randomUUID()) } catch { /* storage unavailable */ }
+                    clearPeople()
+                    clearWeekly()
                     await wipeCache()
                     localStorage.removeItem('mars-shared')
                     // end the eHMIS session too (weekly 033b for the normal channel)
-                    await fetch('/hmis/logout', { credentials: 'same-origin' }).catch(() => {})
+                    await fetch('/hmis/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
                 } finally {
                     window.location.href = out
                 }

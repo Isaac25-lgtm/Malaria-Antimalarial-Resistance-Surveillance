@@ -188,7 +188,7 @@ flowchart LR
 | eHMIS | A second sign-in (eHMIS, then eRegisters) for the weekly HMIS 033b figures. The gateway keeps the eHMIS session under its own cookie and passes only sign-in, sign-out and the 033b malaria analytics (exact items, weekly periods). Anyone without eHMIS can skip it and sees everything except the normal channel. |
 | Calculation | `src/engine/`, pure functions with no network access, tested against an independent Python reference (`validation/mars_reference.py`) |
 | Maps | Facility points and sub-county boundaries from eRegisters' own organisation-unit geometry |
-| Ask MARS | Recognised questions are answered in the browser from the engine. Other questions ("why", "explain", "compare") go to DeepSeek through the gateway when the `DEEPSEEK_API_KEY` secret is set (`npx wrangler secret put DEEPSEEK_API_KEY`), for signed-in users only, with aggregate statements for places and periods. Patient names, IDs and records are never sent. The model may quote a statement only by reference; any other number and any claim of resistance is dropped. |
+| Ask MARS | When configured, DeepSeek receives a fixed question topic and categories of available facts. It selects fact references and approved notes. The engine answer comes first when available. Question text, place names, dates and exact figures stay in the browser. |
 
 ### Switches (Cloudflare variables, `wrangler.jsonc`)
 

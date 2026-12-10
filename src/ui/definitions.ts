@@ -8,6 +8,7 @@ export interface Definition {
     source: string
 }
 const ER = 'eRegisters patient records (lab, visit and medicine registers), live'
+const ER_TEST = 'Live eRegisters malaria test records where loaded, plus eRegisters event analytics elsewhere'
 const ER105 = 'HMIS 105 monthly report in eRegisters'
 const H033 = 'HMIS 033b weekly surveillance report in eHMIS'
 const POS = 'A malaria positive is a malaria test (RDT, microscopy or PCR) with a positive result ("Positive" or "Malaria: Positive – species").'
@@ -16,16 +17,16 @@ export const DEFS: Record<string, Definition> = {
     // ---------- weekly surveillance (eHMIS HMIS 033b) ----------
     'Malaria normal channel': {
         what: 'This year\'s weekly confirmed malaria cases drawn over the range seen in the same week of the 5 previous years. Above the 75th percentile is above the epidemic threshold.',
-        formula: 'For each week: 25th, 50th and 75th percentiles of that week\'s confirmed cases in the 5 previous years (linear interpolation). Upsurge = 2 or more adequately reported weeks in a row above the 75th percentile. At district and facility level, weeks with under 80% of 033b reports are not counted.',
+        formula: 'Interpolate the 25th, 50th and 75th percentiles of the same ISO week in up to five prior years. At least three observations are required. Use week 52 in baseline years without week 53. The optional line is mean plus twice the sample standard deviation. District and facility weeks below 80% reporting are skipped. Upsurge requires two eligible successive weeks above the 75th percentile. Screened spikes are excluded.',
         source: `${H033}: 033B-CD01a Malaria (confirmed) cases; reporting rate of the 033b dataset`,
     },
     'Places in upsurge': {
         what: 'Districts (or facilities inside a district) whose weekly confirmed cases are above their own epidemic threshold.',
-        formula: 'Upsurge = at least 2 adequately reported weeks in a row above the 75th percentile of the same week in the 5 previous years. Listed most severe first.',
+        formula: 'Upsurge = at least 2 adequately reported weeks in a row above the 75th percentile of the same week in the 5 previous years. A place is stale if its last eligible week is more than four weeks behind the newest eligible place. Current places are ranked by status and cases relative to threshold.',
         source: H033,
     },
     'Weekly malaria status': {
-        what: 'The latest adequately reported week\'s 033b malaria figures for the chosen place.',
+        what: 'The latest week with a usable channel and adequate reporting for the chosen place. Values are summed from available facility records after screening.',
         source: H033,
     },
     'Confirmed cases': { what: 'Malaria cases confirmed by RDT or microscopy in the week.', formula: '033B-CD01a', source: H033 },
@@ -39,21 +40,26 @@ export const DEFS: Record<string, Definition> = {
     'RDT stock on hand': { what: 'Malaria rapid diagnostic tests in stock at the end of the week, summed over reporting facilities.', formula: '033B-TR08', source: H033 },
     'Malaria incidence by district': {
         what: 'Confirmed malaria cases per 1,000 people in the latest adequately reported week, by district. Colours follow the Ministry\'s weekly malaria status report.',
-        formula: 'Incidence = 033B-CD01a confirmed cases in the week ÷ projected population × 1,000',
-        source: `${H033}; population: 107a-PP01 Projected Population (eHMIS, current year)`,
+        formula: 'Incidence = screened 033B-CD01a confirmed cases ÷ projected population × 1,000. The map uses the latest ISO week with valid cases and at least 80% reporting in half the districts.',
+        source: `${H033}; population: 107a-PP01 in eHMIS, selected year or previous year when missing`,
     },
     'Incidence over the last 5 weeks': {
         what: 'Weekly confirmed malaria cases per 1,000 people for each district over the last 5 weeks, highest first.',
-        formula: 'Incidence = 033B-CD01a confirmed cases in the week ÷ projected population × 1,000. Weeks with under 80% of reports are marked.',
+        formula: 'Incidence = 033B-CD01a confirmed cases in the week ÷ projected population × 1,000. The table ends at the map week and shows up to five weeks in the selected year. The latest rate sets the order. Below-80% reporting is marked. Trend compares first and last values with a 10% threshold.',
         source: `${H033}; population: 107a-PP01 Projected Population`,
     },
 
     // ---------- MARS (eRegisters) ----------
-    'Malaria tests': { what: 'Malaria tests recorded in eRegisters for the place and period. Each test record counts once; a patient tested twice counts twice.', formula: 'RDT + microscopy (B/s) + PCR test records', source: ER },
-    'Positive tests': { what: `Malaria tests with a positive result. ${POS}`, formula: 'Positivity = positive ÷ (positive + negative) × 100. Tests with no result are left out.', source: ER },
-    'Positivity': { what: 'Share of malaria tests with a result that were positive.', formula: 'positive ÷ (positive + negative) × 100; blank results excluded', source: ER },
-    'RDT positivity': { what: 'Positivity of RDT tests only.', formula: 'RDT positive ÷ (RDT positive + RDT negative) × 100', source: ER },
-    'Microscopy positivity': { what: 'Positivity of blood slides (B/s) only.', formula: 'B/s positive ÷ (B/s positive + B/s negative) × 100', source: ER },
+    'Overview map': { what: 'Places in the eRegisters selection. With patient coverage it plots people positive again. Without patient coverage it plots test positivity.', formula: 'Distinct patients at the repeat visit or positives ÷ (positives + negatives) × 100, depending on the measure.', source: ER_TEST },
+    'Malaria tests by month': { what: 'Positive and negative test counts for each month.', formula: 'Count positive and negative malaria test records separately. Other results are excluded.', source: ER_TEST },
+    'Test positivity by month': { what: 'Monthly share of positive malaria results among resolved positive or negative tests.', formula: 'positive ÷ (positive + negative) × 100 per month', source: ER_TEST },
+    'Places to look at': { what: 'Facilities with the most people positive again in the selected period.', formula: 'Count distinct people at the facility of their repeat positive and rank by count.', source: ER },
+    'Key findings': { what: 'Summary of testing, treatment, repeats, stock and data quality when the corresponding figures are available.', source: `${ER_TEST}. Stock comes from ${ER105}.` },
+    'Malaria tests': { what: 'Malaria tests recorded in eRegisters for the place and period. Each test record counts once; a patient tested twice counts twice.', formula: 'RDT + microscopy (B/s) + PCR test records. RDT share = RDT tests ÷ all malaria tests × 100.', source: ER_TEST },
+    'Positive tests': { what: `Malaria tests with a positive result. ${POS}`, formula: 'Count positive test records. The percentage below the count is positives ÷ (positives + negatives) × 100. Blank, indeterminate and unmapped results are excluded.', source: ER_TEST },
+    'Positivity': { what: 'Share of malaria tests with a result that were positive.', formula: 'positive ÷ (positive + negative) × 100; blank results excluded', source: ER_TEST },
+    'RDT positivity': { what: 'Positivity of RDT tests only.', formula: 'RDT positive ÷ (RDT positive + RDT negative) × 100', source: ER_TEST },
+    'Microscopy positivity': { what: 'Positivity of blood slides (B/s) only.', formula: 'B/s positive ÷ (B/s positive + B/s negative) × 100', source: ER_TEST },
     'No result recorded': { what: `Malaria tests with no result entered more than 7 days later: a data issue, never counted as negative.`, formula: 'tests with a blank result and a test date more than 7 days ago', source: ER },
     'People who tested positive': { what: 'Different patients with at least one positive malaria test in the period.', formula: 'distinct patients with a positive test; tests on the same clinic visit count as one positive visit', source: ER },
     [`Positive again within ${REPEAT.min}–${REPEAT.max} days`]: {
@@ -72,7 +78,7 @@ export const DEFS: Record<string, Definition> = {
     'Antimalarial recorded': { what: 'Positive visits with an antimalarial entered on the same clinic visit. "Not recorded" is not "not treated", and a record does not show the medicine was taken.', formula: 'positive visits with an antimalarial ÷ positive visits × 100', source: ER },
     'Artemether/lumefantrine (AL)': { what: 'Positive visits where AL was entered on the same visit.', formula: 'positive visits with AL ÷ positive visits × 100', source: ER },
     'Given less than prescribed': { what: 'Antimalarial records where the quantity given was below the quantity prescribed.', formula: 'records with given < prescribed ÷ records with both quantities × 100', source: ER },
-    'AL stock-outs': { what: 'Facilities that reported at least one day out of AL stock in the period.', formula: 'facilities with AL stock-out days > 0 ÷ facilities with valid AL stock data', source: ER105 },
+    'AL stock-outs': { what: 'Facilities that reported at least one day out of AL stock in the period.', formula: 'Count facilities with AL stock-out days > 0. The denominator counts facilities with valid AL stock data.', source: ER105 },
     'Facilities with AL stock-outs': { what: 'Facilities that reported at least one day out of AL stock in the period.', formula: 'facilities with AL stock-out days > 0, of facilities with valid AL stock data', source: ER105 },
     'Facilities with RDT stock-outs': { what: 'Facilities that reported at least one day out of RDT stock in the period.', formula: 'facilities with RDT stock-out days > 0, of facilities with valid RDT stock data', source: ER105 },
     'Facilities using eRegisters': { what: 'Facilities that recorded malaria tests or clinic visits in eRegisters in the month.', source: `${ER}; visit counts from eRegisters analytics` },

@@ -23,8 +23,8 @@ export function Info({ k, d }: { k?: string; d?: Definition }) {
     const def = d || defOf(k)
     if (!def) return null
     return (
-        <span className="info no-export" role="button" tabIndex={0} aria-label={`About: ${def.what}`} {...tip(<DefBody d={def} />)}>
+        <button type="button" className="info no-export" aria-label={`${def.what} ${def.formula ?? ''} Source. ${def.source}`} {...tip(<DefBody d={def} />)}>
             i
-        </span>
+        </button>
     )
 }

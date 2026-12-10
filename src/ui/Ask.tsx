@@ -1,8 +1,5 @@
-// Ask MARS: answers questions about the dashboard's figures for any place and period the account can see, and opens the
-// right page. When a DeepSeek key is configured, DeepSeek answers every question (owner, 4 Dec 2026) through the
-// gateway, with aggregate statements only; the engine's own answer to the question, when it has one, is the first
-// statement. The model may quote a statement only by reference, and any other number or a claim of resistance is
-// dropped (src/ai/factReferences.ts). Without a key, or if DeepSeek fails, the engine answers.
+// The engine answers from the signed-in dashboard. DeepSeek selects local fact references and approved
+// notes using fixed categories. Questions and fact text stay in the browser.
 import { useEffect, useRef, useState } from 'react'
 import { REPEAT } from '../engine/engine'
 import { customPeriod, MON, type PeriodSets } from '../engine/periods'
@@ -12,7 +9,7 @@ import { fint, fmt } from './format'
 import { CAUTION, topFacilities } from './insights'
 import { dataAudit } from '../engine/audit'
 import { askFacts } from '../ai/askFacts'
-import { resolveFactLine } from '../ai/factReferences'
+import { askTopic, factCategory, localAnswer } from '../ai/providerContract'
 import { PAGES, useStore, type Page } from './store'
 
 const SUGG = ['How many tested positive again this month?', 'Which facilities have the most patients positive again?', 'Positivity last month', 'Is antimalarial resistance confirmed?', 'AL stock-outs', 'Tests with no result', 'Show me patient journeys']
@@ -21,16 +18,17 @@ const NO_PERIOD: Period = { id: 'none', label: 'that period', months: [] }
 type Msg = { me: boolean; text: string; go?: { unit: string; page: Page; period?: Period }; lines?: string[]; ai?: boolean; pending?: boolean }
 
 /** Ask DeepSeek through the gateway. Returns the lines that survive the fact-reference checks, or null. */
-async function askAI(question: string, place: string, period: string, facts: string[]): Promise<{ lines: string[]; page: Page | null } | null> {
+async function askAI(question: string, facts: string[], own: string | null): Promise<{ lines: string[]; page: Page | null } | null> {
     const r = await fetch('/ai/ask', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question, place, period, facts }),
+        body: JSON.stringify({ topic: askTopic(question), categories: facts.map((line, index) => index === 0 && own ? 'local' : factCategory(line)) }),
     })
     if (!r.ok) return null
     const j = await r.json()
-    const lines = (Array.isArray(j.answer) ? j.answer : []).map((x: unknown) => resolveFactLine(String(x), facts)).filter((x: string | null): x is string => !!x)
+    const selected = (Array.isArray(j.answer) ? j.answer : []).map((x: unknown) => localAnswer(x, facts)).filter((x: string | null): x is string => !!x)
+    const lines = [...new Set([...(own ? [own] : []), ...selected])]
     const page = (PAGES as readonly string[]).includes(j.page) ? (j.page as Page) : null
     return lines.length ? { lines, page } : null
 }
@@ -166,22 +164,18 @@ export default function Ask() {
         }
         const navigate = /\b(open|go to|take me|show me|navigate)\b/i.test(text)
         // DeepSeek answers every question when configured; "open ..." requests still go straight to the page
-        const useAI = aiOn && !navigate
+        const useAI = aiOn
         if (useAI) {
             const t = ' ' + text.toLowerCase() + ' '
             const u = findUnit(t) || st.unit
             const per = findPeriod(t, P) || CUR
-            if (!per.months.length) {
-                setMsgs((m) => [...m, { me: true, text }, { me: false, text: `There is no data for ${per.label} yet.` }])
-                return
-            }
-            // the engine's exact answer comes first, so the precise figure asked for can always be quoted
             const own = a?.text ? a.text.replace(/\*\*/g, '') : null
-            const facts = [...(own ? [own] : []), ...askFacts(eng, u, per, S.M)].slice(0, 40)
+            const facts = [...(own ? [own] : []), ...(per.months.length ? askFacts(eng, u, per, S.M) : [])].slice(0, 40)
+            if (a?.go && navigate) openTarget(a.go)
             const id = Date.now()
             setMsgs((m) => [...m, { me: true, text }, { me: false, text: 'Thinking…', pending: true, ai: true, lines: [String(id)] }])
             const done = (msg: Msg) => setMsgs((m) => m.map((x) => (x.pending && x.lines?.[0] === String(id) ? msg : x)))
-            askAI(text, ds.units[u]?.name || '', per.label, facts)
+            askAI(text, facts, own)
                 .then((res) =>
                     done(
                         res
@@ -270,7 +264,7 @@ export default function Ask() {
                     </form>
                     <div className="ask-note">
                         Answers use the dashboard figures your account can see.{' '}
-                        {aiOn ? 'Some questions are answered with DeepSeek, which receives only summary figures for places, never patient names or records. Do not type patient details.' : 'Patient details are never sent anywhere.'}
+                        {aiOn ? 'DeepSeek helps select a response using topic labels. Your question and dashboard figures stay in this browser.' : 'Patient details are never sent anywhere.'}
                     </div>
                 </div>
             )}

@@ -19,7 +19,7 @@ function RepeatAlertPanel() {
         <div className={`alert-panel${live ? ' live' : ''}`} role="status" aria-live="polite">
             <div className="al-head">
                 <span className={`al-dot${live ? ' pulse' : ''}`} aria-hidden="true" />
-                <b>Patients positive again</b>
+                <b>Patients positive again</b> <Info k="Patients positive again" />
                 <span className="muted"> · {CUR.label}</span>
             </div>
             {a.coverage === 'none' ? (
