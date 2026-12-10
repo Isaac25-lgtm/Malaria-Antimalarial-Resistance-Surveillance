@@ -168,3 +168,6 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .kpi:has(> .info){position:relative;padding-right:28px!important}
 .info{padding:0;background:transparent}
 .info:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ch-upline{margin:0 0 8px;font-size:13.5px;line-height:1.6}
+.ch-upline b{font-size:17px}
+.sv-sec > .panel{margin-bottom:14px}

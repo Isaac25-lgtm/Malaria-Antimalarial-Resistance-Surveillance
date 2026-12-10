@@ -5,7 +5,7 @@ import { fint, fmt } from '../format'
 import { findings, repeatAlert, topFacilities } from '../insights'
 import { Panel, SourceNote } from '../Layout'
 import { MapView } from '../maps'
-import { IncidenceSection, NormalChannelPanel, UpsurgePanel, useChannelChoice, WeeklyStatus } from '../channel'
+import { IncidenceSection, NormalChannelPanel, useChannelChoice, WeeklyStatus } from '../channel'
 import { Info } from '../Info'
 import { useStore } from '../store'
 
@@ -91,10 +91,7 @@ export function Overview() {
                         Weekly confirmed malaria from the HMIS 033b report in eHMIS: this year against the same weeks of the 5 previous years (the normal channel), the places in upsurge, the latest week's figures and incidence by district. Choose any place your eHMIS account can see; point at <Info d={{ what: 'Each figure and section has an ⓘ explaining what it is, how it is calculated and where the data come from.', source: 'MARS' }} /> for definitions.
                     </p>
                 </div>
-                <div className="ch-row">
-                    <NormalChannelPanel c={ch} />
-                    <UpsurgePanel c={ch} />
-                </div>
+                <NormalChannelPanel c={ch} />
                 <WeeklyStatus c={ch} />
                 <IncidenceSection c={ch} />
             </section>

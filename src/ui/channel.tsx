@@ -1,7 +1,7 @@
 // Malaria normal channel on the Overview (owner, 10 Dec 2026): weekly confirmed malaria from HMIS 033b (eHMIS) against
 // the 25th, 50th and 75th percentiles of the same week in the 5 previous years, and the places in upsurge.
 import { useEffect, useMemo, useState } from 'react'
-import { CHANNEL, currentStatus, incidenceWeek, isoWeekOf, isoWeeksInYear, minReportingFor, normalChannel, period, screenSpikes, selectableYears, upsurgeStatus, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
+import { CHANNEL, currentStatus, incidenceWeek, isoWeekOf, isoWeeksInYear, minReportingFor, normalChannel, period, screenSpikes, selectableYears, STALE_WEEKS, upsurgeStatus, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
 import { DATA_START_YEAR, INCIDENCE_BANDS, W033B } from '../config/ehmis'
 import { ehmisChildren, ehmisDescendants, ehmisPlace, ehmisSignedIn, loadChannelSeries, loadEhmisPlaces, loadPlacesUnder, loadPopulation, loadWeekTotals, type WeekTotals } from '../data/weekly'
 import { nice } from './charts'
@@ -71,8 +71,8 @@ export function channelFor(series: WeekSeries | undefined, year: number, level =
 
 export function ChannelChart({ weeks, showMean, h = 300 }: { weeks: ChannelWeek[]; showMean: boolean; h?: number }) {
     const tip = useTip()
-    const W = 760
-    const pad = { l: 48, r: 12, t: 10, b: 26 }
+    const W = 1200
+    const pad = { l: 60, r: 12, t: 12, b: 30 }
     const n = weeks.length
     const vals = weeks.flatMap((w) => [w.p75, w.cases, showMean ? w.mean2sd : null]).filter((v): v is number => v != null)
     const { top, step } = nice(Math.max(1, ...vals) * 1.12)
@@ -119,11 +119,11 @@ export function ChannelChart({ weeks, showMean, h = 300 }: { weeks: ChannelWeek[
             {yt.map((v) => (
                 <g key={v}>
                     <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#fff" strokeOpacity={0.7} />
-                    <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={10.5} fill="#5b6b7d">{fint(v)}</text>
+                    <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={13} fill="#5b6b7d">{fint(v)}</text>
                 </g>
             ))}
             {weeks.filter((w) => w.week === 1 || w.week % 4 === 0).map((w) => (
-                <text key={w.week} x={x(w.week - 1)} y={h - 8} textAnchor="middle" fontSize={10.5} fill="#5b6b7d">W{w.week}</text>
+                <text key={w.week} x={x(w.week - 1)} y={h - 8} textAnchor="middle" fontSize={13} fill="#5b6b7d">W{w.week}</text>
             ))}
             <path d={seg((w) => w.p75)} fill="none" stroke="#c0392b" strokeWidth={1.4} />
             <path d={seg((w) => w.p50)} fill="none" stroke="#5b6b7d" strokeWidth={1} strokeDasharray="4 3" />
@@ -157,7 +157,7 @@ export function ChannelChart({ weeks, showMean, h = 300 }: { weeks: ChannelWeek[
 
 function ReportingBars({ weeks }: { weeks: ChannelWeek[] }) {
     const tip = useTip()
-    const W = 760, h = 54, l = 48, r = 12
+    const W = 1200, h = 54, l = 60, r = 12
     const bw = (W - l - r) / weeks.length
     const y = (v: number) => 4 + (1 - v / 100) * (h - 12)
     return (
@@ -336,6 +336,7 @@ export function NormalChannelPanel({ c }: { c: ChannelChoice }) {
             ) : (
                 <>
                     <div className={`ch-status z-${s.tone}`}>{s.text}</div>
+                    <UpsurgePanel c={c} compact />
                     <ChannelChart weeks={weeks} showMean={showMean} />
                     <ReportingBars weeks={weeks} />
                     <div className="legend">
@@ -388,7 +389,7 @@ export function channelPlaces(eng: ReturnType<typeof useStore>['eng'], u: string
     return eng.facilities(u).filter((f) => f !== u).slice(0, 300)
 }
 
-export function UpsurgePanel({ c }: { c: ChannelChoice }) {
+export function UpsurgePanel({ c, compact = false }: { c: ChannelChoice; compact?: boolean }) {
     const { eng, ds, select } = useStore()
     const name = usePlaceName()
     const u = c.place
@@ -424,6 +425,24 @@ export function UpsurgePanel({ c }: { c: ChannelChoice }) {
     const kind = lvl < 3 ? 'districts' : 'health facilities'
     // open a place: in the dashboard when the eRegisters account covers it, otherwise in the normal channel only
     const open = (id: string) => (ds.units[id] ? (select(id), c.setPlace(null)) : c.setPlace(id))
+    // one line inside the normal channel panel (owner, 10 Dec 2026: the chart runs full width, no table beside it)
+    if (compact) {
+        if (state !== 'ready' || !places.length || !all.length) return null
+        return (
+            <div className="ch-upline">
+                <b className={up.length ? 'bad' : ''}>{fint(up.length)}</b> of {fint(rows.length)} {kind} in upsurge
+                {up.length > 0 && ': '}
+                {up.slice(0, 20).map((r, i) => (
+                    <span key={r.id}>
+                        {i > 0 && ', '}
+                        <span className="click" onClick={() => open(r.id)}>{name(r.id)}</span> ({r.status.weeksAbove} wk)
+                    </span>
+                ))}
+                {up.length > 20 && ` and ${fint(up.length - 20)} more`}
+                {stale.length > 0 && <span className="muted"> · {fint(stale.length)} not counted: no adequately reported week in the last {STALE_WEEKS} weeks</span>}
+            </div>
+        )
+    }
     return (
         <Panel title={`${kind[0].toUpperCase() + kind.slice(1)} in upsurge`} sub={`${name(u)} · ${c.year} · above the 75th percentile, 2+ weeks in a row`} name="Places in upsurge">
             {state === 'off' ? (
@@ -664,7 +683,7 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                                                 {name(r.id)}
                                             </td>
                                             {r.v.map((v, i) => (
-                                                <td key={i} className={`inc ${r.rr[i] != null && r.rr[i]! < CHANNEL.minReporting ? 'lowrr' : ''}`} style={{ background: incColour(v), color: (v ?? 0) >= 6 ? '#fff' : undefined }}
+                                                <td key={i} className={`inc ${r.rr[i] != null && r.rr[i]! < CHANNEL.minReporting ? 'lowrr' : ''}`} style={{ background: incColour(v), color: bandOf(v)?.text }}
                                                     title={r.rr[i] != null && r.rr[i]! < CHANNEL.minReporting ? `only ${fmt(r.rr[i])}% of reports received` : undefined}>
                                                     {f1(v)}
                                                 </td>
