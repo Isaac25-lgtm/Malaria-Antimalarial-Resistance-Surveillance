@@ -1,8 +1,11 @@
-// What of a typed question may leave the browser for DeepSeek (Round 4 follow-up, 10 Dec 2026).
-// Redacting names after the fact cannot catch ordinary names, so the question is rebuilt from an allowlist instead:
-// everyday English words, malaria and dashboard terms, short numbers, and the names of places the account can see.
-// Every other word (any patient name, village, phone number or ID) becomes "…". Names of patients loaded for
-// identified display are removed even when they are also ordinary words or place names.
+// What of a typed question may leave the browser for DeepSeek (Round 4 follow-up, 10 Dec 2026; tightened in the
+// production sweep the same day). Redacting names after the fact cannot catch ordinary names, so the question is
+// rebuilt from an allowlist instead: everyday English words, malaria and dashboard terms, and the names of places the
+// account can see. Every other word becomes "…": any patient name, village, phone number or ID, every number and every
+// month name, so no date of birth or visit date can leave. The period a question names is resolved in the browser and
+// sent as a period code. The gateway applies this same filter again with place names it reads from eRegisters itself,
+// so the browser's copy is never trusted. Names of patients loaded for identified display are removed even when they
+// are also ordinary words or place names.
 
 const ENGLISH = `a an the and or but if then than so because why what which who whose where when how is are was were be been
 being am do does did done doing have has had can could should would will shall may might must not no yes this that these
@@ -38,15 +41,16 @@ failure failures failing working efficacy surveillance hmis 033b 105 eregisters 
 alert alerts zone zones season seasonal rainy rains rain transmission prevention nets net itn itns irs spraying
 community vht vhts referral referrals admission admissions admitted children child under-five under-fives pregnant
 pregnancy women anaemia severe uncomplicated hotspot hotspots cluster clusters`
-const MONTHS = 'january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec'
+/** Month names never leave in a question (with a day and a year they make a date of birth). "may" stays: it is a verb. */
+export const MONTHS = new Set('january february march april june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec'.split(' '))
 
-const BASE = new Set([...ENGLISH.split(/\s+/), ...MALARIA.split(/\s+/), ...MONTHS.split(/\s+/)].filter(Boolean))
-const token = /[\p{L}\p{N}][\p{L}\p{N}'’/-]*/gu
+export const BASE = new Set([...ENGLISH.split(/\s+/), ...MALARIA.split(/\s+/)].filter((w) => w && !MONTHS.has(w)))
+const token = /[\p{L}\p{N}][\p{L}\p{N}'’/-]*|…/gu
 
 /** Words of place names (districts, sub-counties, facilities) the account can see, lower-cased. */
 export function placeWords(names: Iterable<string>): Set<string> {
     const out = new Set<string>()
-    for (const n of names) for (const w of n.toLowerCase().match(token) || []) out.add(w)
+    for (const n of names) for (const w of n.toLowerCase().match(token) || []) if (w !== '…') out.add(w)
     return out
 }
 
@@ -58,7 +62,8 @@ export function filterQuestion(question: string, places: Set<string>, deny: Set<
     const out: string[] = []
     for (const raw of question.slice(0, 300).match(token) || []) {
         const w = raw.toLowerCase().replace(/[’]/g, "'")
-        const ok = !deny.has(w) && (BASE.has(w) || places.has(w) || /^\d{1,4}$/.test(w) || /^w\d{1,2}$/.test(w) || /^20\d{2}w\d{1,2}$/.test(w))
+        // no numbers (except form names in BASE such as 033b and 105) and no month names, even inside a place name
+        const ok = !deny.has(w) && !MONTHS.has(w) && (BASE.has(w) || (places.has(w) && !/\d/.test(w)))
         const v = ok ? w : '…'
         if (v === '…' && out[out.length - 1] === '…') continue
         out.push(v)
@@ -66,5 +71,5 @@ export function filterQuestion(question: string, places: Set<string>, deny: Set<
     return out.join(' ')
 }
 
-/** The gateway accepts only what filterQuestion produces: lower-case words, short numbers and "…". */
+/** What filterQuestion produces: lower-case words and "…". */
 export const FILTERED_QUESTION = /^[\p{Ll}\p{N}'/ -]*(?:…[\p{Ll}\p{N}'/ -]*)*$/u

@@ -1,5 +1,6 @@
 import { clearPeople } from './data/people'
 import { clearWeekly } from './data/weekly'
+import { AUTH_CHANNEL } from './data/signout'
 import { useDataEngine } from '@dhis2/app-runtime'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { indexedKV, PatientCache, sharedComputer, wipeCache } from './data/cache'
@@ -63,6 +64,19 @@ const App = () => {
             setStage({ kind: 'error', message: 'The sign-in session changed in another tab. Reload to continue.' })
         }
         window.addEventListener('storage', sessionChanged)
+        // signed out in another tab (also when that tab's storage failed): drop this view
+        let auth: BroadcastChannel | null = null
+        try {
+            auth = new BroadcastChannel(AUTH_CHANNEL)
+            auth.onmessage = () => {
+                clearPeople()
+                clearWeekly()
+                ac.abort()
+                setStage({ kind: 'error', message: 'You signed out in another tab. Sign in again to continue.' })
+            }
+        } catch {
+            auth = null
+        }
         ;(async () => {
             try {
                 const [scope, config] = await Promise.all([loadUserScope(engine as any, ac.signal), loadConfig()])
@@ -90,6 +104,7 @@ const App = () => {
         return () => {
             ac.abort()
             window.removeEventListener('storage', sessionChanged)
+            auth?.close()
         }
     }, [engine])
     if (stage.kind === 'error')

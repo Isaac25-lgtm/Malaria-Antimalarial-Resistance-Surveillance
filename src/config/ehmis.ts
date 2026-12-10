@@ -39,6 +39,11 @@ export const INCIDENCE_BANDS: { max: number; label: string; colour: string; text
     { max: 6, label: 'Moderate: 4–5.9', colour: '#f2c94c', text: '#0b2545' },
     { max: Infinity, label: 'High: 6 or more', colour: '#d64541', text: '#ffffff' },
 ]
+/** Incidence is shown to one decimal; the band is chosen from that shown value, so a cell printed 4.0 is never green
+ *  and one printed 6.0 is never yellow. The cut-offs themselves are unchanged. */
+export const incRound = (v: number): number => Math.round(v * 10) / 10
+export const incidenceBand = (v: number | null): (typeof INCIDENCE_BANDS)[number] | null =>
+    v == null || !Number.isFinite(v) ? null : INCIDENCE_BANDS.find((b) => incRound(v) < b.max) || INCIDENCE_BANDS[INCIDENCE_BANDS.length - 1]
 
 /** Largest value one facility can plausibly report for one week. Anything above is a typing error (seen 10 Dec 2026:
  *  55,445,487 suspected cases at one health centre II; 1,160,111,177 AL tablets in stock at another) and is left out

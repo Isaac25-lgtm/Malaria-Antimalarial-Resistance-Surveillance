@@ -8,7 +8,9 @@ it('keeps everyday, malaria and place words; replaces every other word', () => {
     expect(filterQuestion('Why is malaria rising in Kyotera this week?', places)).toBe('why is malaria rising in kyotera this week')
     expect(filterQuestion('What happened to Akello Grace from Kalongo village at Acholi-Bur?', places)).toBe('what happened to … from … at acholi-bur')
     expect(filterQuestion('Did patient 0772123456 or NIN CM12345678ABCD get AL on 12/10/2026?', places)).toBe('did patient … or … get al on …')
-    expect(filterQuestion('Compare 2025 and 2026, week 49 (W49)', places)).toBe('compare 2025 and 2026 week 49 w49')
+    // numbers and month names never leave: the period is resolved in the browser and sent as a code
+    expect(filterQuestion('Compare 2025 and 2026, week 49 (W49)', places)).toBe('compare … and … week …')
+    expect(filterQuestion('Born 12 March 2025, seen on 3 may', places)).toBe('… seen on … may')
 })
 
 it('removes the names of patients loaded for identified display, even when they are ordinary or place words', () => {

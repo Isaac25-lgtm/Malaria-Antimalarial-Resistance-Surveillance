@@ -9,14 +9,15 @@ import { incidenceDistricts } from '../src/ui/channel'
 
 vi.mock('@dhis2/app-runtime', () => ({ useDataEngine: () => ({}) }))
 
-it('Ask: refuses a question not rebuilt from allowed words, and never forwards identifiers', async () => {
+it('Ask: the gateway rebuilds the question itself and never forwards identifiers', async () => {
     const { default: worker } = await import('../deploy/cloudflare/worker.js')
     const outbound: { messages: { content: string }[] }[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, opt: RequestInit) => {
-        if (url.endsWith('/api/me?fields=id')) {
+        if (url.includes('/api/organisationUnits/PaderDist01?')) {
             expect(new Headers(opt.headers).get('cookie')).toBe('JSESSIONID=round-four')
-            return Response.json({ id: 'synthetic-account' })
+            return Response.json({ name: 'Pader District', ancestors: [{ name: 'Uganda' }] })
         }
+        if (url.includes('/api/organisationUnits?')) return Response.json({ organisationUnits: [{ name: 'Pader District' }] })
         if (url.endsWith('/models')) return Response.json({ data: [{ id: 'deepseek-chat' }] })
         outbound.push(JSON.parse(String(opt.body)))
         return Response.json({ choices: [{ message: { content: JSON.stringify({ answer: ['[[fact:1]]', 'This needs a look.'], page: 'repeats' }) } }] })
@@ -26,18 +27,21 @@ it('Ask: refuses a question not rebuilt from allowed words, and never forwards i
     }), { DEEPSEEK_API_KEY: 'synthetic' })
     try {
         const privateText = 'Synthetic Person of Synthetic Village on 2 December 2026'
-        // raw text, capital letters, long numbers: refused before anything leaves
-        for (const q of [privateText, 'why is 0772123456 positive', 'call me@example.org']) expect((await ask({ question: q, facts: [] })).status).toBe(400)
+        // nothing recognisable left: refused before anything leaves
+        for (const q of ['0772123456', 'Akello 12/03/2025', '+256 772 123 456']) expect((await ask({ question: q, place: 'PaderDist01', period: '202612', facts: [] })).status).toBe(400)
         expect(outbound).toHaveLength(0)
-        // a rebuilt question is forwarded; a person-like statement is blanked and identifiers are removed
-        const response = await ask({ question: 'why did … test positive again in pader', place: 'Pader District', period: '2026',
+        // raw text sent by a modified browser is filtered again; person-like statements are blanked
+        const response = await ask({ question: `why did ${privateText} test positive again in pader`, place: 'PaderDist01', period: '202612',
             facts: ['Pader District: 66 people tested positive again.', `${privateText} tested positive.`, 'Ref MARS-ABCD2345 was seen.'] })
         expect(response.status).toBe(200)
         const sent = outbound[0].messages[1].content
         expect(sent).toContain('[[fact:1]] Pader District: 66 people tested positive again.')
         expect(sent).toContain('[[fact:2]] (not available)')
-        expect(sent).not.toMatch(/Synthetic Person|MARS-ABCD2345|2 December 2026/)
-        expect(await response.json()).toEqual({ answer: ['[[fact:1]]', 'This needs a look.'], page: 'repeats' })
+        expect(sent).toContain('[[fact:3]] (not available)')
+        expect(sent).toContain('Period: Dec 2026')
+        expect(sent).not.toMatch(/Synthetic|MARS-ABCD2345|December|\b2 /)
+        // prose from the model is never passed on
+        expect(await response.json()).toEqual({ answer: ['[[fact:1]]'], page: 'repeats' })
     } finally { vi.unstubAllGlobals() }
 })
 
@@ -54,7 +58,8 @@ it('does not count a missing week as part of a run while allowing the reporting 
 it('keeps invalid rows unknown and requires a reporting quorum for the incidence map', () => {
     const grid = toWeekSeries([[W033B.confirmed,'2026W1','D',' '],[WEEKLY_REPORTING,'2026W2','D','81']],
         ['dx','pe','ou','value'],W033B.confirmed,WEEKLY_REPORTING)
-    expect(grid.get('D')?.has('2026W1')).toBe(false)
+    // an invalid case row stays unknown (never a zero)
+    expect(grid.get('D')?.get('2026W1')?.cases ?? null).toBeNull()
     expect(incidenceWeek(['D','E','F'],grid,2026)).toBeUndefined()
     expect(incidenceWeek(['D','E'],grid,2026)).toBe(2)
 })

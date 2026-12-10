@@ -8,8 +8,8 @@ import { Rich } from './common'
 import { fint, fmt } from './format'
 import { CAUTION, topFacilities } from './insights'
 import { dataAudit } from '../engine/audit'
-import { askFacts } from '../ai/askFacts'
-import { resolveFactLine } from '../ai/factReferences'
+import { askFacts, clip600 } from '../ai/askFacts'
+import { resolveAnswer } from '../ai/askNotes'
 import { filterQuestion, placeWords } from '../ai/questionFilter'
 import { loadedNameWords } from '../data/people'
 import { ehmisPlaceNames } from '../data/weekly'
@@ -20,18 +20,10 @@ const SUGG = ['How many tested positive again this month?', 'Which facilities ha
 const NO_PERIOD: Period = { id: 'none', label: 'that period', months: [] }
 type Msg = { me: boolean; text: string; go?: { unit: string; page: Page; period?: Period }; lines?: string[]; ai?: boolean; pending?: boolean }
 
-/** Approved notes DeepSeek may add by tag. */
-const NOTES: Record<string, string> = {
-    review: 'This pattern needs a look.',
-    insufficient: 'The available dashboard figures do not answer the question.',
-    scope: 'Check the selected place and period for more context.',
-    guidance: 'For clinical treatment guidance, use the Uganda Clinical Guidelines.',
-}
-
 /**
- * Ask DeepSeek through the gateway with the question rebuilt from allowed words only (no patient names or villages can
- * leave) and aggregate statements. Returns the lines that survive the checks: quoted statements, approved notes and
- * number-free sentences without resistance claims; the engine's own answer comes first.
+ * Ask DeepSeek through the gateway. Sent: the question rebuilt from allowed words (no names, numbers or month names), the
+ * place ID, the period code and aggregate statements; the gateway checks all of it again. DeepSeek returns tags only:
+ * statements are shown verbatim and notes in their reviewed wording (src/ai/askNotes.ts). The engine's answer comes first.
  */
 async function askAI(question: string, place: string, period: string, facts: string[], own: string | null): Promise<{ lines: string[]; page: Page | null } | null> {
     const r = await fetch('/ai/ask', {
@@ -42,11 +34,7 @@ async function askAI(question: string, place: string, period: string, facts: str
     })
     if (!r.ok) return null
     const j = await r.json()
-    const resolve = (x: unknown) => {
-        const note = /^\[\[note:([a-z]+)\]\]$/.exec(String(x).trim())
-        return note ? NOTES[note[1]] ?? null : resolveFactLine(String(x), facts)
-    }
-    const selected = (Array.isArray(j.answer) ? j.answer : []).map(resolve).filter((x: string | null): x is string => !!x)
+    const selected = resolveAnswer(j.answer, facts)
     const lines = [...new Set([...(own ? [own] : []), ...selected])]
     const page = (PAGES as readonly string[]).includes(j.page) ? (j.page as Page) : null
     return selected.length ? { lines, page } : null
@@ -189,14 +177,14 @@ export default function Ask() {
             const u = findUnit(t) || st.unit
             const per = findPeriod(t, P) || CUR
             const own = a?.text ? a.text.replace(/\*\*/g, '') : null
-            const facts = [...(own ? [own] : []), ...(per.months.length ? askFacts(eng, u, per, S.M) : [])].slice(0, 40)
+            const facts = [...(own ? [clip600(own)] : []), ...(per.months.length ? askFacts(eng, u, per, S.M) : [])].slice(0, 40)
             if (a?.go && navigate) openTarget(a.go)
             const id = Date.now()
             setMsgs((m) => [...m, { me: true, text }, { me: false, text: 'Thinking…', pending: true, ai: true, lines: [String(id)] }])
             const done = (msg: Msg) => setMsgs((m) => m.map((x) => (x.pending && x.lines?.[0] === String(id) ? msg : x)))
             // only allowed words leave the browser: patient names and villages become "…"
             const sent = filterQuestion(text, placeWords([...Object.values(ds.units).map((x) => x.name), ...ehmisPlaceNames()]), loadedNameWords())
-            askAI(sent || '…', ds.units[u]?.name || '', per.label, facts, own)
+            askAI(sent || '…', u, per.id, facts, own)
                 .then((res) =>
                     done(
                         res
@@ -285,7 +273,7 @@ export default function Ask() {
                     </form>
                     <div className="ask-note">
                         Answers use the dashboard figures your account can see.{' '}
-                        {aiOn ? 'Questions are answered with DeepSeek, which receives your question with any unrecognised word (such as a person’s name) removed, and summary figures for places. Patient names and records are never sent.' : 'Patient details are never sent anywhere.'}
+                        {aiOn ? 'Questions are answered with DeepSeek, which receives your question with every unrecognised word, number and month name removed, and summary figures for places. It chooses which dashboard figures and reviewed notes to show; it does not write the answer. Patient names and records are never sent.' : 'Patient details are never sent anywhere.'}
                     </div>
                 </div>
             )}
