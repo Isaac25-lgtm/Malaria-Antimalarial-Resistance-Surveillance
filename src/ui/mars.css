@@ -113,3 +113,58 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .ask-lines p{margin:0 0 6px}
 .ask-lines p:last-child{margin-bottom:0}
 .ask-ai{margin-top:6px;font-size:11px;color:var(--ink2)}
+
+/* malaria normal channel */
+.ch-row{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.ch-row{grid-template-columns:1fr}}
+.ch-status{display:inline-block;margin:2px 0 6px;padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px;background:#eef2f6;color:#0b2545}
+.ch-status.z-upsurge{background:#fde4e1;color:#8f1d14}
+.ch-status.z-alert{background:#fff3cd;color:#6b5200}
+.ch-status.z-normal,.ch-status.z-low{background:#e6f4ea;color:#1e6b3a}
+.ch-toggle{font-size:12px;font-weight:400;display:inline-flex;gap:5px;align-items:center;margin-left:8px}
+.ch-count{font-size:14px;margin:2px 0 8px}.ch-count b{font-size:22px;margin-right:4px}
+.ch-off{padding:6px 0}.ch-off p{margin:0 0 10px}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.wk-item{border:1px solid #e3e9f0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:#fafcfe}
+.wk-item span{font-size:12px;color:var(--ink2)}.wk-item b{font-size:20px;color:#0b2545;font-variant-numeric:tabular-nums}.wk-item small{font-size:11px;color:var(--ink2)}
+.bad{color:#b3261e;font-weight:700}
+.ch-row .mini-tbl th,.ch-row .mini-tbl td{white-space:nowrap}
+.ch-row .mini-tbl td:first-child{white-space:normal}
+.ch-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 8px}
+.ch-controls label{display:flex;flex-direction:column;font-size:11.5px;color:var(--ink2);gap:2px}
+.ch-controls select{font-size:13px;padding:4px 6px;border-radius:7px;border:1px solid #c3cfdc;max-width:260px}
+
+/* ⓘ definitions */
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1.3px solid currentColor;font:italic 700 10px/1 Georgia,serif;opacity:.75;cursor:help;vertical-align:1px;margin-left:3px}
+.info:hover,.info:focus{opacity:1;outline:none}
+.def{display:block;max-width:360px;line-height:1.45}
+
+/* Overview: surveillance first, then MARS */
+.sec-head{margin:6px 0 12px}
+.sec-head h2{margin:2px 0 4px;font-size:22px;color:#0b2545}
+.sec-head p{margin:0;max-width:980px;font-size:13.5px;line-height:1.55;color:#34495e}
+.sec-tag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1f5c82}
+.sec-tag.light{color:#ffe08a}
+.sv-sec{margin-bottom:26px}
+.ch-row2{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.ch-row2{grid-template-columns:1fr}}
+.inc-tbl td.inc{text-align:center;font-variant-numeric:tabular-nums;border:1px solid #fff;min-width:46px}
+.inc-tbl td.lowrr{text-decoration:underline dotted;text-underline-offset:3px}
+.inc-tbl tr.hl td:first-child{font-weight:800}
+.mars-sec{margin-top:30px;padding-top:4px;border-top:3px solid #e0bd6c}
+.mars-hero{display:flex;gap:22px;align-items:flex-start;margin:18px 0 16px;padding:22px 26px;border-radius:16px;color:#fff;
+  background:linear-gradient(120deg,#0b2545 0%,#13406b 55%,#1f5c82 100%);box-shadow:0 10px 26px rgba(11,37,69,.22)}
+.mars-hero h2{margin:4px 0 8px;font-size:26px;color:#fff}
+.mars-hero p{margin:0 0 14px;max-width:900px;line-height:1.6;font-size:14px;color:#e4edf5}
+.mars-badge{flex:none;width:86px;height:86px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;letter-spacing:.06em;color:#0b2545;background:linear-gradient(135deg,#ffe08a,#c9a04a);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+.mars-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.mars-pillars a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#fff;text-decoration:none}
+.mars-pillars a:hover{background:rgba(255,255,255,.16)}
+.mars-pillars a span{font-size:12px;color:#cfe0ee}
+@media (max-width:700px){.mars-hero{flex-direction:column}.mars-badge{width:64px;height:64px;font-size:18px}}
+
+.kpi-content{flex:1;align-self:stretch;color:inherit;text-decoration:none}
+.kpi > .info{position:absolute;top:10px;right:10px}
+.kpi:has(> .info){position:relative;padding-right:28px!important}
+.info{padding:0;background:transparent}
+.info:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -22,6 +22,7 @@ export interface Person {
 }
 
 const PEOPLE = new Map<string, Person>()
+let generation = 0
 
 export function toPerson(attrs: { attribute: string; displayName?: string; value?: string }[], today: string): Person {
     const a: Record<string, string> = {}
@@ -43,6 +44,14 @@ export function toPerson(attrs: { attribute: string; displayName?: string; value
 }
 
 export const personOf = (p: string): Person | undefined => PEOPLE.get(p)
+/** Every word of the names, villages and parishes held for identified display: never sent to Ask MARS's provider. */
+export function loadedNameWords(): Set<string> {
+    const out = new Set<string>()
+    for (const x of PEOPLE.values())
+        for (const v of [x.name, x.village, x.parish, ...x.all.map((a) => a.value)])
+            for (const w of String(v || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’/-]*/gu) || []) out.add(w)
+    return out
+}
 /** The name when identified display is on and known, otherwise the anonymous ID. */
 export const personLabel = (p: string, identified: boolean): string => (identified && PEOPLE.get(p)?.name) || anonId(p)
 /** Sex, age and village, for a second line under the name. */
@@ -54,6 +63,7 @@ export const personDetail = (p: string): string => {
 
 /** Read the people not yet known, 50 at a time. People eRegisters does not return stay anonymous. */
 export async function loadPeople(eng: DataEngineLike, ids: string[], today: string, signal?: AbortSignal): Promise<number> {
+    const started = generation
     const missing = [...new Set(ids)].filter((p) => !PEOPLE.has(p))
     let added = 0
     for (let i = 0; i < missing.length; i += PEOPLE_BATCH) {
@@ -63,6 +73,7 @@ export async function loadPeople(eng: DataEngineLike, ids: string[], today: stri
             { t: { resource: 'tracker/trackedEntities', params: { trackedEntities: batch.join(','), program: PROGRAM, fields: PERSON_FIELDS, pageSize: batch.length } } },
             { signal }
         )
+        if (signal?.aborted || started !== generation) return added
         for (const t of r?.t?.trackedEntities || r?.t?.instances || []) {
             if (!t?.trackedEntity || !batch.includes(t.trackedEntity)) continue
             PEOPLE.set(t.trackedEntity, toPerson(t.attributes || [], today))
@@ -72,4 +83,7 @@ export async function loadPeople(eng: DataEngineLike, ids: string[], today: stri
     return added
 }
 
-export const clearPeople = () => PEOPLE.clear()
+export function clearPeople() {
+    generation++
+    PEOPLE.clear()
+}

@@ -81,7 +81,7 @@ describe('gateway (worker.js)', async () => {
     it('person records (names) are refused unless identified display is on', async () => {
         upstreamOk()
         expect((await call('/api/tracker/trackedEntities/AbCdEfGhIjK')).status).toBe(403)
-        expect((await call('/api/tracker/trackedEntities/AbCdEfGhIjK', 'GET', env({ MARS_IDENTIFIED: '1' }))).status).toBe(200)
+        expect((await call(`/api/tracker/trackedEntities/AbCdEfGhIjK?program=${PROGRAM}&fields=trackedEntity,attributes[attribute,displayName,value]`, 'GET', env({ MARS_IDENTIFIED: '1' }))).status).toBe(200)
     })
     it('events cannot be expanded into person details', async () => {
         upstreamOk()

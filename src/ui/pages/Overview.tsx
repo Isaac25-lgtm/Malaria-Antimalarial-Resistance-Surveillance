@@ -2,9 +2,11 @@ import { StackedMonths, LineChart } from '../charts'
 import { REPEAT } from '../../engine/engine'
 import { Caution, Findings, Kpi, monthPers, PageHead } from '../common'
 import { fint, fmt } from '../format'
-import { findings, repeatAlert, SUSPECTED_DEF, topFacilities } from '../insights'
+import { findings, repeatAlert, topFacilities } from '../insights'
 import { Panel, SourceNote } from '../Layout'
 import { MapView } from '../maps'
+import { IncidenceSection, NormalChannelPanel, UpsurgePanel, useChannelChoice, WeeklyStatus } from '../channel'
+import { Info } from '../Info'
 import { useStore } from '../store'
 
 /** Front-page alert: patients positive again and where they are. The dot pulses while there are any. */
@@ -17,7 +19,7 @@ function RepeatAlertPanel() {
         <div className={`alert-panel${live ? ' live' : ''}`} role="status" aria-live="polite">
             <div className="al-head">
                 <span className={`al-dot${live ? ' pulse' : ''}`} aria-hidden="true" />
-                <b>Patients positive again</b>
+                <b>Patients positive again</b> <Info k="Patients positive again" />
                 <span className="muted"> · {CUR.label}</span>
             </div>
             {a.coverage === 'none' ? (
@@ -68,6 +70,7 @@ function RepeatAlertPanel() {
 }
 
 export function Overview() {
+    const ch = useChannelChoice()
     const { eng, st, CUR, M, select, go } = useStore()
     const u = st.unit
     const t = eng.testing(u, CUR)
@@ -78,12 +81,46 @@ export function Overview() {
     const top = p ? topFacilities(eng, u, CUR, 6) : []
     return (
         <div className="page">
-            <PageHead title="Overview" lede="Malaria testing, patients who test positive again, treatment and stock, from eRegisters patient records." />
+            <PageHead title="Overview" lede="Weekly malaria surveillance for any place your eHMIS account can see, then MARS: patients who test positive again, their treatment and the quality of the data behind it." />
+
+            <section className="sv-sec" aria-labelledby="sv-h">
+                <div className="sec-head">
+                    <span className="sec-tag">Malaria surveillance</span>
+                    <h2 id="sv-h">Is malaria above normal, and where?</h2>
+                    <p>
+                        Weekly confirmed malaria from the HMIS 033b report in eHMIS: this year against the same weeks of the 5 previous years (the normal channel), the places in upsurge, the latest week's figures and incidence by district. Choose any place your eHMIS account can see; point at <Info d={{ what: 'Each figure and section has an ⓘ explaining what it is, how it is calculated and where the data come from.', source: 'MARS' }} /> for definitions.
+                    </p>
+                </div>
+                <div className="ch-row">
+                    <NormalChannelPanel c={ch} />
+                    <UpsurgePanel c={ch} />
+                </div>
+                <WeeklyStatus c={ch} />
+                <IncidenceSection c={ch} />
+            </section>
+
+            <section className="mars-sec" aria-labelledby="mars-h">
+                <div className="mars-hero">
+                    <div className="mars-badge">MARS</div>
+                    <div>
+                        <span className="sec-tag light">Malaria Antimalarial Resistance Surveillance</span>
+                        <h2 id="mars-h">Are our antimalarials still working?</h2>
+                        <p>
+                            MARS follows every malaria patient in eRegisters, visit by visit. It finds patients who test positive again {REPEAT.min}–{REPEAT.max} days after an earlier positive, ranks them by the strength of the evidence (a positive blood slide counts most), links each one to the medicine given and the dose, and checks the data behind it. A repeat positive needs a look; only efficacy studies and laboratory tests can confirm resistance.
+                        </p>
+                        <div className="mars-pillars">
+                            <a href="#/repeats" onClick={(e) => (e.preventDefault(), go('repeats'))}><b>Positive again</b><span>who, where, how strong the evidence</span></a>
+                            <a href="#/journeys" onClick={(e) => (e.preventDefault(), go('journeys'))}><b>Patient journeys</b><span>every visit, test and dose</span></a>
+                            <a href="#/treatment" onClick={(e) => (e.preventDefault(), go('treatment'))}><b>Treatment &amp; stock</b><span>what was given, what ran out</span></a>
+                            <a href="#/audit" onClick={(e) => (e.preventDefault(), go('audit'))}><b>Data audit</b><span>entries that look wrong</span></a>
+                        </div>
+                    </div>
+                </div>
             <div className="kpis">
                 <Kpi label="Malaria tests" value={fint(t.tests)} sub={`${fmt(t.rdtShare)}% RDT · ${fint(t.bs)} microscopy`} page="testing" />
                 <Kpi label="Positive tests" value={fint(t.pos)} sub={`${fmt(t.positivity)}% of tests with a result`} page="testing" />
                 <Kpi label="People who tested positive" value={p ? fint(p.positivePatients) : '—'} sub={p ? `${fint(p.encounters)} positive visits` : 'open a district'} page="journeys" />
-                <Kpi label="Positive again within 7–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" tip={SUSPECTED_DEF} />
+                <Kpi label="Positive again within 7–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" />
                 <Kpi label="Antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `of positive visits · AL ${fmt(p.alPct)}%` : 'open a district'} page="treatment" />
                 <Kpi label="AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} facilities with valid AL data` : 'AL stock-out figures unavailable'} page="treatment" />
             </div>
@@ -142,6 +179,7 @@ export function Overview() {
             <Panel title="Key findings" name="Key findings" details="report">
                 <Findings items={findings(eng, u, CUR, M)} />
             </Panel>
+            </section>
         </div>
     )
 }

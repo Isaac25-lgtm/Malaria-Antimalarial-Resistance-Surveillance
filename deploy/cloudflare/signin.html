@@ -38,6 +38,8 @@ input:focus{outline:none;border-color:var(--g3);box-shadow:0 0 0 4px rgba(34,86,
 .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#6b7a89;cursor:pointer;padding:6px;border-radius:8px}
 .eye:hover{background:#eef2f5}
 button.go{margin-top:22px;width:100%;height:48px;border:0;border-radius:12px;font-size:15.5px;font-weight:700;font-family:inherit;color:#1b2a22;background:linear-gradient(90deg,#e0bd6c,#c9a04a);box-shadow:0 8px 20px rgba(201,160,74,.35);cursor:pointer;transition:transform .1s,filter .15s}
+.steps{display:flex;gap:6px;margin:0 0 6px}.steps span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:5px 0;border-radius:999px;background:#eef2f6;color:#6b7a89}.steps span.on{background:#1f5c82;color:#fff}.steps span.done{background:#e6f4ea;color:#1e6b3a}
+.skip{display:none;margin:12px 0 0;text-align:center;font-size:13px}.skip a{color:#1f5c82}
 button.go:hover{filter:brightness(1.04)}button.go:active{transform:translateY(1px)}button.go:disabled{opacity:.7;cursor:progress}
 .msg{display:none;margin-top:14px;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45}
 .msg.err{display:block;background:#fff1f0;border:1px solid #f1b5ad;color:#9b2c1f}
@@ -76,8 +78,9 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
   </section>
   <section class="card" aria-labelledby="t">
     <img class="moh" src="/moh-logo.png" alt="The Republic of Uganda — Ministry of Health" width="132" height="162">
+    <div class="steps" id="steps" aria-hidden="true"><span id="s1">1 · eHMIS</span><span id="s2">2 · eRegisters</span></div>
     <h2 id="t">Sign in</h2>
-    <p class="sub">Use your eRegisters username and password. You will see the places your account is permitted to see.</p>
+    <p class="sub" id="sub">Use your eRegisters username and password. You will see the places your account is permitted to see.</p>
     <form id="f" method="post" action="/signin.html" novalidate>
       <label for="u">Username</label>
       <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -93,14 +96,15 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
       <button class="go" id="go" type="submit" disabled>Sign in</button>
       <noscript><p class="msg err" style="display:block">Sign-in needs JavaScript. Please enable it in your browser.</p></noscript>
       <div class="msg" id="m" role="alert" aria-live="polite"></div>
+      <p class="skip" id="skipw"><a href="#" id="skip">I don't have an eHMIS account: skip this step</a></p>
     </form>
     <div class="priv"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>Your password is sent only to eRegisters to start your session; this site does not store it. MARS only reads data and cannot change anything in eRegisters.</span></div>
+      <span>Each password is sent only to its own system (eHMIS or eRegisters) to start your session; this site does not store it. MARS only reads data and cannot change anything in either system.</span></div>
   </section>
 </main>
 <div class="inst" id="inst" role="region" aria-label="Install the app"><img src="/android-chrome-192x192.png" alt="" width="36" height="36"><div><b>Install the MARS app</b><span id="insttxt">Open it from your home screen like any other app.</span></div><button type="button" class="inst-go" id="instgo">Install</button><button type="button" class="inst-x" id="instx" aria-label="Not now">&times;</button></div>
 <div class="credit">Photos: <a href="https://www.pexels.com/license/" target="_blank" rel="noopener">Pexels</a> (incl. Speak Media Uganda)</div>
-<footer>Ministry of Health · Uganda — MARS proof of concept · Data: eRegisters (DHIS2)</footer>
+<footer>Ministry of Health · Uganda — MARS proof of concept · Data: eRegisters and eHMIS (DHIS2)</footer>
 <script>
 (function () {
   // rotating background photos: each image is fetched only shortly before it is shown (mobile data friendly)
@@ -132,7 +136,27 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
 (function () {
   var f = document.getElementById('f'), u = document.getElementById('u'), p = document.getElementById('p'), c = document.getElementById('c'),
       tf = document.getElementById('tf'), go = document.getElementById('go'), m = document.getElementById('m');
-  u.focus();
+  // Two sign-ins (owner, 10 Dec 2026): eHMIS first (weekly HMIS 033b for the malaria normal channel), then eRegisters.
+  // ?ehmis=1 signs in to eHMIS only and returns to MARS (used from the dashboard when the eHMIS session has ended).
+  var onlyEhmis = /[?&]ehmis=1\b/.test(location.search), step = 0, busy = true;
+  go.disabled = true;
+  var SYS = ['eHMIS', 'eRegisters'];
+  function setStep(k) {
+    step = k; busy = false;
+    document.getElementById('t').textContent = k === 0 ? 'Sign in to eHMIS' : 'Sign in to eRegisters';
+    document.getElementById('sub').textContent = k === 0
+      ? 'Step 1 of 2. Use your eHMIS (hmis.health.go.ug) username and password. eHMIS supplies the weekly figures for the malaria normal channel.'
+      : 'Step 2 of 2. Use your eRegisters username and password. You will see the places your account is permitted to see.';
+    document.getElementById('s1').className = k === 0 ? 'on' : 'done';
+    document.getElementById('s2').className = k === 1 ? 'on' : '';
+    document.getElementById('skipw').style.display = k === 0 && !onlyEhmis ? 'block' : 'none';
+    document.querySelector('.shared').style.display = k === 1 ? '' : 'none';
+    tf.style.display = 'none'; c.value = ''; p.value = '';
+    go.textContent = 'Sign in'; go.disabled = false; m.className = 'msg';
+    (u.value ? p : u).focus();
+    if (k === 1) offerSaved();
+  }
+  document.getElementById('skip').onclick = function (e) { e.preventDefault(); if (!busy) setStep(1); };
   document.getElementById('eye').onclick = function () {
     p.type = p.type === 'password' ? 'text' : 'password';
     this.setAttribute('aria-label', p.type === 'password' ? 'Show password' : 'Hide password');
@@ -148,31 +172,45 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
       return Promise.race([navigator.credentials.store(cr), new Promise(function (r) { setTimeout(r, 2500); })]).catch(function () {});
     } catch (e) { return Promise.resolve(); }
   }
-  if (PC) {
+  // saved logins are offered for eRegisters only (the two systems usually have different passwords)
+  function offerSaved() {
+    if (!PC) return;
     navigator.credentials.get({ password: true, mediation: 'required' }).then(function (cr) {
-      if (cr && cr.password) {
+      if (cr && cr.password && step === 1) {
         u.value = cr.id; p.value = cr.password;
         if (f.requestSubmit) f.requestSubmit(); else go.click();
       }
     }).catch(function () {});
   }
   var MSG = {
-    ACCOUNT_LOCKED: 'This account is temporarily locked after too many attempts. Please try again later or contact your eRegisters administrator.',
-    ACCOUNT_DISABLED: 'This eRegisters account is disabled. Contact your eRegisters administrator.',
-    ACCOUNT_EXPIRED: 'This eRegisters account has expired. Contact your eRegisters administrator.',
-    PASSWORD_EXPIRED: 'Your eRegisters password has expired. Please change it in eRegisters, then sign in here.'
+    ACCOUNT_LOCKED: 'This account is temporarily locked after too many attempts. Please try again later or contact your administrator.',
+    ACCOUNT_DISABLED: 'This account is disabled. Contact your administrator.',
+    ACCOUNT_EXPIRED: 'This account has expired. Contact your administrator.',
+    PASSWORD_EXPIRED: 'Your password has expired. Please change it in that system, then sign in here.'
   };
-  go.disabled = false; // the handler below is attached: safe to submit
+  // already signed in to eHMIS (or only eHMIS is needed): choose the starting step
+  fetch('/hmis/api/me?fields=id', { credentials: 'same-origin' })
+    .then(function (r) { setStep(r.ok && !onlyEhmis ? 1 : 0); })
+    .catch(function () { setStep(onlyEhmis ? 0 : 1); });
   f.onsubmit = function (e) {
     e.preventDefault();
+    if (busy) return;
     if (!u.value.trim() || !p.value) { say('Enter your username and password.'); return; }
-    go.disabled = true; go.textContent = 'Signing in…'; m.className = 'msg';
+    busy = true; go.disabled = true; go.textContent = 'Signing in…'; m.className = 'msg';
     var body = { username: u.value.trim(), password: p.value };
     if (c.value.trim()) body.twoFactorCode = c.value.trim();
-    fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(body) })
+    var sys = SYS[step];
+    fetch(step === 0 ? '/hmis/api/auth/login' : '/api/auth/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function (x) {
         var st = (x.j && x.j.loginStatus) || '';
+        if (x.ok && st === 'SUCCESS' && step === 0) {
+          try { localStorage.setItem('mars-ehmis-session', crypto.randomUUID()); } catch (e) {}
+          if (onlyEhmis) { say('Signed in to eHMIS. Returning to MARS…', 'info'); location.replace('/'); return; }
+          say('Signed in to eHMIS. Now sign in to eRegisters.', 'info');
+          var keep = m.textContent; setStep(1); say(keep, 'info');
+          return;
+        }
         if (x.ok && st === 'SUCCESS') {
           say('Signed in. Opening MARS…', 'info');
           var shared = document.getElementById('shared').checked;
@@ -188,11 +226,11 @@ footer{color:#9fbcb3;font-size:12px;text-align:center;padding:16px}
           tf.style.display = 'block'; c.focus();
           say(/INCORRECT/.test(st) && c.value ? 'The two-factor code is not correct.' : 'Enter the two-factor code from your authenticator app or email.', /INCORRECT/.test(st) && c.value ? 'err' : 'info');
         } else if (MSG[st]) say(MSG[st]);
-        else if (x.status === 401 || x.status === 400) { say('Incorrect username or password.'); p.select(); }
-        else say('eRegisters could not be reached right now. Please try again in a moment.');
-        go.disabled = false; go.textContent = 'Sign in';
+        else if (x.status === 401 || x.status === 400) { say('Incorrect ' + sys + ' username or password.'); p.select(); }
+        else say(sys + ' could not be reached right now. Please try again in a moment.');
+        busy = false; go.disabled = false; go.textContent = 'Sign in';
       })
-      .catch(function () { say('eRegisters could not be reached right now. Please check your connection and try again.'); go.disabled = false; go.textContent = 'Sign in'; });
+      .catch(function () { say(sys + ' could not be reached right now. Please check your connection and try again.'); busy = false; go.disabled = false; go.textContent = 'Sign in'; });
   };
 })();
 </script>

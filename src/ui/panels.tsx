@@ -1,4 +1,5 @@
 // Panels and cards with a "download as picture" button (from the MNCAH dashboard).
+import { Info } from './Info'
 import { toPng } from 'html-to-image'
 import React, { useRef, useState, type ReactNode } from 'react'
 import { downloadBlob, safeName } from '../export/download'
@@ -75,7 +76,7 @@ export function Panel({ title, sub, details, extra, className = '', children, na
         <div className={`panel ${className}`} ref={ref} data-private-panel={imageExport ? undefined : true}>
             <div className="ph">
                 <h3>
-                    {title} {sub && <span className="muted">{sub}</span>}
+                    {title} <Info k={name} /> {sub && <span className="muted">{sub}</span>}
                     {extra}
                 </h3>
                 <span className="ph-r">

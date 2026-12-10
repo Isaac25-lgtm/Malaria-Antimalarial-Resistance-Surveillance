@@ -94,12 +94,12 @@ export function DataAudit() {
 
             <Panel title="Checked on live Pader records" sub="4 December 2026, read-only" name="Live checks">
                 <ul className="findings">
-                    <li><b>Quantities are tablets.</b> For 99.6% of 8,000 antimalarial records since October, dose × times a day × days equals the quantity prescribed. MARS checks a dose only on records that agree with themselves this way.</li>
-                    <li><b>Strength possibly selected wrongly.</b> A 13 kg child was recorded on DHA-PPQ 20/160 mg, 1 tablet a day for 3 days: half a course. One tablet a day of 40/320 mg, which Pader uses about 9 times more often, is exactly the right course, so the strength may have been picked wrongly; a genuine under-dose cannot be ruled out from the record. Patient journeys point this out wherever the same pattern appears.</li>
-                    <li><b>Impossible prescriptions.</b> Some AL 20/120 prescriptions are for 108 or 144 tablets (a full course is at most 24), and AL 80/480 has been recorded at 24 tablets (four full courses): most likely packs entered as tablets, or the wrong product. AL has no multi-course use; DHA-PPQ can be given for several courses as post-discharge chemoprevention, so DHA-PPQ above one course is listed separately and not treated as an error by itself.</li>
+                    <li><b>Check dispensing units.</b> Most Pader prescriptions matched dose × frequency × days. That supports checking the entry but does not identify whether a facility used tablets, packs or blisters.</li>
+                    <li><b>Possible strength mismatch.</b> A different strength of the same medicine may bring the recorded quantity closer to the reference course. The comparison assumes tablets. Confirm the strength and dispensing unit in the source register.</li>
+                    <li><b>Large quantities.</b> AL is checked against the tablet-based maximum for one course. DHA-PPQ is listed separately because repeat courses can be used for post-discharge chemoprevention.</li>
                     <li><b>Species.</b> 502 of 1,016 positive slides in Pader were recorded as P. malariae and 19 as P. vivax, concentrated in a few facilities. All 3 slide-confirmed repeats in Pader were recorded as P. malariae.</li>
                     <li><b>Medicines not linked to the visit.</b> 5,243 Pader antimalarial records have no link to their clinic visit: 3,686 in July, 1,163 in August, 394 in September and none since October. They are real records from the first months of eRegisters, so "antimalarial recorded" is understated for July to September and repeats from those months cannot be linked to a drug.</li>
-                    <li><b>Age at visit</b> is stored in an unexplained format (for example 10.005 or 21.014). MARS shows the whole number only.</li>
+                    <li><b>Age at visit</b> is stored in an unexplained format (for example 10.005 or 21.014). MARS shows the entry as recorded.</li>
                     <li><b>Summary counts</b> come from eRegisters analytics{ds.countsAsOf ? `, last run ${ds.countsAsOf}` : ''}; recent months may be incomplete until the next run. Patient-level figures are live.</li>
                 </ul>
             </Panel>

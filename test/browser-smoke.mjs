@@ -14,11 +14,22 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(15000)
     const errors = []
+    const signIns = []
     page.on('pageerror', error => errors.push(error.message))
     await page.clock.setFixedTime(new Date('2026-07-31T21:05:00Z'))
     await context.route('**/*', async route => {
         const url = new URL(route.request().url())
-        if (url.origin !== origin || route.request().method() !== 'GET') return route.abort()
+        if (url.origin !== origin) return route.abort()
+        const method = route.request().method()
+        if (method === 'POST' && ['/hmis/api/auth/login', '/api/auth/login'].includes(url.pathname)) {
+            const body = route.request().postDataJSON()
+            signIns.push([url.pathname, body.password])
+            const success = body.twoFactorCode === '123456'
+            return route.fulfill({ status: success ? 200 : 401, json: { loginStatus: success ? 'SUCCESS' : 'TWO_FACTOR_REQUIRED' } })
+        }
+        if (method !== 'GET') return route.abort()
+        if (url.pathname === '/signin.html') return route.fulfill({ contentType: 'text/html', body: await readFile(resolve('deploy/cloudflare/signin.html'), 'utf8') })
+        if (url.pathname === '/hmis/api/me') return route.fulfill({ status: 401, json: {} })
         const path = url.pathname.replace(/^\/api\/\d+\//, '/api/')
         if (path === '/') {
             const html = (await readFile(resolve(assets, 'index.html'), 'utf8')).replace(/(<meta name="dhis2-base-url" content=")[^"]*/, '$1' + origin)
@@ -48,6 +59,11 @@ try {
     await page.locator('.pagehead h2').filter({ hasText: 'Synthetic facility' }).waitFor()
     assert.match(await page.locator('.kpi').filter({ hasText: 'Positive tests' }).first().innerText(), /\b2\b/)
     await page.keyboard.press('Escape')
+    const definition = page.locator('.kpi').filter({ hasText: 'Positive tests' }).first().getByRole('button')
+    await definition.focus()
+    await page.getByRole('tooltip').filter({ hasText: 'positives ÷ (positives + negatives)' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('tooltip').waitFor({ state: 'hidden' })
     await page.locator('.ask-fab').click()
     const input = page.getByRole('textbox', { name: 'Your question' })
     await input.fill('Positivity in June 2026')
@@ -60,8 +76,25 @@ try {
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     await page.locator('#nav a[href="#/dq"]').click()
     await page.getByText('General visits come from analytics', { exact: false }).waitFor()
+    await page.goto(origin + '/signin.html')
+    await page.getByRole('heading', { name: 'Sign in to eHMIS' }).waitFor()
+    await page.getByLabel('Username').fill('synthetic')
+    await page.getByLabel('Password', { exact: true }).fill('synthetic-hmis')
+    await page.locator('#go').click()
+    await page.getByLabel('Two-factor code').fill('123456')
+    await page.locator('#go').click()
+    await page.getByRole('heading', { name: 'Sign in to eRegisters' }).waitFor()
+    assert.equal(await page.getByLabel('Password', { exact: true }).inputValue(), '')
+    await page.getByLabel('Password', { exact: true }).fill('synthetic-registers')
+    await page.locator('#go').click()
+    await page.getByLabel('Two-factor code').waitFor()
+    assert.deepEqual(signIns, [
+        ['/hmis/api/auth/login', 'synthetic-hmis'],
+        ['/hmis/api/auth/login', 'synthetic-hmis'],
+        ['/api/auth/login', 'synthetic-registers'],
+    ])
     assert.deepEqual(errors, [])
-    console.log('Synthetic browser passed summary counts, unavailable month and reporting-period navigation.')
+    console.log('Synthetic browser passed summary counts, keyboard definitions, period navigation and separate sign-in challenges.')
 } finally {
     await browser.close()
 }

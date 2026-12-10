@@ -5,6 +5,35 @@ import { EVIDENCE, evidence, REPEAT, type Engine } from '../engine/engine'
 import type { Period } from '../engine/types'
 import { fint, fmt } from '../ui/format'
 import { findings } from '../ui/insights'
+import { CHANNEL, currentStatus, isoWeekOf, minReportingFor, normalChannel, screenSpikes, upsurgeStatus } from '../engine/channel'
+import { cachedSeries } from '../data/weekly'
+
+const ZONE_WORDS = { low: 'below the 25th percentile', normal: 'in the normal range', alert: 'in the alert zone (above the median)', upsurge: 'above the threshold (75th percentile)' } as const
+
+export function channelFacts(eng: Engine, uid: string): string[] {
+    const { year } = isoWeekOf(eng.ds.today)
+    const name = (id: string) => eng.ds.units[id]?.name || id
+    const out: string[] = []
+    const own = cachedSeries(uid)
+    if (own) {
+        const s = upsurgeStatus(normalChannel(screenSpikes(own).series, year, minReportingFor(eng.ds.units[uid]?.level ?? 3)))
+        const w = s.latest
+        if (w)
+            out.push(
+                `Malaria normal channel for ${name(uid)} (weekly confirmed cases, HMIS 033b): in week ${w.week} of ${year} there were ${fint(w.cases)} confirmed cases against a threshold of ${fint(w.p75)} (75th percentile of the same week in ${year - CHANNEL.baselineYears}-${year - 1}); this is ${ZONE_WORDS[w.zone!]}, with ${s.weeksAbove} consecutive adequately reported weeks above the threshold, so ${name(uid)} is ${s.inUpsurge ? '' : 'not '}in upsurge.`
+            )
+    }
+    const statuses = eng.subunits(uid).flatMap(id => {
+        const series = cachedSeries(id)
+        const level = eng.ds.units[id]?.level ?? 3
+        return series ? [{ id, status: upsurgeStatus(normalChannel(screenSpikes(series).series, year, minReportingFor(level))) }] : []
+    })
+    const newest = Math.max(0, ...statuses.map(({ status }) => status.latest?.week ?? 0))
+    const current = statuses.filter(({ status }) => currentStatus(status, newest))
+    const up = current.filter(({ status }) => status.inUpsurge).map(({ id }) => name(id))
+    if (current.length) out.push(`Current places within ${name(uid)} in malaria upsurge (HMIS 033b): ${up.length} of ${current.length}${up.length ? `: ${up.slice(0, 10).join(', ')}` : ''}.`)
+    return out
+}
 
 export const MAX_FACTS = 40
 
@@ -53,5 +82,8 @@ export function askFacts(eng: Engine, uid: string, per: Period, M: string[]): st
                 out.push(`Facilities in ${place} whose species entries on positive slides look doubtful (far more non-falciparum species than expected in Uganda): ${flagged.slice(0, 6).map((r) => `${name(r.ou)} (${fint(r.malariae + r.vivax + r.ovale)} of ${fint(r.slides)} positive slides)`).join('; ')}.`)
         }
     }
+    // malaria normal channel (weekly HMIS 033b from eHMIS), from figures already loaded on the Overview
+    const ch = channelFacts(eng, uid)
+    out.splice(Math.min(out.length, 3), 0, ...ch)
     return out.slice(0, MAX_FACTS).map((f) => f.slice(0, 600))
 }

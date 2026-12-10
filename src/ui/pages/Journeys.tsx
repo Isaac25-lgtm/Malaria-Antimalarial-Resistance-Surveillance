@@ -451,13 +451,13 @@ function DeepDive({ person, visits, identified }: { person: string; visits: Visi
                                                 {!c && m.qty && /tablet/i.test(m.name) && <div>Course comparison unavailable. It requires one dispensing record with a verified tablet quantity and weight.</div>}
                                                 {c && (
                                                     <div className={c.given < c.want ? 'bad' : ''}>
-                                                        {v!.weight} kg: a full course is {c.want} mg {c.part}; {c.given} mg given
+                                                        {v!.weight} kg: reference course {c.want} mg {c.part}. Recorded quantity corresponds to {c.given} mg if measured in tablets
                                                         {c.given < c.want ? ' (less than a full course)' : ''}
                                                     </div>
                                                 )}
                                                 {c && c.given < c.want && probableStrength(m.code, Number(m.qty), c.want) && (
                                                     <div>
-                                                        The same number of {probableStrength(m.code, Number(m.qty), c.want)} tablets would be a full course, so the strength may have been selected wrongly (see Data audit).
+                                                        The same number of {probableStrength(m.code, Number(m.qty), c.want)} tablets would be closer to the reference course. Check the recorded strength and dispensing unit (see Data audit).
                                                     </div>
                                                 )}
                                             </div>

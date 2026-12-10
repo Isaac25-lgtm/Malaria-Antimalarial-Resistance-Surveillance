@@ -1,4 +1,6 @@
 // Small building blocks shared by the pages.
+import { defOf } from './definitions'
+import { DefBody, Info } from './Info'
 import type { ReactNode } from 'react'
 import { mlab, mshort } from '../engine/periods'
 import type { Period } from '../engine/types'
@@ -27,25 +29,31 @@ export function PageHead({ title, lede, children }: { title: string; lede?: Reac
 export function Kpi({ label, value, sub, page, tone = 'N', tip }: { label: string; value: string; sub?: ReactNode; page?: Page; tone?: 'N' | 'B'; tip?: ReactNode }) {
     const { go } = useStore()
     const t = useTip()
-    const tp = tip ? t(tip) : null
+    // the definition (what, formula, source) is shown on hover or tap, with any extra note the page passes
+    const def = defOf(label)
+    const tp = tip || def ? t(<>{def && <DefBody d={def} />}{def && tip ? <><br /><br /></> : null}{tip}</>) : null
     return (
-        <a
-            className={`kpi c-${tone}`}
-            href={page ? `#/${page}` : undefined}
-            onMouseMove={tp?.onMouseMove}
-            onMouseLeave={tp?.onMouseLeave}
-            onClick={(e) => {
-                e.preventDefault()
-                if (page) go(page)
-                else tp?.onClick(e)
-            }}
-        >
-            <div>
-                <div className="k">{label}</div>
-                <div className="v">{value}</div>
-                {sub && <div className="d">{sub}</div>}
-            </div>
-        </a>
+        <div className={`kpi c-${tone}`}>
+            <a className="kpi-content"
+                href={page ? `#/${page}` : undefined}
+                onMouseMove={tp?.onMouseMove}
+                onMouseLeave={tp?.onMouseLeave}
+                onClick={(e) => {
+                    e.preventDefault()
+                    if (page) go(page)
+                    else tp?.onClick(e)
+                }}
+            >
+                <div>
+                    <div className="k">
+                        {label}
+                    </div>
+                    <div className="v">{value}</div>
+                    {sub && <div className="d">{sub}</div>}
+                </div>
+            </a>
+            {def && <Info d={def} />}
+        </div>
     )
 }
 

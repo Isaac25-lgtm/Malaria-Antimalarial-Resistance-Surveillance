@@ -39,6 +39,8 @@ export const SPECIES_CHECK = { expected: 0.1, alpha: 0.001, minSlides: 5 }
 export function binomialUpperTail(k: number, n: number, p: number): number {
     if (k <= 0) return 1
     if (k > n) return 0
+    if (p === 0) return 0
+    if (p === 1) return 1
     const lr = Math.log(p / (1 - p))
     let logPmf = n * Math.log(1 - p) // i = 0
     const terms: number[] = []
@@ -47,7 +49,7 @@ export function binomialUpperTail(k: number, n: number, p: number): number {
         logPmf += Math.log((n - i) / (i + 1)) + lr
     }
     terms.push(logPmf) // i = n
-    const max = Math.max(...terms)
+    const max = terms.reduce((largest, term) => Math.max(largest, term), -Infinity)
     return Math.min(1, Math.exp(max) * terms.reduce((a, t) => a + Math.exp(t - max), 0))
 }
 
@@ -165,7 +167,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
         }
         const res = resultsByVisit.get(m.v)
         if (!res) add(noTestVisit, m.ou)
-        else if (!res.has('pos') && res.has('neg')) add(negativeVisit, m.ou)
+        else if (res.size === 1 && res.has('neg')) add(negativeVisit, m.ou)
     }
 
     // ---------- visits and patients ----------
@@ -198,7 +200,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
             'A result from another test (for example a urine or HIV option) was chosen for a malaria test.', 'Left out of positivity and repeats.'),
         issue('unlinkedTests', 'Laboratory', 'Malaria tests not linked to a clinic visit', unlinkedTests, 'tests',
             'The test has no parent visit, so it cannot be joined to the diagnosis or the medicines given.', 'Each unlinked test counts as its own visit; treatment on that visit cannot be seen.'),
-        issue('overCourse', 'Medicines', 'More AL than a full course for any weight', overCourse, 'records',
+        issue('overCourse', 'Medicines', 'AL quantity above the tablet-based course maximum', overCourse, 'records',
             'Above the largest WHO course (24 tablets of AL 20/120 mg, or the same amount of artemether in another strength). AL is not given as more than one course, so this usually means packs were entered as tablets or the wrong strength was selected.',
             'Dose checks on these records are unreliable.'),
         issue('dhaMulti', 'Medicines', 'DHA-PPQ for more than one course', dhaMulti, 'records',
