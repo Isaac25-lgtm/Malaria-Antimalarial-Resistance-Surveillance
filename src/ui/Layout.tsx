@@ -1,9 +1,7 @@
-import { clearPeople } from '../data/people'
-import { clearWeekly } from '../data/weekly'
+import { signOut, SIGN_OUT_URL } from '../data/signout'
 import { reportingTime } from '../engine/periods'
 // Shell: sidebar, top bar (place and period), breadcrumbs, district loading bar, footer.
 import React, { useMemo, useState, type ReactNode } from 'react'
-import { wipeCache } from '../data/cache'
 import { fint } from './format'
 import { NAV } from './icons'
 import { useIdentified } from './people'
@@ -59,30 +57,27 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     )
 }
 
-/** Sign out: remove this browser's cached patient records first, then end the eHMIS and eRegisters sessions. */
+/** Sign out: clear this browser's records, then the gateway ends the eHMIS and eRegisters sessions together. */
 export function SignOut() {
-    const out = '/dhis-web-commons-security/logout.action'
+    const [offline, setOffline] = useState(false)
     return (
-        <a
-            href={out}
-            className="signout"
-            onClick={async (e) => {
-                e.preventDefault()
-                try {
-                    try { localStorage.setItem('mars-session', crypto.randomUUID()) } catch { /* storage unavailable */ }
-                    clearPeople()
-                    clearWeekly()
-                    await wipeCache()
-                    localStorage.removeItem('mars-shared')
-                    // end the eHMIS session too (weekly 033b for the normal channel)
-                    await fetch('/hmis/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
-                } finally {
-                    window.location.href = out
-                }
-            }}
-        >
-            Sign out
-        </a>
+        <>
+            <a
+                href={SIGN_OUT_URL}
+                className="signout"
+                onClick={async (e) => {
+                    e.preventDefault()
+                    setOffline((await signOut()) === 'offline')
+                }}
+            >
+                Sign out
+            </a>
+            {offline && (
+                <p className="note bad" role="alert">
+                    Sign-out did not finish: MARS cannot be reached. Reconnect and select Sign out again. On a shared computer, close every browser window before you leave.
+                </p>
+            )}
+        </>
     )
 }
 

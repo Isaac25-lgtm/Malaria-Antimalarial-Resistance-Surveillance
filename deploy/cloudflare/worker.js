@@ -1,5 +1,7 @@
 import { isoWeeksInYear } from '../../src/engine/channel.ts'
-import { FILTERED_QUESTION } from '../../src/ai/questionFilter.ts'
+import { filterQuestion, placeWords } from '../../src/ai/questionFilter.ts'
+import { ANSWER_TAG, factAllowed, periodLabel } from '../../src/ai/outbound.ts'
+import { notesForPrompt } from '../../src/ai/askNotes.ts'
 // MARS - hosted build with a narrow, same-origin, READ-ONLY gateway to eRegisters (same design as the MNCAH dashboard).
 //
 // Why: eRegisters sends no CORS headers, so a browser app on another domain cannot call its API directly. This Worker
@@ -183,14 +185,8 @@ async function proxy(request, env) {
     }
     headers.set('origin', UPSTREAM)
     headers.set('referer', UPSTREAM + '/')
+    if (path === '/dhis-web-commons-security/logout.action') return signOutBoth(request, headers)
     const upstream = await fetch(UPSTREAM + path + url.search, { method, headers, body: read ? undefined : await request.arrayBuffer(), redirect: 'manual' })
-
-    if (path === '/dhis-web-commons-security/logout.action') {
-        const h = new Headers({ location: '/', 'cache-control': 'no-store' })
-        for (const c of upstream.headers.getSetCookie?.() || []) h.append('set-cookie', c.replace(/;\s*Domain=[^;]*/i, ''))
-        h.append('set-cookie', 'JSESSIONID=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax')
-        return new Response(null, { status: 302, headers: h })
-    }
     const out = new Headers(upstream.headers)
     out.delete('set-cookie')
     for (const c of upstream.headers.getSetCookie?.() || []) out.append('set-cookie', c.replace(/;\s*Domain=[^;]*/i, ''))
@@ -215,6 +211,27 @@ async function proxy(request, env) {
         return new Response(JSON.stringify(page), { status: 200, headers: out })
     }
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out })
+}
+
+/**
+ * Sign-out ends BOTH sessions (production sweep, 10 Dec 2026): the browser's cookies for eRegisters (JSESSIONID, Path=/)
+ * and eHMIS (MARS_HMIS, Path=/hmis) are always expired in this response, whatever the upstream systems do. Each upstream
+ * session is ended independently, with a time limit, so one unreachable system never keeps the other's cookie alive.
+ */
+export async function signOutBoth(request, eregistersHeaders) {
+    const limit = (p) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))])
+    const hmisSession = cookieValue(request.headers.get('cookie'), HMIS_COOKIE)
+    const eregSession = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
+    const ends = await Promise.allSettled([
+        eregSession ? limit(fetch(UPSTREAM + '/dhis-web-commons-security/logout.action', { headers: eregistersHeaders, redirect: 'manual' })) : Promise.resolve(null),
+        hmisSession ? limit(fetch(EHMIS_ORIGIN + '/dhis-web-commons-security/logout.action', { headers: hmisHeaders(hmisSession), redirect: 'manual' })) : Promise.resolve(null),
+    ])
+    const h = new Headers({ location: '/', 'cache-control': 'no-store', 'clear-site-data': '"cache", "storage"' })
+    const up = ends[0].status === 'fulfilled' ? ends[0].value : null
+    for (const c of up?.headers?.getSetCookie?.() || []) if (!/^JSESSIONID=/i.test(c)) h.append('set-cookie', c.replace(/;\s*Domain=[^;]*/i, ''))
+    h.append('set-cookie', 'JSESSIONID=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax')
+    h.append('set-cookie', `${HMIS_COOKIE}=; Path=${HMIS_PREFIX}; Max-Age=0; Secure; HttpOnly; SameSite=Lax`)
+    return new Response(null, { status: 302, headers: h })
 }
 
 const ok = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -266,12 +283,17 @@ export function hmisPlacesAllowed(params) {
         filters.every((f) => /^level:(le|eq):[1-6]$/.test(f) || /^path:like:[A-Za-z][A-Za-z0-9]{10}$/.test(f))
 }
 
+function hmisHeaders(session) {
+    const headers = new Headers({ accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', origin: EHMIS_ORIGIN, referer: EHMIS_ORIGIN + '/' })
+    if (session) headers.set('cookie', 'JSESSIONID=' + session)
+    return headers
+}
+
 async function hmisProxy(request, url) {
     const path = url.pathname.slice(HMIS_PREFIX.length)
     const method = request.method.toUpperCase()
     const session = cookieValue(request.headers.get('cookie'), HMIS_COOKIE)
-    const headers = new Headers({ accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', origin: EHMIS_ORIGIN, referer: EHMIS_ORIGIN + '/' })
-    if (session) headers.set('cookie', 'JSESSIONID=' + session)
+    const headers = hmisHeaders(session)
     if (/%2f|%5c|\.\.|\/\//i.test(url.pathname)) return json(403, 'Request blocked by the MARS gateway.')
     // sign-in: the user's own eHMIS credentials, passed through once; the session comes back under MARS_HMIS
     if (path === '/api/auth/login' && method === 'POST') {
@@ -285,7 +307,7 @@ async function hmisProxy(request, url) {
         return new Response(await up.text(), { status: up.status, headers: out })
     }
     if (path === '/logout' && method === 'POST') {
-        if (session) await fetch(EHMIS_ORIGIN + '/dhis-web-commons-security/logout.action', { headers, redirect: 'manual' }).catch(() => {})
+        if (session) await Promise.race([fetch(EHMIS_ORIGIN + '/dhis-web-commons-security/logout.action', { headers, redirect: 'manual' }), new Promise((r) => setTimeout(r, 5000))]).catch(() => {})
         return new Response(null, { status: 204, headers: { 'set-cookie': `${HMIS_COOKIE}=; Path=${HMIS_PREFIX}; Max-Age=0; Secure; HttpOnly; SameSite=Lax`, 'cache-control': 'no-store' } })
     }
     if (method !== 'GET') return json(403, 'MARS is read-only: the request was blocked by the gateway.')
@@ -318,11 +340,12 @@ async function hmisProxy(request, url) {
 
 // ---------- Ask MARS with DeepSeek (same design as the MNCAH dashboard) ----------
 // Ask MARS with DeepSeek. The key is a Cloudflare secret (DEEPSEEK_API_KEY). Only signed-in eRegisters users can ask.
-// DeepSeek receives the question as rebuilt in the browser from an allowlist of words (src/ai/questionFilter.ts:
-// everyday and malaria words, short numbers and place names; every other word, so any patient name or village, is
-// replaced by "…"), plus aggregate dashboard statements (counts and rates for places). The gateway accepts only a
-// question in that rebuilt form, blanks any statement that reads like an individual and removes identifiers. The
-// browser keeps only quoted statements ([[fact:N]]) and number-free text, and drops resistance claims.
+// Production sweep (10 Dec 2026): the gateway builds the whole provider message itself and trusts nothing the browser
+// says about it (src/ai/outbound.ts). The browser sends a place ID, a period code, its filtered question and its
+// statements. The gateway reads the place's name, and the words of every place name under and above it, from
+// eRegisters with the user's own session; labels the period itself; filters the question again (no numbers, no month
+// names, only dashboard and place words); and keeps a statement only if every word and number in it passes the same
+// kind of check. DeepSeek answers with reference tags only ([[fact:N]], [[note:id]]); prose never reaches the screen.
 const ASK_PAGES = ['overview', 'testing', 'repeats', 'journeys', 'treatment', 'map', 'dq', 'audit', 'report']
 const DAY_DATE = /\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(\s+\d{4})?\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/i
 /** Text that reads like an individual patient: blanked before the provider call. */
@@ -339,6 +362,32 @@ export const redact = (q) =>
         .replace(/(\+?256|0)\s?7\d{2}\s?\d{3}\s?\d{3}/g, '[removed]')
         .replace(/\b\d{6,}\b/g, '[removed]')
         .replace(/\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{11}\b/g, '[removed]')
+
+// place name and place words per org unit, read from eRegisters (names are not per-user secrets; access is still checked
+// on every question by reading the place with the user's own session)
+const PLACE_WORDS = new Map()
+async function trustedPlace(request, id) {
+    const session = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
+    if (!session || !uid.test(String(id))) return null
+    const headers = { cookie: 'JSESSIONID=' + session, 'x-requested-with': 'XMLHttpRequest', accept: 'application/json' }
+    try {
+        const r = await fetch(`${UPSTREAM}/api/organisationUnits/${id}?fields=name,ancestors[name]`, { headers, redirect: 'manual' })
+        if (r.status !== 200) return null
+        const unit = await r.json()
+        const names = [unit.name, ...(unit.ancestors || []).map((a) => a.name)]
+        const hit = PLACE_WORDS.get(id)
+        let below = hit && Date.now() - hit.at < 3600000 ? hit.names : null
+        if (!below) {
+            const d = await fetch(`${UPSTREAM}/api/organisationUnits?filter=path:like:${id}&fields=name&paging=false`, { headers, redirect: 'manual' })
+            below = d.status === 200 ? ((await d.json()).organisationUnits || []).map((u) => u.name) : []
+            if (PLACE_WORDS.size > 200) PLACE_WORDS.clear()
+            PLACE_WORDS.set(id, { names: below, at: Date.now() })
+        }
+        return { name: String(unit.name || ''), words: placeWords([...names, ...below].filter(Boolean).map(String)) }
+    } catch {
+        return null
+    }
+}
 
 const DS_URL = 'https://api.deepseek.com'
 let MODEL = null
@@ -415,20 +464,18 @@ async function readLimited(request, max) {
         reader.releaseLock()
     }
 }
-const ASK_SYSTEM = `You are Ask MARS, the assistant of Uganda's Ministry of Health malaria surveillance dashboard (MARS). You answer questions from district and national programme staff using ONLY the verified dashboard statements provided.
+const ASK_SYSTEM = `You are Ask MARS, the assistant of Uganda's Ministry of Health malaria surveillance dashboard (MARS). You answer questions from district and national programme staff by choosing, from the material given, the lines that answer the question.
 
-RULES
-- Each statement has a reference such as [[fact:3]]. To give any figure, put that reference ALONE on its own line in "answer"; the dashboard shows the full original statement. Never write numbers, percentages, dates or quantities yourself, not even spelled out.
-- Other lines are short qualitative sentences that interpret, compare or explain, using place names exactly as given. Never name or describe individual patients.
-- The question has had unknown words replaced by "…" for privacy. Answer what can be understood; do not guess the missing words.
-- MARS cannot confirm antimalarial resistance or treatment failure. Never say or imply that a drug is failing, that resistance exists, or that a repeat positive is a treatment failure. Say a pattern "needs a look" and that confirmation needs therapeutic efficacy studies, molecular markers or laboratory investigation.
-- Be careful with causes: use "may reflect", "is consistent with". Repeat positives can be new infections, missed doses or an RDT that stays positive after cure. Data entry problems (see data audit statements) can explain unusual figures. Upsurges are judged against the normal channel (the 75th percentile of the same week in the 5 previous years).
-- If the statements do not answer the question, say so in one sentence and suggest which dashboard page to open. Do not guess.
-- Clinical treatment advice is out of scope: refer to the Uganda Clinical Guidelines.
-- Formal, clear UK English. 2 to 6 short lines, each one or two sentences. Keep the whole answer brief. No mention of AI, models or "the statements provided".
+YOU MAY ONLY RETURN REFERENCE TAGS. Do not write any sentence of your own.
+- A dashboard statement is chosen with its tag, for example [[fact:3]]. The dashboard shows the full statement.
+- An interpretation is chosen from these reviewed notes, by tag:
+${notesForPrompt()}
+- The question has had unknown words, numbers and month names replaced by "…" for privacy. Answer what can be understood.
+- Choose the statements that answer the question first, then at most two notes that help interpret them. If nothing answers the question, return [[note:insufficient]] and suggest a page.
+- MARS cannot confirm antimalarial resistance or treatment failure: for any question about resistance or drugs failing, include [[note:not_resistance]]. For clinical treatment questions, use [[note:guidance]].
 
 OUTPUT
-Return ONLY json: {"answer":["line", "[[fact:2]]", "line"], "page": one of ${ASK_PAGES.map((x) => '"' + x + '"').join(',')} or null}`
+Return ONLY json: {"answer":["[[fact:2]]", "[[note:repeat_causes]]"], "page": one of ${ASK_PAGES.map((x) => '"' + x + '"').join(',')} or null}`
 
 async function handleAI(request, env, path) {
     if (path === '/ai/status') {
@@ -447,7 +494,6 @@ async function handleAI(request, env, path) {
     if (path !== '/ai/ask') return ok({ error: 'not found' }, 404)
     if (!env.DEEPSEEK_API_KEY) return ok({ error: 'AI not configured' }, 503)
     if (request.method !== 'POST') return ok({ error: 'method' }, 405)
-    if (!(await signedIn(request))) return ok({ error: 'Sign in to eRegisters first.' }, 401)
     if (rateLimited(request)) return ok({ error: 'Too many questions - please wait a few minutes.' }, 429)
     const raw = await readLimited(request, 40000)
     if (raw == null) return ok({ error: 'request too large' }, 413)
@@ -457,17 +503,22 @@ async function handleAI(request, env, path) {
     } catch {
         return ok({ error: 'bad json' }, 400)
     }
-    // the question must be in the browser's allowlist form (lower-case known words, short numbers, "…")
-    const question = typeof body?.question === 'string' ? body.question.trim() : ''
-    if (!question || question.length > 300 || !FILTERED_QUESTION.test(question) || /\d{5,}/.test(question)) return ok({ error: 'question not in the allowed form' }, 400)
-    const clip = (v, n) => redact(String(v ?? '').slice(0, n))
-    // numbering must match the browser's list, so a person-like statement is blanked, not removed
-    const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map((f) => String(f).slice(0, 600)).map((f) => (caseLike(f) ? '(not available)' : redact(f)))
-    const msg = [`Place: ${clip(body?.place, 120)}`, `Period: ${clip(body?.period, 120)}`, 'Verified dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${question}`].join('\n')
+    // the place is read from eRegisters with the user's own session (this is also the sign-in check)
+    const place = await trustedPlace(request, body?.place)
+    if (!place) return ok({ error: 'Sign in to eRegisters first.' }, 401)
+    const period = periodLabel(String(body?.period ?? ''))
+    if (!period) return ok({ error: 'unknown period' }, 400)
+    // the question is filtered again here, with place words from eRegisters: nothing else of it can leave
+    const question = filterQuestion(typeof body?.question === 'string' ? body.question : '', place.words)
+    if (!question.replace(/…/g, '').trim()) return ok({ error: 'question not in the allowed form' }, 400)
+    // numbering must match the browser's list, so a statement that fails the check is blanked, not removed
+    const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map((f) => String(f)).map((f) => (factAllowed(f, place.words) && !caseLike(f) ? f : '(not available)'))
+    const msg = [`Place: ${place.name}`, `Period: ${period}`, 'Dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${question}`].join(String.fromCharCode(10))
     try {
         // newer DeepSeek models spend part of the budget before answering: 700 tokens cut answers off (live, 4 Dec 2026)
         const out = await deepseek(env, [{ role: 'system', content: ASK_SYSTEM }, { role: 'user', content: msg }], 2500)
-        const answer = (Array.isArray(out?.answer) ? out.answer : []).map((x) => String(x).slice(0, 600)).slice(0, 8)
+        // tags only: model prose is never passed on
+        const answer = (Array.isArray(out?.answer) ? out.answer : []).map((x) => String(x).trim()).filter((x) => ANSWER_TAG.test(x)).slice(0, 8)
         return ok({ answer, page: ASK_PAGES.includes(out?.page) ? out.page : null })
     } catch {
         return ok({ error: 'Assistant temporarily unavailable.' }, 502)

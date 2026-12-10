@@ -36,6 +36,8 @@ export function channelFacts(eng: Engine, uid: string): string[] {
 }
 
 export const MAX_FACTS = 40
+/** Statements longer than 600 characters end at a whole word, so the gateway's word check still passes. */
+export const clip600 = (f: string): string => (f.length <= 600 ? f : f.slice(0, 599).replace(/[\s,;:(]+\S*$/, '') + '…')
 
 export function askFacts(eng: Engine, uid: string, per: Period, M: string[]): string[] {
     const name = (id: string) => eng.ds.units[id]?.name || id
@@ -85,5 +87,5 @@ export function askFacts(eng: Engine, uid: string, per: Period, M: string[]): st
     // malaria normal channel (weekly HMIS 033b from eHMIS), from figures already loaded on the Overview
     const ch = channelFacts(eng, uid)
     out.splice(Math.min(out.length, 3), 0, ...ch)
-    return out.slice(0, MAX_FACTS).map((f) => f.slice(0, 600))
+    return out.slice(0, MAX_FACTS).map(clip600)
 }

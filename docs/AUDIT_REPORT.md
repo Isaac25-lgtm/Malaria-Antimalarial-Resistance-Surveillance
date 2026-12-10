@@ -218,3 +218,23 @@ All Round 4 fixes are kept except the Ask MARS provider contract. Sending DeepSe
 - **Answers:** only quoted statements (`[[fact:N]]`), approved notes and number-free sentences without resistance claims are shown (`resolveFactLine`).
 
 Tests: `test/question-filter.test.ts`; the Ask cases in `test/round-four.test.ts` and `test/ask-deepseek.test.ts`. 225 tests pass.
+
+## Production sweep fixes (10 Dec 2026)
+
+The production readiness audit of `1caeb90` found four release blockers and five other issues. All nine are fixed. Each has an acceptance test in `test/production-sweep.test.ts`.
+
+| Finding | Fix |
+| --- | --- |
+| **Critical:** Ask MARS could send a typed date to DeepSeek | The question filter now drops every number and month name. The gateway builds the whole provider message itself (`src/ai/outbound.ts`): it reads the place name and place words from eRegisters with the user's session, labels the period code itself, filters the question again, and keeps a statement only if every word and number passes a check. Anything else becomes `(not available)`. A test records the full provider body in identified and anonymous modes. |
+| **High:** Ask MARS could show an unsupported claim | DeepSeek returns tags only: `[[fact:N]]` and `[[note:id]]`. The gateway drops anything else. The browser shows statements verbatim and notes in reviewed wording (`src/ai/askNotes.ts`). A note appears only when a statement of its kind was given. |
+| **High:** Sign-out could leave eHMIS active | The gateway sign-out route expires both cookies (`JSESSIONID` at `/`, `MARS_HMIS` at `/hmis`) and sends `Clear-Site-Data`. It ends each upstream session independently, with a time limit. In the browser, every clean-up step runs on its own (`src/data/signout.ts`), other tabs are told through BroadcastChannel, and an unreachable gateway is reported on screen. |
+| **High:** Invalid weekly counts became zero | A case row with an invalid value is marked invalid and stays unavailable. Only an omitted row with reports received is a zero. |
+| Medium: chart shading and status disagreed | One rule, `upsurgeRuns`/`upsurgeWeeks`, drives both. The reporting strip prints 0% and shows a dash for missing weeks. |
+| Medium: comparison capped at 300 places | The cap is removed; the loader already batches. |
+| Medium: incidence stayed unavailable after a retry | Population status, values and selection key are kept as one result. |
+| Low: one-week trend | `incidenceTrend` needs two different observed weeks; the note gives the interval when fewer than 5 weeks exist. |
+| Low: band edge colours | The band is chosen from the printed one-decimal value (`incidenceBand`); the cut-offs are unchanged. |
+
+Still open (owner or release engineer):
+- the dependency advisory scan (the registry lookup failed during the audit);
+- a programme review of the note wording in `src/ai/askNotes.ts`.

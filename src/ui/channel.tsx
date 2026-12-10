@@ -1,8 +1,8 @@
 // Malaria normal channel on the Overview (owner, 10 Dec 2026): weekly confirmed malaria from HMIS 033b (eHMIS) against
 // the 25th, 50th and 75th percentiles of the same week in the 5 previous years, and the places in upsurge.
 import { useEffect, useMemo, useState } from 'react'
-import { CHANNEL, currentStatus, incidenceWeek, isoWeekOf, isoWeeksInYear, minReportingFor, normalChannel, period, screenSpikes, selectableYears, STALE_WEEKS, upsurgeStatus, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
-import { DATA_START_YEAR, INCIDENCE_BANDS, W033B } from '../config/ehmis'
+import { CHANNEL, currentStatus, incidenceTrend, incidenceWeek, isoWeekOf, isoWeeksInYear, minReportingFor, normalChannel, period, screenSpikes, selectableYears, STALE_WEEKS, upsurgeStatus, upsurgeWeeks, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
+import { DATA_START_YEAR, INCIDENCE_BANDS, incidenceBand, incRound, W033B } from '../config/ehmis'
 import { ehmisChildren, ehmisDescendants, ehmisPlace, ehmisSignedIn, loadChannelSeries, loadEhmisPlaces, loadPlacesUnder, loadPopulation, loadWeekTotals, type WeekTotals } from '../data/weekly'
 import { nice } from './charts'
 import { DistrictMap } from './maps'
@@ -115,20 +115,9 @@ export function ChannelChart({ weeks, showMean, year, h = 470 }: { weeks: Channe
     }
     for (const w of weeks) (w.p25 != null && w.p75 != null ? run.push(w) : flush())
     flush()
-    // weeks belonging to an upsurge: runs of 2 or more counted weeks above the threshold (a missing week breaks a run)
-    const surge = new Set<number>()
-    let cur: number[] = []
-    const close = () => {
-        if (cur.length >= CHANNEL.upsurgeWeeks) cur.forEach((k) => surge.add(k))
-        cur = []
-    }
-    for (const w of weeks) {
-        if (w.cases == null) close()
-        else if (w.lowReporting) continue
-        else if (w.zone === 'upsurge') cur.push(w.week)
-        else close()
-    }
-    close()
+    // weeks belonging to an upsurge: the engine's own runs, so shading always agrees with the status line
+    const surge = upsurgeWeeks(weeks)
+    const lastRr = Math.max(0, ...weeks.filter((w) => w.rr != null || w.cases != null).map((w) => w.week))
     // direct labels at the right-hand end, nudged apart so they never overlap
     const lastOf = (pick: (w: ChannelWeek) => number | null) => {
         for (let k = weeks.length - 1; k >= 0; k--) {
@@ -205,7 +194,11 @@ export function ChannelChart({ weeks, showMean, year, h = 470 }: { weeks: Channe
             <text x={pad.l - 10} y={rrTop + 32} textAnchor="end" fontSize={11.5} fill="#34495e" fontWeight={600}>received %</text>
             <line x1={pad.l} x2={pad.l + plotW} y1={rrY(CHANNEL.minReporting)} y2={rrY(CHANNEL.minReporting)} stroke="#c0392b" strokeDasharray="3 3" strokeWidth={0.8} />
             <text x={pad.l + plotW + 12} y={rrY(CHANNEL.minReporting) + 4} fontSize={11.5} fill="#c0392b">{CHANNEL.minReporting}% reporting line</text>
-            {weeks.filter((w) => w.rr != null && (w.rr > 0 || w.cases != null)).map((w) => {
+            {/* weeks with no reporting figure (up to the newest week with any figure): a dash, so missing is not read as 0% */}
+            {weeks.filter((w) => w.rr == null && w.week <= lastRr).map((w) => (
+                <text key={'m' + w.week} x={x(w.week - 1)} y={rrTop + (rrH - 16) - 3} textAnchor="middle" fontSize={9.5} fill="#9aa5b1">–</text>
+            ))}
+            {weeks.filter((w) => w.rr != null).map((w) => {
                 const v = Math.min(100, w.rr!)
                 const low = w.rr! < CHANNEL.minReporting
                 return (
@@ -436,8 +429,8 @@ export function NormalChannelPanel({ c }: { c: ChannelChoice }) {
 export function channelPlaces(eng: ReturnType<typeof useStore>['eng'], u: string): string[] {
     const lvl = levelOf(u, eng.ds.units[u]?.level)
     if (ehmisPlace(u)) {
-        if (lvl < 3) return ehmisDescendants(u, 3).map((p) => p.id).slice(0, 300)
-        if (lvl < 6) return ehmisDescendants(u, 6).map((p) => p.id).slice(0, 300)
+        if (lvl < 3) return ehmisDescendants(u, 3).map((p) => p.id)
+        if (lvl < 6) return ehmisDescendants(u, 6).map((p) => p.id)
         return []
     }
     const unit = eng.ds.units[u]
@@ -451,9 +444,9 @@ export function channelPlaces(eng: ReturnType<typeof useStore>['eng'], u: string
             else if (x.level < 3) x.children.forEach(walk)
         }
         walk(u)
-        return out.slice(0, 300)
+        return out
     }
-    return eng.facilities(u).filter((f) => f !== u).slice(0, 300)
+    return eng.facilities(u).filter((f) => f !== u)
 }
 
 export function UpsurgePanel({ c, compact = false }: { c: ChannelChoice; compact?: boolean }) {
@@ -630,7 +623,7 @@ export function WeeklyStatus({ c }: { c: ChannelChoice }) {
 }
 
 // ---------- weekly incidence by district (map + last 5 weeks) ----------
-const bandOf = (v: number | null) => (v == null ? null : INCIDENCE_BANDS.find((b) => v < b.max) || INCIDENCE_BANDS[INCIDENCE_BANDS.length - 1])
+const bandOf = incidenceBand
 const incColour = (v: number | null) => bandOf(v)?.colour || '#e9ebee'
 
 /** Districts to show for the chosen place: all under the country or a region; for a district or below, its region. */
@@ -652,14 +645,14 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
     const { state, series: raw } = useChannel(ids, { root, level: 3 })
     // Screen each series once per load, then reuse it across map and ranking.
     const series = useMemo(() => new Map([...raw].map(([id, x]) => [id, screenSpikes(x).series])), [raw])
-    const [popResult, setPop] = useState<{ key: string; values: Map<string, number | null> } | null>(null)
-    const [popError, setPopError] = useState('')
+    // status, values and selection key travel together, so a later success for the same selection clears an old error
+    const [popResult, setPop] = useState<{ key: string; values: Map<string, number | null> | null; error: boolean } | null>(null)
     const [all, setAll] = useState(false)
     const key = ids.join(',') + '|' + c.year
     useEffect(() => {
         if (state !== 'ready' || !ids.length) return
         let live = true
-        loadPopulation(ids, c.year).then(values => live && setPop({ key, values })).catch(() => live && setPopError(key))
+        loadPopulation(ids, c.year).then(values => live && setPop({ key, values, error: false })).catch(() => live && setPop({ key, values: null, error: true }))
         return () => {
             live = false
         }
@@ -667,7 +660,8 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
     }, [state, key])
     if (state === 'off') return null
     const weeks = Array.from({ length: isoWeeksInYear(c.year) }, (_, i) => i + 1)
-    const pop = popResult?.key === key ? popResult.values : new Map<string, number | null>()
+    const pop = (popResult?.key === key && popResult.values) || new Map<string, number | null>()
+    const popError = popResult?.key === key && popResult.error
     const mapWeek = incidenceWeek(ids, series, c.year)
     const inc = (id: string, w: number) => {
         const pt = series.get(id)?.get(period(c.year, w))
@@ -679,8 +673,8 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
         .map((id) => ({ id, v: last5.map((w) => inc(id, w)), rr: last5.map((w) => series.get(id)?.get(period(c.year, w))?.rr ?? null) }))
         .sort((a, b) => (b.v[b.v.length - 1] ?? -1) - (a.v[a.v.length - 1] ?? -1))
     const shown = all ? rows : rows.slice(0, 15)
-    const f1 = (v: number | null) => (v == null ? '—' : v.toFixed(1))
-    const unavailable = state === 'error' || (state === 'ready' && (!ids.length || popError === key || (pop.size > 0 && !mapWeek)))
+    const f1 = (v: number | null) => (v == null ? '—' : incRound(v).toFixed(1))
+    const unavailable = state === 'error' || (state === 'ready' && (!ids.length || popError || (pop.size > 0 && !mapWeek)))
     const loading = !unavailable && (state !== 'ready' || !pop.size)
     const legend = (
         <>
@@ -711,7 +705,7 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                                 <>
                                     <b>{name(id)}</b>
                                     <br />
-                                    Week {mapWeek}: {v == null ? 'no data' : `${v.toFixed(1)} per 1,000`}
+                                    Week {mapWeek}: {v == null ? 'no data' : `${f1(v)} per 1,000`}
                                     {pt?.cases != null && <> · {fint(pt.cases)} confirmed cases</>}
                                     <br />
                                     Population {pop.get(id) ? fint(pop.get(id)!) : 'not available'} · reports received {pt?.rr == null ? '—' : `${fmt(pt.rr)}%`}
@@ -742,8 +736,7 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                             </thead>
                             <tbody>
                                 {shown.map((r) => {
-                                    const a = r.v[0], b = r.v[r.v.length - 1]
-                                    const trend = a == null || b == null ? '' : b > a * 1.1 ? '▲' : b < a * 0.9 ? '▼' : '▬'
+                                    const trend = incidenceTrend(r.v)
                                     return (
                                         <tr key={r.id} className={r.id === highlight ? 'hl' : ''}>
                                             <td className="click" style={{ textAlign: 'left' }} onClick={() => (ds.units[r.id] ? (select(r.id), c.setPlace(null)) : c.setPlace(r.id))}>
@@ -766,7 +759,7 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                                 {all ? 'Show the 15 highest' : `Show all ${fint(rows.length)} districts`}
                             </button>
                         )}
-                        <p className="note">Underlined values are based on fewer than {CHANNEL.minReporting}% of expected reports. Population uses the previous year where the selected year is missing. ▲ ▼: more than 10% up or down over the 5 weeks.</p>
+                        <p className="note">Underlined values are based on fewer than {CHANNEL.minReporting}% of expected reports. Population uses the previous year where the selected year is missing. ▲ ▼ ▬: more than 10% up, down or steady between the first and last week with a value{last5.length < 5 && last5.length ? ` (only W${last5[0]}–W${last5[last5.length - 1]} are available this year)` : ''}; blank when fewer than two weeks have a value.</p>
                     </>
                 )}
             </Panel>

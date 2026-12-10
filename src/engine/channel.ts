@@ -8,7 +8,8 @@
 //    percentile is the epidemic threshold. Mean + 2 SD is offered as a second line;
 //  - zones: below the 25th percentile "low", to the median "normal", to the 75th percentile "alert", above it "upsurge";
 //  - at district and facility level, a week where fewer than 80% of expected 033b reports arrived is flagged and does
-//    not count towards an upsurge (it neither adds to nor breaks a run). National and regional weekly reporting runs at
+//    not count towards an upsurge (it neither adds to nor breaks a run). Any other week not above the threshold (absent,
+//    below it, screened out or an invalid count) ends a run; upsurgeRuns is the one implementation of this rule. National and regional weekly reporting runs at
 //    about 70-75% every week (verified 10 Dec 2026), so at those levels every week counts and the rate is shown instead;
 //  - upsurge: above the 75th percentile in at least 2 consecutive adequately reported weeks.
 export const CHANNEL = { baselineYears: 5, minReporting: 80, upsurgeWeeks: 2, minBaseline: 3 } as const
@@ -17,6 +18,8 @@ export interface WeekPoint {
     cases: number | null
     /** % of expected 033b reports received */
     rr: number | null
+    /** a case row was received but its value was not a valid count (negative, blank or not a number): stays unavailable */
+    invalid?: boolean
 }
 /** key: DHIS2 weekly period, e.g. "2026W7" */
 export type WeekSeries = Map<string, WeekPoint>
@@ -165,17 +168,37 @@ export interface UpsurgeStatus {
     newest: ChannelWeek | null
 }
 
+/**
+ * One rule for both the status and the chart: walking forward, an under-reported week neither adds to nor breaks a run;
+ * any other week that is not above the threshold (below it, absent, screened out or an invalid count) ends the run.
+ * Returns each run of counted weeks above the threshold, in week order.
+ */
+export function upsurgeRuns(weeks: ChannelWeek[]): number[][] {
+    const runs: number[][] = []
+    let cur: number[] = []
+    for (const w of weeks) {
+        if (w.lowReporting) continue
+        if (w.zone === 'upsurge') cur.push(w.week)
+        else if (cur.length) {
+            runs.push(cur)
+            cur = []
+        }
+    }
+    if (cur.length) runs.push(cur)
+    return runs
+}
+
+/** Weeks that belong to an upsurge (a run of at least CHANNEL.upsurgeWeeks counted weeks): what the chart shades. */
+export function upsurgeWeeks(weeks: ChannelWeek[]): Set<number> {
+    return new Set(upsurgeRuns(weeks).filter((r) => r.length >= CHANNEL.upsurgeWeeks).flat())
+}
+
 export function upsurgeStatus(weeks: ChannelWeek[]): UpsurgeStatus {
     const withData = weeks.filter((w) => w.cases != null)
     const good = withData.filter((w) => !w.lowReporting && w.zone)
     const latest = good[good.length - 1] || null
-    let run = 0
-    for (let i = latest ? weeks.indexOf(latest) : -1; i >= 0; i--) {
-        const week = weeks[i]
-        if (week.lowReporting) continue
-        if (week.zone !== 'upsurge') break
-        run++
-    }
+    const last = latest ? upsurgeRuns(weeks.slice(0, weeks.indexOf(latest) + 1)).pop() : undefined
+    const run = latest && last && last[last.length - 1] === latest.week ? last.length : 0
     return { latest, weeksAbove: run, inUpsurge: run >= CHANNEL.upsurgeWeeks, newest: withData[withData.length - 1] || null }
 }
 
@@ -187,16 +210,19 @@ export function toWeekSeries(rows: string[][], headers: string[], casesItem: str
     for (const r of rows) {
         if (!r[ou] || !r[pe] || (r[dx] !== casesItem && r[dx] !== reportingItem)) continue
         const n = Number(r[v])
-        if (!String(r[v] ?? '').trim() || !Number.isFinite(n) || n < 0 || (r[dx] === reportingItem && n > 100)) continue
+        const valid = !!String(r[v] ?? '').trim() && Number.isFinite(n) && n >= 0 && (r[dx] !== reportingItem || n <= 100)
         let s = out.get(r[ou])
         if (!s) out.set(r[ou], (s = new Map()))
-        const pt = s.get(r[pe]) || { cases: null, rr: null }
-        if (r[dx] === casesItem) pt.cases = n
-        else if (r[dx] === reportingItem) pt.rr = n
+        const pt: WeekPoint = s.get(r[pe]) || { cases: null, rr: null }
+        if (r[dx] === casesItem) {
+            if (valid) pt.cases = n
+            else pt.invalid = true
+        } else if (valid) pt.rr = n
         s.set(r[pe], pt)
     }
-    // eHMIS analytics leaves out zero values: a week with reports received but no case row had no confirmed cases
-    for (const s of out.values()) for (const pt of s.values()) if (pt.cases == null && pt.rr != null && pt.rr > 0) pt.cases = 0
+    // eHMIS analytics leaves out zero values: a week with reports received but no case row had no confirmed cases.
+    // A case row that arrived with an invalid value is not an omitted zero: it stays unavailable.
+    for (const s of out.values()) for (const pt of s.values()) if (pt.cases == null && !pt.invalid && pt.rr != null && pt.rr > 0) pt.cases = 0
     return out
 }
 
@@ -212,6 +238,15 @@ export function incidenceWeek(ids: string[], series: Map<string, WeekSeries>, ye
         if (adequate >= ids.length / 2) return week
     }
     return undefined
+}
+
+/** Change marker for a row of weekly rates: compares the first and last weeks that have a value, so it needs two
+ *  different observed weeks; '' otherwise. More than 10% up or down is ▲ or ▼, else ▬. */
+export function incidenceTrend(values: (number | null)[]): '' | '▲' | '▼' | '▬' {
+    const seen = values.filter((v): v is number => v != null && Number.isFinite(v))
+    if (seen.length < 2) return ''
+    const a = seen[0], b = seen[seen.length - 1]
+    return b > a * 1.1 ? '▲' : b < a * 0.9 ? '▼' : '▬'
 }
 
 export function currentStatus(status: UpsurgeStatus, newest: number): boolean {
