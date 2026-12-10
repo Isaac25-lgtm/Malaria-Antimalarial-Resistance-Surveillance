@@ -206,3 +206,15 @@ The owner's identified-mode disclosure, authorized attributes and exports, DeepS
 - **E. Overview and speed.** The incidence map now includes a district-only account's own district and withholds the map when no week satisfies the quorum. The denominator is bound to the selected year and scope, and the previous-year fallback is disclosed. A local Node benchmark with 146 synthetic districts × 363 weeks took 164–194 ms for screening all series, calculating their channels and finding the incidence week. Screening and channel calculations in the main Overview views are now memoized across unrelated updates. Browser and upstream timings for a real national account remain unmeasured.
 
 The implementation uses a closed response vocabulary for DeepSeek and withholds incidence until a qualifying week exists. Both choices enforce requirements stated in the handoff. No live sign-in, provider call or deployment was performed. eRegisters and eHMIS compatibility, real denominator coverage, privacy of live identifiers and national-account timings still require the owner's authorized checks.
+
+
+## Round 4 follow-up (Claude, 10 December 2026)
+
+All Round 4 fixes are kept except the Ask MARS provider contract. Sending DeepSeek only topic labels removed its ability to read the question or the figures, which reversed the owner's decision that DeepSeek powers the assistant. The privacy finding is addressed differently:
+
+- **Question:** rebuilt in the browser from an allowlist (`src/ai/questionFilter.ts`): everyday English, malaria and dashboard words, numbers of up to 4 digits, and the names of places the account can see. Every other word becomes "…". Words from the names, villages and parishes of patients loaded for identified display are always removed, even when they are ordinary words or place names.
+- **Gateway:** accepts only a question in that form: lower-case known characters, no digit run longer than 4, at most 300 characters. Anything else gets HTTP 400 before any provider call.
+- **Statements:** aggregate statements built by the engine (`askFacts`: counts and rates for places). The gateway still blanks any statement that reads like an individual and removes identifiers.
+- **Answers:** only quoted statements (`[[fact:N]]`), approved notes and number-free sentences without resistance claims are shown (`resolveFactLine`).
+
+Tests: `test/question-filter.test.ts`; the Ask cases in `test/round-four.test.ts` and `test/ask-deepseek.test.ts`. 225 tests pass.

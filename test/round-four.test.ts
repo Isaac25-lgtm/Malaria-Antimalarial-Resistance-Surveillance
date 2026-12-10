@@ -9,9 +9,9 @@ import { incidenceDistricts } from '../src/ui/channel'
 
 vi.mock('@dhis2/app-runtime', () => ({ useDataEngine: () => ({}) }))
 
-it('keeps authenticated Ask provider input and output within a fixed vocabulary', async () => {
+it('Ask: refuses a question not rebuilt from allowed words, and never forwards identifiers', async () => {
     const { default: worker } = await import('../deploy/cloudflare/worker.js')
-    const outbound: { messages: unknown }[] = []
+    const outbound: { messages: { content: string }[] }[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, opt: RequestInit) => {
         if (url.endsWith('/api/me?fields=id')) {
             expect(new Headers(opt.headers).get('cookie')).toBe('JSESSIONID=round-four')
@@ -19,20 +19,25 @@ it('keeps authenticated Ask provider input and output within a fixed vocabulary'
         }
         if (url.endsWith('/models')) return Response.json({ data: [{ id: 'deepseek-chat' }] })
         outbound.push(JSON.parse(String(opt.body)))
-        return Response.json({ choices: [{ message:{ content:JSON.stringify({
-            answer:['[[fact:1]]','XLII people returned','The medicine has lost its effect.','[[note:review]]','[[fact:99]]'], page:'repeats',
-        }) } }] })
+        return Response.json({ choices: [{ message: { content: JSON.stringify({ answer: ['[[fact:1]]', 'This needs a look.'], page: 'repeats' }) } }] })
     }))
+    const ask = (body: unknown) => worker.fetch(new Request('https://mars.example/ai/ask', {
+        method: 'POST', headers: { cookie: 'JSESSIONID=round-four; MARS_HMIS=other-session' }, body: JSON.stringify(body),
+    }), { DEEPSEEK_API_KEY: 'synthetic' })
     try {
-        const privateText = 'Synthetic Person of Synthetic Village on December 2, 2026'
-        const response = await worker.fetch(new Request('https://mars.example/ai/ask',{
-            method:'POST', headers:{ cookie:'JSESSIONID=round-four; MARS_HMIS=other-session' },
-            body:JSON.stringify({ topic:'repeats', categories:['local', 'testing', privateText], question:privateText, facts:[privateText], place:privateText }),
-        }),{ DEEPSEEK_API_KEY:'synthetic' })
+        const privateText = 'Synthetic Person of Synthetic Village on 2 December 2026'
+        // raw text, capital letters, long numbers: refused before anything leaves
+        for (const q of [privateText, 'why is 0772123456 positive', 'call me@example.org']) expect((await ask({ question: q, facts: [] })).status).toBe(400)
+        expect(outbound).toHaveLength(0)
+        // a rebuilt question is forwarded; a person-like statement is blanked and identifiers are removed
+        const response = await ask({ question: 'why did … test positive again in pader', place: 'Pader District', period: '2026',
+            facts: ['Pader District: 66 people tested positive again.', `${privateText} tested positive.`, 'Ref MARS-ABCD2345 was seen.'] })
         expect(response.status).toBe(200)
-        expect(outbound).toHaveLength(1)
-        expect(JSON.stringify(outbound)).not.toContain(privateText)
-        expect(await response.json()).toMatchObject({answer:['[[fact:1]]','[[note:review]]']})
+        const sent = outbound[0].messages[1].content
+        expect(sent).toContain('[[fact:1]] Pader District: 66 people tested positive again.')
+        expect(sent).toContain('[[fact:2]] (not available)')
+        expect(sent).not.toMatch(/Synthetic Person|MARS-ABCD2345|2 December 2026/)
+        expect(await response.json()).toEqual({ answer: ['[[fact:1]]', 'This needs a look.'], page: 'repeats' })
     } finally { vi.unstubAllGlobals() }
 })
 

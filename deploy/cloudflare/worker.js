@@ -1,5 +1,5 @@
 import { isoWeeksInYear } from '../../src/engine/channel.ts'
-import { ASK_TOPICS, ASK_CATEGORIES, ASK_PAGES, ASK_NOTES, approvedAnswerTag } from '../../src/ai/providerContract.ts'
+import { FILTERED_QUESTION } from '../../src/ai/questionFilter.ts'
 // MARS - hosted build with a narrow, same-origin, READ-ONLY gateway to eRegisters (same design as the MNCAH dashboard).
 //
 // Why: eRegisters sends no CORS headers, so a browser app on another domain cannot call its API directly. This Worker
@@ -317,7 +317,28 @@ async function hmisProxy(request, url) {
 }
 
 // ---------- Ask MARS with DeepSeek (same design as the MNCAH dashboard) ----------
-// The provider receives only fixed topic and reference categories. Statement content stays in the browser.
+// Ask MARS with DeepSeek. The key is a Cloudflare secret (DEEPSEEK_API_KEY). Only signed-in eRegisters users can ask.
+// DeepSeek receives the question as rebuilt in the browser from an allowlist of words (src/ai/questionFilter.ts:
+// everyday and malaria words, short numbers and place names; every other word, so any patient name or village, is
+// replaced by "…"), plus aggregate dashboard statements (counts and rates for places). The gateway accepts only a
+// question in that rebuilt form, blanks any statement that reads like an individual and removes identifiers. The
+// browser keeps only quoted statements ([[fact:N]]) and number-free text, and drops resistance claims.
+const ASK_PAGES = ['overview', 'testing', 'repeats', 'journeys', 'treatment', 'map', 'dq', 'audit', 'report']
+const DAY_DATE = /\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(\s+\d{4})?\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/i
+/** Text that reads like an individual patient: blanked before the provider call. */
+export const caseLike = (t) =>
+    DAY_DATE.test(String(t)) || /\bMARS-[A-Z0-9]{8}\b/.test(String(t)) ||
+    /\b(mrs?|ms|aged \d+|\d+[- ]years?[- ]old|(she|he) (died|was|had|came|tested|received)|patient name|nin)\b/i.test(String(t))
+/** Identifiers that must never leave, whatever the browser sent. */
+export const redact = (q) =>
+    String(q)
+        .replace(new RegExp(DAY_DATE.source, 'gi'), '[date removed]')
+        .replace(/\bMARS-[A-Z0-9]{8}\b/g, '[removed]')
+        .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[removed]')
+        .replace(/\bC[MF][A-Z0-9]{12}\b/gi, '[removed]')
+        .replace(/(\+?256|0)\s?7\d{2}\s?\d{3}\s?\d{3}/g, '[removed]')
+        .replace(/\b\d{6,}\b/g, '[removed]')
+        .replace(/\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{11}\b/g, '[removed]')
 
 const DS_URL = 'https://api.deepseek.com'
 let MODEL = null
@@ -394,7 +415,20 @@ async function readLimited(request, max) {
         reader.releaseLock()
     }
 }
-const ASK_SYSTEM = `Choose dashboard references relevant to the supplied topic. Inputs are topic and statement category labels. A local category is the dashboard's exact answer and should come first. Reply only with JSON { "answer": ["[[fact:1]]"], "page": null }. Use only listed references and optionally these note tags: ${Object.keys(ASK_NOTES).map(key => '[[note:' + key + ']]').join(', ')}. Select a page from ${ASK_PAGES.join(', ')} or null. Choose at most six lines. When no result addresses the topic, choose [[note:insufficient]].`
+const ASK_SYSTEM = `You are Ask MARS, the assistant of Uganda's Ministry of Health malaria surveillance dashboard (MARS). You answer questions from district and national programme staff using ONLY the verified dashboard statements provided.
+
+RULES
+- Each statement has a reference such as [[fact:3]]. To give any figure, put that reference ALONE on its own line in "answer"; the dashboard shows the full original statement. Never write numbers, percentages, dates or quantities yourself, not even spelled out.
+- Other lines are short qualitative sentences that interpret, compare or explain, using place names exactly as given. Never name or describe individual patients.
+- The question has had unknown words replaced by "…" for privacy. Answer what can be understood; do not guess the missing words.
+- MARS cannot confirm antimalarial resistance or treatment failure. Never say or imply that a drug is failing, that resistance exists, or that a repeat positive is a treatment failure. Say a pattern "needs a look" and that confirmation needs therapeutic efficacy studies, molecular markers or laboratory investigation.
+- Be careful with causes: use "may reflect", "is consistent with". Repeat positives can be new infections, missed doses or an RDT that stays positive after cure. Data entry problems (see data audit statements) can explain unusual figures. Upsurges are judged against the normal channel (the 75th percentile of the same week in the 5 previous years).
+- If the statements do not answer the question, say so in one sentence and suggest which dashboard page to open. Do not guess.
+- Clinical treatment advice is out of scope: refer to the Uganda Clinical Guidelines.
+- Formal, clear UK English. 2 to 6 short lines, each one or two sentences. Keep the whole answer brief. No mention of AI, models or "the statements provided".
+
+OUTPUT
+Return ONLY json: {"answer":["line", "[[fact:2]]", "line"], "page": one of ${ASK_PAGES.map((x) => '"' + x + '"').join(',')} or null}`
 
 async function handleAI(request, env, path) {
     if (path === '/ai/status') {
@@ -423,13 +457,17 @@ async function handleAI(request, env, path) {
     } catch {
         return ok({ error: 'bad json' }, 400)
     }
-    const topic = ASK_TOPICS.includes(body?.topic) ? body.topic : 'general'
-    const categories = (Array.isArray(body?.categories) ? body.categories : []).slice(0, 40)
-        .map(category => ASK_CATEGORIES.includes(category) ? category : 'unavailable')
-    const msg = JSON.stringify({ topic, statements: categories.map((category, i) => ({ ref: `[[fact:${i + 1}]]`, category })) })
+    // the question must be in the browser's allowlist form (lower-case known words, short numbers, "…")
+    const question = typeof body?.question === 'string' ? body.question.trim() : ''
+    if (!question || question.length > 300 || !FILTERED_QUESTION.test(question) || /\d{5,}/.test(question)) return ok({ error: 'question not in the allowed form' }, 400)
+    const clip = (v, n) => redact(String(v ?? '').slice(0, n))
+    // numbering must match the browser's list, so a person-like statement is blanked, not removed
+    const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map((f) => String(f).slice(0, 600)).map((f) => (caseLike(f) ? '(not available)' : redact(f)))
+    const msg = [`Place: ${clip(body?.place, 120)}`, `Period: ${clip(body?.period, 120)}`, 'Verified dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${question}`].join('\n')
     try {
+        // newer DeepSeek models spend part of the budget before answering: 700 tokens cut answers off (live, 4 Dec 2026)
         const out = await deepseek(env, [{ role: 'system', content: ASK_SYSTEM }, { role: 'user', content: msg }], 2500)
-        const answer = [...new Set((Array.isArray(out?.answer) ? out.answer : []).filter(line => approvedAnswerTag(line, categories.length)))].slice(0, 8)
+        const answer = (Array.isArray(out?.answer) ? out.answer : []).map((x) => String(x).slice(0, 600)).slice(0, 8)
         return ok({ answer, page: ASK_PAGES.includes(out?.page) ? out.page : null })
     } catch {
         return ok({ error: 'Assistant temporarily unavailable.' }, 502)

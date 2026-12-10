@@ -139,6 +139,7 @@ export async function loadPlacesUnder(district: string): Promise<void> {
 }
 
 export const ehmisPlace = (id: string): EhmisPlace | undefined => places.get(id)
+export const ehmisPlaceNames = (): string[] => [...places.values()].map((p) => p.name)
 export const ehmisChildren = (id: string): EhmisPlace[] => [...places.values()].filter((p) => p.parent === id).sort((a, b) => a.name.localeCompare(b.name))
 /** Every loaded place under `id` at the given level. */
 export function ehmisDescendants(id: string, level: number): EhmisPlace[] {

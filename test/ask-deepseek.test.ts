@@ -26,7 +26,7 @@ describe('gateway /ai routes', async () => {
         expect((await ask({ question: 'why?' }, env('k'))).status).toBe(401)
         expect((await ask({ question: 'why?' }, env('k'), '')).status).toBe(401)
     })
-    it('sends fixed categories and rejects prose outside the provider contract', async () => {
+    it('forwards a rebuilt question with the statements, in order', async () => {
         const sent: any[] = []
         vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
             if (url.includes('/api/me')) return Response.json({ id: 'x' })
@@ -34,12 +34,12 @@ describe('gateway /ai routes', async () => {
             sent.push(JSON.parse(init.body))
             return Response.json({ choices: [{ message: { content: JSON.stringify({ answer: ['[[fact:1]]', 'This needs a look.'], page: 'repeats' }) } }] })
         }))
-        const r = await ask({ topic: 'repeats', categories: ['local', 'synthetic private text', 'stock'] }, env('k'))
+        const r = await ask({ question: 'why is … high in kyotera', facts: ['A.', 'B.', 'C.'] }, env('k'))
         expect(r.status).toBe(200)
-        expect(await r.json()).toEqual({ answer: ['[[fact:1]]'], page: 'repeats' })
         const user = sent[0].messages[1].content as string
-        expect(user).not.toContain('synthetic private text')
-        expect(JSON.parse(user).statements.map((s: { category: string }) => s.category)).toEqual(['local', 'unavailable', 'stock'])
+        expect(user).toMatch(/\[\[fact:1\]\] A\.\n\[\[fact:2\]\] B\.\n\[\[fact:3\]\] C\./)
+        expect(user).toContain('Question: why is … high in kyotera')
+        expect(sent[0].messages[0].content).toMatch(/cannot confirm antimalarial resistance/)
     })
 })
 

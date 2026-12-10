@@ -44,6 +44,14 @@ export function toPerson(attrs: { attribute: string; displayName?: string; value
 }
 
 export const personOf = (p: string): Person | undefined => PEOPLE.get(p)
+/** Every word of the names, villages and parishes held for identified display: never sent to Ask MARS's provider. */
+export function loadedNameWords(): Set<string> {
+    const out = new Set<string>()
+    for (const x of PEOPLE.values())
+        for (const v of [x.name, x.village, x.parish, ...x.all.map((a) => a.value)])
+            for (const w of String(v || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’/-]*/gu) || []) out.add(w)
+    return out
+}
 /** The name when identified display is on and known, otherwise the anonymous ID. */
 export const personLabel = (p: string, identified: boolean): string => (identified && PEOPLE.get(p)?.name) || anonId(p)
 /** Sex, age and village, for a second line under the name. */
