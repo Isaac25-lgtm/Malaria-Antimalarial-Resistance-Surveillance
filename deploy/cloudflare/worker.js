@@ -11,6 +11,7 @@
 //           (their attributes only), may be read. Events never carry names.
 // Blocked:  every other write (data values, events, enrollments, metadata, users, ...): 403.
 import { ANTIMALARIALS, DE, DETAIL, HIDDEN_RESULTS, HMIS105, MALARIA_TESTS, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
+import { EHMIS_ITEMS, EHMIS_ORIGIN } from '../../src/config/ehmis.ts'
 
 const UPSTREAM = 'https://eregisters.health.go.ug'
 const PROXIED = /^\/(api|dhis-web-commons|dhis-web-commons-security)(\/|$)/
@@ -169,7 +170,7 @@ async function proxy(request, env) {
 
     const headers = new Headers()
     for (const h of ['accept', 'accept-language', 'content-type', 'cookie', 'x-requested-with', 'authorization']) {
-        const v = request.headers.get(h)
+        const v = h === 'cookie' ? withoutCookie(request.headers.get(h), HMIS_COOKIE) : request.headers.get(h)
         if (v) headers.set(h, v)
     }
     headers.set('origin', UPSTREAM)
@@ -209,6 +210,73 @@ async function proxy(request, env) {
 }
 
 const ok = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+
+// ---------- eHMIS: weekly HMIS 033b malaria for the normal channel (owner, 10 Dec 2026) ----------
+// A second, separate session: the user signs in to eHMIS first, then eRegisters. The eHMIS session cookie is kept under
+// its own name (MARS_HMIS, sent only to /hmis/*), so neither system ever receives the other's session. Read-only: only
+// sign-in, sign-out, the user's own ID and the 033b weekly figures (exact items, weekly periods) can pass.
+const HMIS_COOKIE = 'MARS_HMIS'
+const HMIS_PREFIX = '/hmis'
+const hmisItems = new Set(EHMIS_ITEMS)
+const ISO_WEEK = /^20\d{2}W([1-9]|[1-4]\d|5[0-3])$/
+const cookieValue = (header, name) => (header || '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === name)?.slice(1).join('=') || ''
+const withoutCookie = (header, name) => (header || '').split(/;\s*/).filter((c) => c && !c.startsWith(name + '=')).join('; ')
+
+export function hmisAnalyticsAllowed(params) {
+    const allowed = new Set(['dimension', 'filter', 'skipMeta'])
+    for (const [key, value] of params) {
+        if (!allowed.has(key)) return false
+        if (key === 'skipMeta' && (value !== 'true' || params.getAll(key).length !== 1)) return false
+    }
+    const seen = new Set()
+    for (const value of [...params.getAll('dimension'), ...params.getAll('filter')].flatMap((part) => part.split(','))) {
+        const [type, items, extra] = value.split(':')
+        if (extra !== undefined || !items || seen.has(type)) return false
+        seen.add(type)
+        const list = items.split(';')
+        if (type === 'dx' && list.every((x) => hmisItems.has(x))) continue
+        if (type === 'pe' && list.length <= 400 && list.every((x) => ISO_WEEK.test(x))) continue
+        if (type === 'ou' && list.length <= 300 && list.every((x) => uid.test(x) || /^LEVEL-[1-6]$/.test(x))) continue
+        return false
+    }
+    return seen.has('dx') && seen.has('pe') && seen.has('ou')
+}
+
+async function hmisProxy(request, url) {
+    const path = url.pathname.slice(HMIS_PREFIX.length)
+    const method = request.method.toUpperCase()
+    const session = cookieValue(request.headers.get('cookie'), HMIS_COOKIE)
+    const headers = new Headers({ accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', origin: EHMIS_ORIGIN, referer: EHMIS_ORIGIN + '/' })
+    if (session) headers.set('cookie', 'JSESSIONID=' + session)
+    if (/%2f|%5c|\.\.|\/\//i.test(url.pathname)) return json(403, 'Request blocked by the MARS gateway.')
+    // sign-in: the user's own eHMIS credentials, passed through once; the session comes back under MARS_HMIS
+    if (path === '/api/auth/login' && method === 'POST') {
+        headers.set('content-type', 'application/json')
+        const up = await fetch(EHMIS_ORIGIN + '/api/auth/login', { method: 'POST', headers, body: await request.text(), redirect: 'manual' })
+        const out = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' })
+        for (const c of up.headers.getSetCookie?.() || []) {
+            const m = /^JSESSIONID=([^;]*)/.exec(c)
+            if (m) out.append('set-cookie', `${HMIS_COOKIE}=${m[1]}; Path=${HMIS_PREFIX}; Secure; HttpOnly; SameSite=Lax`)
+        }
+        return new Response(await up.text(), { status: up.status, headers: out })
+    }
+    if (path === '/logout') {
+        if (session) await fetch(EHMIS_ORIGIN + '/dhis-web-commons-security/logout.action', { headers, redirect: 'manual' }).catch(() => {})
+        return new Response(null, { status: 204, headers: { 'set-cookie': `${HMIS_COOKIE}=; Path=${HMIS_PREFIX}; Max-Age=0; Secure; HttpOnly; SameSite=Lax`, 'cache-control': 'no-store' } })
+    }
+    if (method !== 'GET') return json(403, 'MARS is read-only: the request was blocked by the gateway.')
+    const p = url.searchParams
+    const allowed =
+        (path === '/api/me' && [...p.keys()].every((k) => k === 'fields') && ['id', 'id,username'].includes(p.get('fields') || 'id')) ||
+        (path === '/api/system/info' && ![...p.keys()].length) ||
+        (path === '/api/analytics' && hmisAnalyticsAllowed(p))
+    if (!allowed) return json(403, 'The query is outside MARS reporting access.')
+    if (!session) return json(401, 'Not signed in to eHMIS.')
+    const up = await fetch(EHMIS_ORIGIN + path + url.search, { headers, redirect: 'manual' })
+    // an expired eHMIS session redirects to its login page: report it as signed out
+    if (up.status >= 300 && up.status < 400) return json(401, 'Not signed in to eHMIS.')
+    return new Response(up.body, { status: up.status, headers: { 'content-type': up.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } })
+}
 
 // ---------- Ask MARS with DeepSeek (same design as the MNCAH dashboard) ----------
 // The API key is a Cloudflare secret (DEEPSEEK_API_KEY): set it with `npx wrangler secret put DEEPSEEK_API_KEY`. It is
@@ -354,6 +422,13 @@ export default {
         }
         if (url.pathname === '/mars/config') return ok({ identified: identified(env), hmisCheck: env.MARS_HMIS_CHECK === '1' })
         if (url.pathname.startsWith('/ai/')) return handleAI(request, env, url.pathname)
+        if (url.pathname === HMIS_PREFIX || url.pathname.startsWith(HMIS_PREFIX + '/')) {
+            try {
+                return await hmisProxy(request, url)
+            } catch {
+                return json(502, 'eHMIS could not be reached. Please try again.')
+            }
+        }
         if (PROXIED.test(url.pathname)) {
             try {
                 return await proxy(request, env)

@@ -5,6 +5,7 @@ import { fint, fmt } from '../format'
 import { findings, repeatAlert, SUSPECTED_DEF, topFacilities } from '../insights'
 import { Panel, SourceNote } from '../Layout'
 import { MapView } from '../maps'
+import { NormalChannelPanel, UpsurgePanel, WeeklyStatus } from '../channel'
 import { useStore } from '../store'
 
 /** Front-page alert: patients positive again and where they are. The dot pulses while there are any. */
@@ -88,6 +89,11 @@ export function Overview() {
                 <Kpi label="AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} facilities with valid AL data` : 'AL stock-out figures unavailable'} page="treatment" />
             </div>
             <SourceNote source={t.source} />
+            <div className="ch-row">
+                <NormalChannelPanel />
+                <UpsurgePanel />
+            </div>
+            <WeeklyStatus />
             <div className="grid3 g-two">
                 <RepeatAlertPanel />
                 <Panel

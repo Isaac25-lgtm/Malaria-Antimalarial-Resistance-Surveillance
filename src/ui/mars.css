@@ -113,3 +113,20 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .ask-lines p{margin:0 0 6px}
 .ask-lines p:last-child{margin-bottom:0}
 .ask-ai{margin-top:6px;font-size:11px;color:var(--ink2)}
+
+/* malaria normal channel */
+.ch-row{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.ch-row{grid-template-columns:1fr}}
+.ch-status{display:inline-block;margin:2px 0 6px;padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px;background:#eef2f6;color:#0b2545}
+.ch-status.z-upsurge{background:#fde4e1;color:#8f1d14}
+.ch-status.z-alert{background:#fff3cd;color:#6b5200}
+.ch-status.z-normal,.ch-status.z-low{background:#e6f4ea;color:#1e6b3a}
+.ch-toggle{font-size:12px;font-weight:400;display:inline-flex;gap:5px;align-items:center;margin-left:8px}
+.ch-count{font-size:14px;margin:2px 0 8px}.ch-count b{font-size:22px;margin-right:4px}
+.ch-off{padding:6px 0}.ch-off p{margin:0 0 10px}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.wk-item{border:1px solid #e3e9f0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:#fafcfe}
+.wk-item span{font-size:12px;color:var(--ink2)}.wk-item b{font-size:20px;color:#0b2545;font-variant-numeric:tabular-nums}.wk-item small{font-size:11px;color:var(--ink2)}
+.bad{color:#b3261e;font-weight:700}
+.ch-row .mini-tbl th,.ch-row .mini-tbl td{white-space:nowrap}
+.ch-row .mini-tbl td:first-child{white-space:normal}

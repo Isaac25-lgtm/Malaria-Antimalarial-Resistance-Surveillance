@@ -18,8 +18,9 @@ interface Feature {
 const GEO = geometry as unknown as { districts: Feature[] }
 type Pt = [number, number]
 
-export type MapMetric = 'positivity' | 'pos' | 'tests' | 'suspected'
+export type MapMetric = 'positivity' | 'pos' | 'tests' | 'suspected' | 'upsurge'
 export const METRICS: Record<MapMetric, { label: string; unit: string; patient?: boolean }> = {
+    upsurge: { label: 'Malaria upsurge status (normal channel)', unit: '' },
     positivity: { label: 'Malaria test positivity', unit: '%' },
     pos: { label: 'Positive malaria tests', unit: '' },
     tests: { label: 'Malaria tests', unit: '' },
@@ -36,6 +37,7 @@ export function ragOf(values: (number | null)[]): (v: number | null) => keyof ty
 export const RAG_LABEL = { red: 'Most patients positive again', yellow: 'Fewer', green: 'None', none: 'No data' } as const
 
 export function metricValue(eng: Engine, uid: string, per: Period, k: MapMetric): number | null {
+    if (k === 'upsurge') return null // weekly eHMIS figures: supplied by the page as an override
     if (k === 'suspected') return eng.repeatPeople(uid, per)
     const t = eng.testing(uid, per)
     return k === 'positivity' ? t.positivity : k === 'pos' ? t.pos : t.tests
@@ -91,16 +93,24 @@ export function mapAreas(eng: Engine, unit: string): { level: 'facility' | 'subc
     return { level: 'district', ids, feats: GEO.districts.filter(f => scope.has(f.id)) }
 }
 
-export function MapView({ metric, per, H = 460, W = 640, showPoints = true }: { metric: MapMetric; per: Period; H?: number; W?: number; showPoints?: boolean }) {
+/** Values and colours supplied by the page (the upsurge map uses weekly eHMIS figures, not the engine). */
+export interface MapOverride {
+    values: Map<string, number | null>
+    colour: (v: number | null) => string
+    text: (v: number | null) => string
+    legend: [string, string][]
+}
+
+export function MapView({ metric, per, H = 460, W = 640, showPoints = true, override }: { metric: MapMetric; per: Period; H?: number; W?: number; showPoints?: boolean; override?: MapOverride }) {
     const { eng, ds, st, select } = useStore()
     const tip = useTip()
     const { ids, feats, level } = mapAreas(eng, st.unit)
-    const vals = new Map(ids.map((id) => [id, metricValue(eng, id, per, metric)]))
+    const vals = new Map(ids.map((id) => [id, override ? override.values.get(id) ?? null : metricValue(eng, id, per, metric)]))
     const nums = [...vals.values()].filter((v): v is number => v != null)
     const br = classes(nums)
-    const rag = metric === 'suspected' ? ragOf([...vals.values()]) : null
-    const colour = (v: number | null) => (rag ? RAG[rag(v)] : v == null ? '#e9ebee' : PALETTE[br.filter((b) => v > b).length])
-    const facs = showPoints || level === 'facility' ? eng.facilities(st.unit).filter(f => ds.points[f]) : []
+    const rag = !override && metric === 'suspected' ? ragOf([...vals.values()]) : null
+    const colour = (v: number | null) => (override ? override.colour(v) : rag ? RAG[rag(v)] : v == null ? '#e9ebee' : PALETTE[br.filter((b) => v > b).length])
+    const facs = (showPoints && !override) || level === 'facility' ? eng.facilities(st.unit).filter(f => ds.points[f]) : []
     if (!feats.length && !facs.length) return <p className="muted">No mapped locations are available for this place.</p>
     const pts = facs.map((f) => ds.points[f] as Pt)
     const P = projector(extent(feats, pts), W, H, 14)
@@ -109,7 +119,7 @@ export function MapView({ metric, per, H = 460, W = 640, showPoints = true }: { 
     const maxPos = Math.max(1, ...[...fpos.values()].map((n) => n ?? 0))
     const circleLabel = level === 'facility' ? METRICS[metric].label : rag ? 'Patients positive again' : 'Positive malaria tests'
     const m = METRICS[metric]
-    const txt = (v: number | null) => (v == null ? 'no data' : m.unit === '%' ? `${fmt(v)}%` : fint(v))
+    const txt = (v: number | null) => (override ? override.text(v) : v == null ? 'no data' : m.unit === '%' ? `${fmt(v)}%` : fint(v))
     return (
         <div className="mapwrap">
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${m.label} by ${level}`}>
@@ -152,7 +162,7 @@ export function MapView({ metric, per, H = 460, W = 640, showPoints = true }: { 
                                 <>
                                     <b>{ds.units[f]?.name}</b>
                                     <br />
-                                    {circleLabel}: {n == null ? 'no data' : fint(n)}
+                                    {circleLabel}: {override ? txt(n) : n == null ? 'no data' : fint(n)}
                                 </>
                             )}
                             onClick={() => select(f)}
@@ -169,7 +179,16 @@ export function MapView({ metric, per, H = 460, W = 640, showPoints = true }: { 
                         ) : null
                     })}
             </svg>
-            {rag ? (
+            {override ? (
+                <div className="legend">
+                    {override.legend.map(([c, label]) => (
+                        <span key={label}>
+                            <i style={{ background: c }} />
+                            {label}
+                        </span>
+                    ))}
+                </div>
+            ) : rag ? (
                 <div className="legend">
                     {(['red', 'yellow', 'green', 'none'] as const).map((k) => (
                         <span key={k}>
