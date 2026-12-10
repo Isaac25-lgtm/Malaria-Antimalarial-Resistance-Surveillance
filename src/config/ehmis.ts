@@ -32,13 +32,12 @@ export const POPULATION = 'HggITR1P48S'
 /** Every item MARS may request from eHMIS (the gateway refuses anything else). */
 export const EHMIS_ITEMS: string[] = [...Object.values(W033B), WEEKLY_REPORTING]
 
-/** Incidence colour bands per 1,000 population per week, as in the Ministry's weekly malaria status report. */
-export const INCIDENCE_BANDS: { max: number; label: string; colour: string }[] = [
-    { max: 1, label: 'under 1', colour: '#fdf1df' },
-    { max: 4, label: '1–3.9', colour: '#f9cb90' },
-    { max: 6, label: '4–5.9', colour: '#f39251' },
-    { max: 10, label: '6–9.9', colour: '#dc5130' },
-    { max: Infinity, label: '10 or more', colour: '#8f1d14' },
+/** Incidence bands per 1,000 population per week: red / yellow / green (owner, 10 Dec 2026), from the Ministry's weekly
+ *  malaria status report bands merged (under 1 and 1–3.9 green; 4–5.9 yellow; 6–9.9 and 10 or more red). */
+export const INCIDENCE_BANDS: { max: number; label: string; colour: string; text: string }[] = [
+    { max: 4, label: 'Lower: under 4', colour: '#7cc47f', text: '#0b2545' },
+    { max: 6, label: 'Moderate: 4–5.9', colour: '#f2c94c', text: '#0b2545' },
+    { max: Infinity, label: 'High: 6 or more', colour: '#d64541', text: '#ffffff' },
 ]
 
 /** Largest value one facility can plausibly report for one week. Anything above is a typing error (seen 10 Dec 2026:

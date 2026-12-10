@@ -39,12 +39,12 @@ export const DEFS: Record<string, Definition> = {
     'AL 20/120 stock on hand': { what: 'Artemether/lumefantrine 20/120 mg tablets in stock at the end of the week, summed over reporting facilities.', formula: '033B-TR01', source: H033 },
     'RDT stock on hand': { what: 'Malaria rapid diagnostic tests in stock at the end of the week, summed over reporting facilities.', formula: '033B-TR08', source: H033 },
     'Malaria incidence by district': {
-        what: 'Confirmed malaria cases per 1,000 people in the latest adequately reported week, by district. Colours follow the Ministry\'s weekly malaria status report.',
+        what: 'Confirmed malaria cases per 1,000 people in the latest adequately reported week, by district. Colours: green under 4 (lower), yellow 4–5.9 (moderate), red 6 or more (high) cases per 1,000 per week, the Ministry\'s weekly malaria status report bands merged into three.',
         formula: 'Incidence = screened 033B-CD01a confirmed cases ÷ projected population × 1,000. The map uses the latest ISO week with valid cases and at least 80% reporting in half the districts.',
         source: `${H033}; population: 107a-PP01 in eHMIS, selected year or previous year when missing`,
     },
     'Incidence over the last 5 weeks': {
-        what: 'Weekly confirmed malaria cases per 1,000 people for each district over the last 5 weeks, highest first.',
+        what: 'Weekly confirmed malaria cases per 1,000 people for each district over the last 5 weeks, highest first. Cells are green under 4, yellow 4–5.9 and red 6 or more per 1,000.',
         formula: 'Incidence = 033B-CD01a confirmed cases in the week ÷ projected population × 1,000. The table ends at the map week and shows up to five weeks in the selected year. The latest rate sets the order. Below-80% reporting is marked. Trend compares first and last values with a 10% threshold.',
         source: `${H033}; population: 107a-PP01 Projected Population`,
     },
