@@ -1,9 +1,12 @@
 // Malaria normal channel on the Overview (owner, 10 Dec 2026): weekly confirmed malaria from HMIS 033b (eHMIS) against
 // the 25th, 50th and 75th percentiles of the same week in the 5 previous years, and the places in upsurge.
 import { useEffect, useState } from 'react'
-import { CHANNEL, isoWeekOf, normalChannel, upsurgeStatus, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
-import { ehmisSignedIn, loadChannelSeries, loadWeekDetail } from '../data/weekly'
+import { CHANNEL, isoWeekOf, isoWeeksInYear, minReportingFor, normalChannel, period, screenSpikes, selectableYears, STALE_WEEKS, upsurgeStatus, type ChannelWeek, type UpsurgeStatus, type WeekSeries, type Zone } from '../engine/channel'
+import { DATA_START_YEAR, INCIDENCE_BANDS } from '../config/ehmis'
+import { ehmisChildren, ehmisDescendants, ehmisPlace, ehmisSignedIn, loadChannelSeries, loadEhmisPlaces, loadPlacesUnder, loadPopulation, loadWeekTotals, type WeekTotals } from '../data/weekly'
 import { nice } from './charts'
+import { DistrictMap } from './maps'
+import { Info } from './Info'
 import { fint, fmt } from './format'
 import { Panel } from './Layout'
 import { useStore } from './store'
@@ -34,7 +37,7 @@ export function upsurgeCode(s: UpsurgeStatus): number | null {
 }
 
 /** Weekly series for these places, loaded once eHMIS is signed in. */
-export function useChannel(ids: string[]): { state: State; series: Map<string, WeekSeries> } {
+export function useChannel(ids: string[], under?: { root: string; level: number }): { state: State; series: Map<string, WeekSeries> } {
     const { ds } = useStore()
     const key = [...new Set(ids)].sort().join(',')
     const [st, setSt] = useState<{ state: State; series: Map<string, WeekSeries> }>({ state: 'checking', series: new Map() })
@@ -46,21 +49,24 @@ export function useChannel(ids: string[]): { state: State; series: Map<string, W
                 if (!ok) return live && setSt({ state: 'off', series: new Map() })
                 if (!key) return live && setSt({ state: 'ready', series: new Map() })
                 live && setSt((s) => ({ ...s, state: 'loading' }))
-                return loadChannelSeries(key.split(','), ds.today).then((series) => live && setSt({ state: 'ready', series }))
+                return loadChannelSeries(key.split(','), ds.today, under).then((series) => live && setSt({ state: 'ready', series }))
             })
             .catch((e) => live && setSt({ state: e?.message === 'signed-out' ? 'off' : 'error', series: new Map() }))
         return () => {
             live = false
         }
-    }, [key, ds.today])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key, ds.today, under?.root, under?.level])
     return st
 }
 
-/** Channel weeks and status for a place, for the current ISO year. */
-export function channelFor(series: WeekSeries | undefined, today: string): { weeks: ChannelWeek[]; status: UpsurgeStatus; year: number } {
-    const { year } = isoWeekOf(today)
-    const weeks = normalChannel(series || new Map(), year)
-    return { weeks, status: upsurgeStatus(weeks), year }
+/** Channel weeks and status for a place and year; level decides whether the 80% reporting rule applies. */
+export function channelFor(series: WeekSeries | undefined, year: number, level = 3): { weeks: ChannelWeek[]; status: UpsurgeStatus; year: number; excluded: { period: string; cases: number }[] } {
+    // implausible weekly values (typing errors) are left out of the channel, and reported
+    const screened = screenSpikes(series || new Map())
+    const weeks = normalChannel(screened.series, year, minReportingFor(level))
+    const used = new Set([...Array.from({ length: CHANNEL.baselineYears + 1 }, (_, i) => String(year - i))])
+    return { weeks, status: upsurgeStatus(weeks), year, excluded: screened.excluded.filter((e) => used.has(e.period.slice(0, 4))) }
 }
 
 export function ChannelChart({ weeks, showMean, h = 300 }: { weeks: ChannelWeek[]; showMean: boolean; h?: number }) {
@@ -183,18 +189,132 @@ function SignInToEhmis() {
     )
 }
 
-export function NormalChannelPanel() {
-    const { ds, st } = useStore()
-    const u = st.unit
-    const { state, series } = useChannel([u])
+/** The places the eHMIS account can see (regions and districts), loaded once eHMIS is signed in. */
+export function useEhmisPlaces(): { roots: string[]; ready: boolean } {
+    const [st, setSt] = useState<{ roots: string[]; ready: boolean }>({ roots: [], ready: false })
+    useEffect(() => {
+        let live = true
+        ehmisSignedIn()
+            .then((ok) => (ok ? loadEhmisPlaces() : []))
+            .then((roots) => live && setSt({ roots, ready: true }))
+            .catch(() => live && setSt({ roots: [], ready: true }))
+        return () => {
+            live = false
+        }
+    }, [])
+    return st
+}
+
+/** Name of a place from eHMIS, or from eRegisters. */
+export function usePlaceName(): (id: string) => string {
+    const { ds } = useStore()
+    return (id) => ehmisPlace(id)?.name || ds.units[id]?.name || id
+}
+const levelOf = (id: string, fallback?: number) => ehmisPlace(id)?.level ?? fallback ?? 0
+function districtOf(id: string): string | null {
+    let p = ehmisPlace(id)
+    while (p && p.level > 3) p = ehmisPlace(p.parent || '')
+    return p && p.level === 3 ? p.id : null
+}
+
+/** The normal channel's own place and year (any place the eHMIS account can see), defaulting to the dashboard's. */
+export interface ChannelChoice {
+    place: string
+    year: number
+    setPlace: (id: string | null) => void
+    setYear: (y: number) => void
+    following: boolean
+}
+export function useChannelChoice(): ChannelChoice {
+    const { st, ds } = useStore()
+    const [place, setPlace] = useState<string | null>(null)
+    const [year, setYear] = useState<number | null>(null)
+    return { place: place ?? st.unit, year: year ?? isoWeekOf(ds.today).year, setPlace, setYear, following: place == null }
+}
+
+function ChannelControls({ c }: { c: ChannelChoice }) {
+    const { ds } = useStore()
+    const { roots, ready } = useEhmisPlaces()
+    const name = usePlaceName()
+    const [, bump] = useState(0)
+    const district = levelOf(c.place, ds.units[c.place]?.level) >= 3 ? districtOf(c.place) || (ds.units[c.place]?.level === 3 ? c.place : null) : null
+    useEffect(() => {
+        if (!district) return
+        let live = true
+        loadPlacesUnder(district).then(() => live && bump((v) => v + 1)).catch(() => {})
+        return () => {
+            live = false
+        }
+    }, [district])
+    if (!ready || !roots.length) return null
+    const area = district || c.place
+    const areaOptions: { id: string; label: string }[] = []
+    const walk = (id: string, depth: number) => {
+        const p = ehmisPlace(id)
+        if (!p || p.level > 3) return
+        areaOptions.push({ id, label: '\u00a0\u00a0\u00a0'.repeat(depth) + p.name })
+        if (p.level < 3) ehmisChildren(id).forEach((ch) => walk(ch.id, depth + 1))
+    }
+    roots.forEach((r) => walk(r, 0))
+    const within: { id: string; label: string }[] = []
+    if (district)
+        for (const sc of ehmisChildren(district).flatMap((x) => (x.level === 4 ? ehmisChildren(x.id) : [x]))) {
+            within.push({ id: sc.id, label: sc.name })
+            for (const f of ehmisDescendants(sc.id, 6)) within.push({ id: f.id, label: '\u00a0\u00a0\u00a0· ' + f.name })
+        }
+    const years = selectableYears(isoWeekOf(ds.today).year, DATA_START_YEAR)
+    return (
+        <div className="ch-controls no-export">
+            <label>
+                Place
+                <select value={area} onChange={(e) => c.setPlace(e.target.value)}>
+                    {!areaOptions.some((o) => o.id === area) && <option value={area}>{name(area)}</option>}
+                    {areaOptions.map((o) => (
+                        <option key={o.id} value={o.id}>{o.label}</option>
+                    ))}
+                </select>
+            </label>
+            {district && (
+                <label>
+                    Within {name(district)}
+                    <select value={c.place === district ? '' : c.place} onChange={(e) => c.setPlace(e.target.value || district)}>
+                        <option value="">Whole district</option>
+                        {within.map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <label>
+                Year
+                <select value={c.year} onChange={(e) => c.setYear(+e.target.value)}>
+                    {years.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                    ))}
+                </select>
+            </label>
+            {!c.following && (
+                <button type="button" className="more-btn ghost" onClick={() => c.setPlace(null)}>
+                    Back to the dashboard's place
+                </button>
+            )}
+        </div>
+    )
+}
+
+export function NormalChannelPanel({ c }: { c: ChannelChoice }) {
+    const name = usePlaceName()
+    const { state, series } = useChannel([c.place])
     const [showMean, setShowMean] = useState(false)
-    const { weeks, status, year } = channelFor(series.get(u), ds.today)
+    const { ds } = useStore()
+    const lvl = levelOf(c.place, ds.units[c.place]?.level)
+    const { weeks, status, year, excluded } = channelFor(series.get(c.place), c.year, lvl)
     const s = statusText(status)
     const hasBaseline = weeks.some((w) => w.p75 != null)
     return (
         <Panel
             title="Malaria normal channel"
-            sub={`${ds.units[u]?.name} · ${year} · confirmed cases per week (HMIS 033b)`}
+            sub={`${name(c.place)} · ${year} · confirmed cases per week (HMIS 033b)`}
             name="Malaria normal channel"
             extra={
                 state === 'ready' && hasBaseline ? (
@@ -204,6 +324,7 @@ export function NormalChannelPanel() {
                 ) : undefined
             }
         >
+            {state !== 'off' && <ChannelControls c={c} />}
             {state === 'off' ? (
                 <SignInToEhmis />
             ) : state === 'error' ? (
@@ -211,7 +332,7 @@ export function NormalChannelPanel() {
             ) : state !== 'ready' ? (
                 <p className="muted">Loading weekly figures from eHMIS…</p>
             ) : !hasBaseline ? (
-                <p className="muted">There are not enough past years of 033b reports for this place to draw a normal channel.</p>
+                <p className="muted">There are not enough past years of 033b reports for this place and year to draw a normal channel.</p>
             ) : (
                 <>
                     <div className={`ch-status z-${s.tone}`}>{s.text}</div>
@@ -225,8 +346,16 @@ export function NormalChannelPanel() {
                         {showMean && <span><i style={{ background: '#6c3fa8' }} />Mean + 2 SD</span>}
                         <span className="muted">hollow dot = under {CHANNEL.minReporting}% of reports, not counted · bars = reports received</span>
                     </div>
+                    {excluded.length > 0 && (
+                        <p className="note bad">
+                            Left out as implausible (more than 10 times this place's usual week): {excluded.map((e) => `${e.period.replace('W', ' week ')} (${fint(e.cases)} cases)`).join('; ')}.
+                        </p>
+                    )}
                     <p className="note">
-                        Baseline: the same week in {year - CHANNEL.baselineYears}–{year - 1}. Threshold: the 75th percentile (Uganda's malaria epidemic preparedness and response plan). An upsurge is {CHANNEL.upsurgeWeeks} or more weeks in a row above the threshold, counting only weeks with at least {CHANNEL.minReporting}% of reports.
+                        Baseline: the same week in the {CHANNEL.baselineYears} previous years ({year - CHANNEL.baselineYears}–{year - 1}; years without 033b data are left out). Threshold: the 75th percentile (Uganda's malaria epidemic preparedness and response plan). An upsurge is {CHANNEL.upsurgeWeeks} or more weeks in a row above the threshold
+                        {lvl >= 3
+                            ? `, counting only weeks with at least ${CHANNEL.minReporting}% of reports.`
+                            : `. National and regional 033b reporting is usually about 70–75% every week, so every week is counted here; the ${CHANNEL.minReporting}% rule applies to districts and facilities, where upsurges are declared.`}
                     </p>
                 </>
             )}
@@ -234,8 +363,15 @@ export function NormalChannelPanel() {
     )
 }
 
-/** Places to list under the selected one: districts for national and regional views, facilities for a district or below. */
+/** Places to list under the chosen one: districts for the country or a region, facilities for a district or below.
+ *  Uses eHMIS places when loaded (any place the eHMIS account sees), otherwise the eRegisters hierarchy. */
 export function channelPlaces(eng: ReturnType<typeof useStore>['eng'], u: string): string[] {
+    const lvl = levelOf(u, eng.ds.units[u]?.level)
+    if (ehmisPlace(u)) {
+        if (lvl < 3) return ehmisDescendants(u, 3).map((p) => p.id).slice(0, 300)
+        if (lvl < 6) return ehmisDescendants(u, 6).map((p) => p.id).slice(0, 300)
+        return []
+    }
     const unit = eng.ds.units[u]
     if (!unit) return []
     if (unit.level < 3) {
@@ -252,24 +388,42 @@ export function channelPlaces(eng: ReturnType<typeof useStore>['eng'], u: string
     return eng.facilities(u).filter((f) => f !== u).slice(0, 300)
 }
 
-export function UpsurgePanel() {
-    const { eng, ds, st, select } = useStore()
-    const u = st.unit
+export function UpsurgePanel({ c }: { c: ChannelChoice }) {
+    const { eng, ds, select } = useStore()
+    const name = usePlaceName()
+    const u = c.place
+    const [, bump] = useState(0)
+    const lvl = levelOf(u, ds.units[u]?.level)
+    const district = lvl >= 3 ? districtOf(u) : null
+    useEffect(() => {
+        if (!district) return
+        let live = true
+        loadPlacesUnder(district).then(() => live && bump((v) => v + 1)).catch(() => {})
+        return () => {
+            live = false
+        }
+    }, [district])
     const places = channelPlaces(eng, u)
-    const { state, series } = useChannel(places)
-    const rows = places
-        .map((id) => ({ id, ...channelFor(series.get(id), ds.today) }))
-        .filter((r) => r.status.latest)
-        // most severe first: in upsurge, above the threshold one week, alert, normal, low; then cases relative to the threshold
-        .sort((a, b) => (upsurgeCode(b.status) ?? -1) - (upsurgeCode(a.status) ?? -1) || ratio(b) - ratio(a))
-    const up = rows.filter((r) => r.status.inUpsurge)
+    const { state, series } = useChannel(places, lvl < 3 && ehmisPlace(u) ? { root: u, level: 3 } : undefined)
     function ratio(r: { status: UpsurgeStatus }) {
         const w = r.status.latest
         return w && w.p75 ? (w.cases ?? 0) / w.p75 : 0
     }
-    const kind = ds.units[u]?.level < 3 ? 'districts' : 'health facilities'
+    const all = places.map((id) => ({ id, ...channelFor(series.get(id), c.year) })).filter((r) => r.status.latest)
+    // a place whose last adequately reported week is far behind the others is not current: not counted, shown apart
+    const newest = Math.max(0, ...all.map((r) => r.status.latest!.week))
+    const isStale = (r: (typeof all)[number]) => r.status.latest!.week < newest - STALE_WEEKS
+    const rows = all
+        .filter((r) => !isStale(r))
+        // most severe first: in upsurge, above the threshold one week, alert, normal, low; then cases relative to the threshold
+        .sort((a, b) => (upsurgeCode(b.status) ?? -1) - (upsurgeCode(a.status) ?? -1) || ratio(b) - ratio(a))
+    const stale = all.filter(isStale).sort((a, b) => a.status.latest!.week - b.status.latest!.week)
+    const up = rows.filter((r) => r.status.inUpsurge)
+    const kind = lvl < 3 ? 'districts' : 'health facilities'
+    // open a place: in the dashboard when the eRegisters account covers it, otherwise in the normal channel only
+    const open = (id: string) => (ds.units[id] ? (select(id), c.setPlace(null)) : c.setPlace(id))
     return (
-        <Panel title={`${kind[0].toUpperCase() + kind.slice(1)} in upsurge`} sub="above the 75th percentile, 2+ weeks in a row" name="Places in upsurge">
+        <Panel title={`${kind[0].toUpperCase() + kind.slice(1)} in upsurge`} sub={`${name(u)} · ${c.year} · above the 75th percentile, 2+ weeks in a row`} name="Places in upsurge">
             {state === 'off' ? (
                 <SignInToEhmis />
             ) : state !== 'ready' ? (
@@ -294,9 +448,9 @@ export function UpsurgePanel() {
                         <tbody>
                             {rows.slice(0, 15).map((r) => (
                                 <tr key={r.id}>
-                                    <td className="click" style={{ textAlign: 'left' }} onClick={() => select(r.id)}>
+                                    <td className="click" style={{ textAlign: 'left' }} onClick={() => open(r.id)}>
                                         <i className="rag-dot" style={{ background: ZONE[r.status.latest!.zone!].dot }} />
-                                        {ds.units[r.id]?.name}
+                                        {name(r.id)}
                                     </td>
                                     <td>W{r.status.latest!.week}</td>
                                     <td>{fint(r.status.latest!.cases)}</td>
@@ -307,37 +461,46 @@ export function UpsurgePanel() {
                         </tbody>
                     </table>
                     {rows.length > 15 && <p className="note">Showing the 15 most affected of {fint(rows.length)}.</p>}
+                    {stale.length > 0 && (
+                        <p className="note">
+                            Not counted, no adequately reported week since: {stale.slice(0, 12).map((r) => `${name(r.id)} (week ${r.status.latest!.week})`).join(', ')}
+                            {stale.length > 12 ? ` and ${fint(stale.length - 12)} more` : ''}. Their 033b reporting is below {CHANNEL.minReporting}% in recent weeks.
+                        </p>
+                    )}
                 </>
             )}
         </Panel>
     )
 }
 
-/** This week's 033b malaria figures for the selected place (like the Ministry's weekly malaria status report). */
-export function WeeklyStatus() {
-    const { ds, st } = useStore()
-    const u = st.unit
+/** The latest adequately reported week's 033b malaria figures for the chosen place and year, summed facility by
+ *  facility with implausible values left out (and listed). */
+export function WeeklyStatus({ c }: { c: ChannelChoice }) {
+    const { ds } = useStore()
+    const name = usePlaceName()
+    const u = c.place
     const { state, series } = useChannel([u])
-    const [detail, setDetail] = useState<Awaited<ReturnType<typeof loadWeekDetail>> | null>(null)
+    const lvl = levelOf(u, ds.units[u]?.level)
+    const { status } = channelFor(series.get(u), c.year, lvl)
+    const wk = status.latest
+    const [week, setWeek] = useState<WeekTotals | null>(null)
     useEffect(() => {
-        if (state !== 'ready') return
+        if (state !== 'ready' || !wk) return
         let live = true
-        loadWeekDetail(u, ds.today).then((d) => live && setDetail(d)).catch(() => live && setDetail(null))
+        setWeek(null)
+        loadWeekTotals(u, lvl >= 6, wk.period).then((d) => live && setWeek(d)).catch(() => live && setWeek(null))
         return () => {
             live = false
         }
-    }, [state, u, ds.today])
-    if (state !== 'ready' || !detail) return null
-    const { status } = channelFor(series.get(u), ds.today)
-    const wk = status.latest
-    if (!wk) return null
-    const d = detail[wk.period] || {}
+    }, [state, u, wk?.period, lvl])
+    if (state !== 'ready' || !wk || !week) return null
+    const d = week.totals
     const tested = (d.rdtTested ?? 0) + (d.bsTested ?? 0)
     const pos = (d.rdtPositive ?? 0) + (d.bsPositive ?? 0)
     const negTreated = (d.rdtNegativeTreated ?? 0) + (d.bsNegativeTreated ?? 0)
     const pct = (a: number, b: number) => (b > 0 ? `${fmt((100 * a) / b)}%` : '—')
     const items: [string, string, string?][] = [
-        ['Confirmed cases', fint(d.confirmed ?? wk.cases ?? 0)],
+        ['Confirmed cases', fint(d.confirmed ?? 0)],
         ['Suspected (fever)', fint(d.suspected ?? 0)],
         ['Tested (RDT + microscopy)', fint(tested)],
         ['Test positivity', pct(pos, tested)],
@@ -347,17 +510,164 @@ export function WeeklyStatus() {
         ['AL 20/120 stock on hand', fint(d.alStock ?? 0), 'tablets'],
         ['RDT stock on hand', fint(d.rdtStock ?? 0), 'tests'],
     ]
+    const LABEL: Record<string, string> = { suspected: 'suspected', rdtTested: 'RDT tests', bsTested: 'microscopy tests', rdtPositive: 'RDT positives', bsPositive: 'microscopy positives', confirmed: 'confirmed cases', deaths: 'deaths', alStock: 'AL tablets in stock', rdtStock: 'RDTs in stock' }
     return (
-        <Panel title={`Week ${wk.week} in HMIS 033b`} sub={`${ds.units[u]?.name} · ${fmt(wk.rr)}% of reports received`} name="Weekly malaria status">
+        <Panel title={`Week ${wk.week} of ${c.year} in HMIS 033b`} sub={`${name(u)} · ${fmt(wk.rr)}% of reports received · ${fint(week.facilities)} facilities reported`} name="Weekly malaria status">
             <div className="wk-grid">
                 {items.map(([label, value, sub]) => (
                     <div key={label} className="wk-item">
-                        <span>{label}</span>
+                        <span>{label} <Info k={label} /></span>
                         <b>{value}</b>
                         {sub && <small>{sub}</small>}
                     </div>
                 ))}
             </div>
+            {week.excluded.length > 0 && (
+                <p className="note bad">
+                    Left out as impossible for one facility in one week ({week.excluded.length}):{' '}
+                    {week.excluded.slice(0, 8).map((e) => `${e.facility}: ${fint(e.value)} ${LABEL[e.item] || e.item}`).join('; ')}
+                    {week.excluded.length > 8 ? '; …' : ''}. These are likely typing errors in 033b and should be corrected at the facility.
+                </p>
+            )}
         </Panel>
+    )
+}
+
+// ---------- weekly incidence by district (map + last 5 weeks) ----------
+const bandOf = (v: number | null) => (v == null ? null : INCIDENCE_BANDS.find((b) => v < b.max) || INCIDENCE_BANDS[INCIDENCE_BANDS.length - 1])
+const incColour = (v: number | null) => bandOf(v)?.colour || '#e9ebee'
+
+/** Districts to show for the chosen place: all under the country or a region; for a district or below, its region. */
+function incidenceDistricts(place: string, level: number): { root: string; ids: string[]; highlight: string | null } {
+    if (level < 3) return { root: place, ids: ehmisDescendants(place, 3).map((p) => p.id), highlight: null }
+    const d = districtOf(place) || place
+    const region = ehmisPlace(d)?.parent || d
+    return { root: region, ids: ehmisDescendants(region, 3).map((p) => p.id), highlight: d }
+}
+
+export function IncidenceSection({ c }: { c: ChannelChoice }) {
+    const { ds, select } = useStore()
+    const name = usePlaceName()
+    useEhmisPlaces()
+    const lvl = levelOf(c.place, ds.units[c.place]?.level)
+    const { root, ids, highlight } = incidenceDistricts(c.place, lvl)
+    const { state, series: raw } = useChannel(ids, { root, level: 3 })
+    // the same screened figures as the normal channel: implausible weeks are left out
+    const series = new Map([...raw].map(([id, x]) => [id, screenSpikes(x).series]))
+    const [pop, setPop] = useState<Map<string, number | null>>(new Map())
+    const [all, setAll] = useState(false)
+    const key = ids.join(',') + '|' + c.year
+    useEffect(() => {
+        if (state !== 'ready' || !ids.length) return
+        let live = true
+        loadPopulation(ids, c.year).then((p) => live && setPop(p)).catch(() => {})
+        return () => {
+            live = false
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state, key])
+    if (state === 'off') return null
+    const weeks = Array.from({ length: isoWeeksInYear(c.year) }, (_, i) => i + 1)
+    // the map week: the latest week in which at least half of these districts sent 80% of their reports
+    const good = (w: number) => ids.filter((id) => (series.get(id)?.get(period(c.year, w))?.rr ?? 0) >= CHANNEL.minReporting).length
+    const withData = weeks.filter((w) => ids.some((id) => series.get(id)?.get(period(c.year, w))?.cases != null))
+    const mapWeek = [...withData].reverse().find((w) => good(w) >= ids.length / 2) ?? withData[withData.length - 1]
+    const inc = (id: string, w: number) => {
+        const pt = series.get(id)?.get(period(c.year, w))
+        const p = pop.get(id)
+        return pt?.cases != null && p ? (pt.cases / p) * 1000 : null
+    }
+    const last5 = mapWeek ? weeks.filter((w) => w <= mapWeek && w > mapWeek - 5) : []
+    const rows = ids
+        .map((id) => ({ id, v: last5.map((w) => inc(id, w)), rr: last5.map((w) => series.get(id)?.get(period(c.year, w))?.rr ?? null) }))
+        .sort((a, b) => (b.v[b.v.length - 1] ?? -1) - (a.v[a.v.length - 1] ?? -1))
+    const shown = all ? rows : rows.slice(0, 15)
+    const f1 = (v: number | null) => (v == null ? '—' : v.toFixed(1))
+    const loading = state !== 'ready' || !pop.size
+    const legend = (
+        <>
+            {INCIDENCE_BANDS.map((b) => (
+                <span key={b.label}><i style={{ background: b.colour }} />{b.label}</span>
+            ))}
+            <span><i style={{ background: '#e9ebee' }} />no data</span>
+            <span className="muted">confirmed cases per 1,000 people in week {mapWeek ?? '—'}</span>
+        </>
+    )
+    return (
+        <div className="ch-row2">
+            <Panel title="Malaria incidence by district" sub={`${name(root)} · week ${mapWeek ?? '—'} of ${c.year} · per 1,000 people`} name="Malaria incidence by district">
+                {loading ? (
+                    <p className="muted">Loading weekly figures and populations from eHMIS…</p>
+                ) : (
+                    <DistrictMap
+                        ids={ids}
+                        name={name}
+                        highlight={highlight}
+                        colour={(id) => (mapWeek ? incColour(inc(id, mapWeek)) : '#e9ebee')}
+                        label={(id) => {
+                            const pt = mapWeek ? series.get(id)?.get(period(c.year, mapWeek)) : undefined
+                            const v = mapWeek ? inc(id, mapWeek) : null
+                            return (
+                                <>
+                                    <b>{name(id)}</b>
+                                    <br />
+                                    Week {mapWeek}: {v == null ? 'no data' : `${v.toFixed(1)} per 1,000`}
+                                    {pt?.cases != null && <> · {fint(pt.cases)} confirmed cases</>}
+                                    <br />
+                                    Population {pop.get(id) ? fint(pop.get(id)!) : 'not available'} · reports received {pt?.rr == null ? '—' : `${fmt(pt.rr)}%`}
+                                </>
+                            )
+                        }}
+                        legend={legend}
+                        onPick={(id) => c.setPlace(id)}
+                    />
+                )}
+            </Panel>
+            <Panel title="Incidence over the last 5 weeks" sub={`${name(root)} · confirmed cases per 1,000 people · highest first`} name="Incidence over the last 5 weeks">
+                {loading ? (
+                    <p className="muted">Loading…</p>
+                ) : (
+                    <>
+                        <table className="mini-tbl inc-tbl">
+                            <thead>
+                                <tr>
+                                    <th style={{ textAlign: 'left' }}>District</th>
+                                    {last5.map((w) => (
+                                        <th key={w}>W{w}</th>
+                                    ))}
+                                    <th title="Change from the first to the last of these weeks">Trend</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {shown.map((r) => {
+                                    const a = r.v[0], b = r.v[r.v.length - 1]
+                                    const trend = a == null || b == null ? '' : b > a * 1.1 ? '▲' : b < a * 0.9 ? '▼' : '▬'
+                                    return (
+                                        <tr key={r.id} className={r.id === highlight ? 'hl' : ''}>
+                                            <td className="click" style={{ textAlign: 'left' }} onClick={() => (ds.units[r.id] ? (select(r.id), c.setPlace(null)) : c.setPlace(r.id))}>
+                                                {name(r.id)}
+                                            </td>
+                                            {r.v.map((v, i) => (
+                                                <td key={i} className={`inc ${r.rr[i] != null && r.rr[i]! < CHANNEL.minReporting ? 'lowrr' : ''}`} style={{ background: incColour(v), color: (v ?? 0) >= 6 ? '#fff' : undefined }}
+                                                    title={r.rr[i] != null && r.rr[i]! < CHANNEL.minReporting ? `only ${fmt(r.rr[i])}% of reports received` : undefined}>
+                                                    {f1(v)}
+                                                </td>
+                                            ))}
+                                            <td className={trend === '▲' ? 'bad' : ''}>{trend}</td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
+                        {rows.length > 15 && (
+                            <button type="button" className="more-btn ghost" onClick={() => setAll(!all)}>
+                                {all ? 'Show the 15 highest' : `Show all ${fint(rows.length)} districts`}
+                            </button>
+                        )}
+                        <p className="note">Underlined values: under {CHANNEL.minReporting}% of reports received that week, so incidence is understated. ▲ ▼: more than 10% up or down over the 5 weeks.</p>
+                    </>
+                )}
+            </Panel>
+        </div>
     )
 }

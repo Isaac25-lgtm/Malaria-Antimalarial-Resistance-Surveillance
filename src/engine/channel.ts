@@ -7,8 +7,9 @@
 //  - lines: 25th percentile, median and 75th percentile (linear interpolation, as Excel PERCENTILE.INC); the 75th
 //    percentile is the epidemic threshold. Mean + 2 SD is offered as a second line;
 //  - zones: below the 25th percentile "low", to the median "normal", to the 75th percentile "alert", above it "upsurge";
-//  - a week where fewer than 80% of expected 033b reports arrived is flagged and does not count towards an upsurge
-//    (it neither adds to nor breaks a run);
+//  - at district and facility level, a week where fewer than 80% of expected 033b reports arrived is flagged and does
+//    not count towards an upsurge (it neither adds to nor breaks a run). National and regional weekly reporting runs at
+//    about 70-75% every week (verified 10 Dec 2026), so at those levels every week counts and the rate is shown instead;
 //  - upsurge: above the 75th percentile in at least 2 consecutive adequately reported weeks.
 export const CHANNEL = { baselineYears: 5, minReporting: 80, upsurgeWeeks: 2, minBaseline: 3 } as const
 
@@ -61,6 +62,20 @@ export function channelPeriods(year: number, uptoWeek: number): string[] {
     return out
 }
 
+/** Weeks to load: enough history for this year and the 3 previous years' channels (at most 7 years, under 400 weeks). */
+export function windowPeriods(year: number, uptoWeek: number, dataStart: number): string[] {
+    const out: string[] = []
+    for (let y = Math.max(dataStart, year - CHANNEL.baselineYears - 1); y <= year; y++)
+        for (let w = 1; w <= (y === year ? uptoWeek : isoWeeksInYear(y)); w++) out.push(period(y, w))
+    return out
+}
+/** Years whose channel can be drawn: at least the minimum baseline years of data before them. */
+export function selectableYears(year: number, dataStart: number): number[] {
+    const out: number[] = []
+    for (let y = year; y >= Math.max(dataStart + CHANNEL.minBaseline, year - CHANNEL.baselineYears + 2); y--) out.push(y)
+    return out
+}
+
 /** Percentile with linear interpolation between closest ranks (Excel PERCENTILE.INC, R type 7). */
 export function percentile(values: number[], p: number): number | null {
     if (!values.length) return null
@@ -82,8 +97,35 @@ export function zoneOf(cases: number, w: Pick<ChannelWeek, 'p25' | 'p50' | 'p75'
     return cases > w.p75 ? 'upsurge' : cases > w.p50 ? 'alert' : cases >= w.p25 ? 'normal' : 'low'
 }
 
+/**
+ * Implausible weekly values (typing errors such as 55,445,487 suspected cases at one health centre, seen in 033b on
+ * 10 Dec 2026) are left out of the channel: a week more than 10 times the place's own median week AND at least 2,000
+ * cases above it. They are returned so the screen can say what was left out.
+ */
+export function screenSpikes(series: WeekSeries): { series: WeekSeries; excluded: { period: string; cases: number }[] } {
+    const vals = [...series.values()].map((p) => p.cases).filter((v): v is number => v != null).sort((a, b) => a - b)
+    if (!vals.length) return { series, excluded: [] }
+    const median = vals[Math.floor((vals.length - 1) / 2)]
+    const limit = Math.max(10 * median, median + 2000)
+    const excluded: { period: string; cases: number }[] = []
+    const out: WeekSeries = new Map()
+    for (const [k, p] of series) {
+        if (p.cases != null && p.cases > limit) {
+            excluded.push({ period: k, cases: p.cases })
+            out.set(k, { ...p, cases: null })
+        } else out.set(k, p)
+    }
+    return { series: out, excluded }
+}
+
+/** A place whose latest adequately reported week is more than this many weeks behind the newest is not current. */
+export const STALE_WEEKS = 4
+
+/** Reporting rate needed for a week to count: districts and facilities only (see above). */
+export const minReportingFor = (level: number): number => (level >= 3 ? CHANNEL.minReporting : 0)
+
 /** The channel and this year's weeks for one place. */
-export function normalChannel(series: WeekSeries, year: number): ChannelWeek[] {
+export function normalChannel(series: WeekSeries, year: number, minReporting: number = CHANNEL.minReporting): ChannelWeek[] {
     const out: ChannelWeek[] = []
     for (let w = 1; w <= isoWeeksInYear(year); w++) {
         const baseline: number[] = []
@@ -104,7 +146,7 @@ export function normalChannel(series: WeekSeries, year: number): ChannelWeek[] {
             baseline,
             cases: cur?.cases ?? null,
             rr: cur?.rr ?? null,
-            lowReporting: cur?.cases != null && (cur.rr == null || cur.rr < CHANNEL.minReporting),
+            lowReporting: cur?.cases != null && minReporting > 0 && (cur.rr == null || cur.rr < minReporting),
             zone: null,
         }
         if (cw.cases != null) cw.zone = zoneOf(cw.cases, cw)

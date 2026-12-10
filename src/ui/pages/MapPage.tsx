@@ -4,6 +4,7 @@ import { PageHead } from '../common'
 import { fint, fmt } from '../format'
 import { Panel } from '../Layout'
 import { channelFor, UPSURGE_LEVELS, upsurgeCode, useChannel } from '../channel'
+import { isoWeekOf } from '../../engine/channel'
 import { mapAreas, MapView, METRICS, metricValue, RAG, ragOf, type MapMetric, type MapOverride } from '../maps'
 import { useStore } from '../store'
 
@@ -17,7 +18,7 @@ export function MapPage() {
     const override: MapOverride | undefined =
         k === 'upsurge'
             ? {
-                  values: new Map(ids.map((id) => [id, upsurgeCode(channelFor(ch.series.get(id), ds.today).status)])),
+                  values: new Map(ids.map((id) => [id, upsurgeCode(channelFor(ch.series.get(id), isoWeekOf(ds.today).year).status)])),
                   colour: (v) => (v == null ? '#e9ebee' : UPSURGE_LEVELS[v][0]),
                   text: (v) => (v == null ? (ch.state === 'off' ? 'sign in to eHMIS' : 'no data') : UPSURGE_LEVELS[v][1]),
                   legend: [...UPSURGE_LEVELS].reverse().map(([c, l]) => [c, l] as [string, string]).concat([['#e9ebee', ch.state === 'off' ? 'Sign in to eHMIS to see this map' : 'No data']]),

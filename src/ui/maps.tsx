@@ -3,6 +3,7 @@
 // Patients positive again use red / yellow / green (owner, 4 Dec 2026): green = none, and the places with any are split
 // into the top half (red) and the rest (yellow). The colours compare places in view; they are not approved thresholds.
 // Grey = no data, never zero.
+import type { ReactNode } from 'react'
 import geometry from '../assets/geometry.json'
 import type { Engine } from '../engine/engine'
 import type { Period } from '../engine/types'
@@ -234,4 +235,30 @@ function labelPoint(c: any): Pt | null {
     }
     if (!best.length) return null
     return [best.reduce((a, p) => a + p[0], 0) / best.length, best.reduce((a, p) => a + p[1], 0) / best.length]
+}
+
+/** Districts from the bundled boundaries (same IDs as eHMIS and eRegisters), for surveillance maps beyond the
+ *  eRegisters account's own scope. */
+export function DistrictMap({ ids, colour, label, name, legend, onPick, highlight, H = 440, W = 560 }: { ids: string[]; colour: (id: string) => string; label: (id: string) => ReactNode; name: (id: string) => string; legend: ReactNode; onPick?: (id: string) => void; highlight?: string | null; H?: number; W?: number }) {
+    const tip = useTip()
+    const set = new Set(ids)
+    const feats = GEO.districts.filter((f) => set.has(f.id))
+    if (!feats.length) return <p className="muted">No district boundaries are available for this place.</p>
+    const P = projector(extent(feats, []), W, H, 12)
+    return (
+        <div className="mapwrap">
+            <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Districts">
+                {feats.map((f) => (
+                    <path key={f.id} d={P.path(f.coordinates)} fill={colour(f.id)} stroke={f.id === highlight ? '#0b2545' : '#fff'} strokeWidth={f.id === highlight ? 2.4 : 0.8}
+                        style={{ cursor: onPick ? 'pointer' : undefined }} {...tip(label(f.id))} onClick={() => onPick?.(f.id)} />
+                ))}
+                {feats.length <= 40 &&
+                    feats.map((f) => {
+                        const c = labelPoint(f.coordinates)
+                        return c ? <text key={'l' + f.id} x={P.px(c[0])} y={P.py(c[1])} textAnchor="middle" className="maplab">{shortName(name(f.id)).replace(/ (District|City)$/i, '')}</text> : null
+                    })}
+            </svg>
+            <div className="legend">{legend}</div>
+        </div>
+    )
 }

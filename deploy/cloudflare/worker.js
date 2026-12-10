@@ -11,7 +11,7 @@
 //           (their attributes only), may be read. Events never carry names.
 // Blocked:  every other write (data values, events, enrollments, metadata, users, ...): 403.
 import { ANTIMALARIALS, DE, DETAIL, HIDDEN_RESULTS, HMIS105, MALARIA_TESTS, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
-import { EHMIS_ITEMS, EHMIS_ORIGIN } from '../../src/config/ehmis.ts'
+import { EHMIS_ITEMS, EHMIS_ORIGIN, POPULATION } from '../../src/config/ehmis.ts'
 
 const UPSTREAM = 'https://eregisters.health.go.ug'
 const PROXIED = /^\/(api|dhis-web-commons|dhis-web-commons-security)(\/|$)/
@@ -226,7 +226,7 @@ export function hmisAnalyticsAllowed(params) {
     const allowed = new Set(['dimension', 'filter', 'skipMeta'])
     for (const [key, value] of params) {
         if (!allowed.has(key)) return false
-        if (key === 'skipMeta' && (value !== 'true' || params.getAll(key).length !== 1)) return false
+        if (key === 'skipMeta' && (!['true', 'false'].includes(value) || params.getAll(key).length !== 1)) return false
     }
     const seen = new Set()
     for (const value of [...params.getAll('dimension'), ...params.getAll('filter')].flatMap((part) => part.split(','))) {
@@ -234,12 +234,22 @@ export function hmisAnalyticsAllowed(params) {
         if (extra !== undefined || !items || seen.has(type)) return false
         seen.add(type)
         const list = items.split(';')
-        if (type === 'dx' && list.every((x) => hmisItems.has(x))) continue
-        if (type === 'pe' && list.length <= 400 && list.every((x) => ISO_WEEK.test(x))) continue
+        if (type === 'dx' && (list.every((x) => hmisItems.has(x)) || (list.length === 1 && list[0] === POPULATION))) continue
+        if (type === 'pe' && list.length <= 400 && list.every((x) => ISO_WEEK.test(x) || /^20\d{2}$/.test(x))) continue
         if (type === 'ou' && list.length <= 300 && list.every((x) => uid.test(x) || /^LEVEL-[1-6]$/.test(x))) continue
         return false
     }
     return seen.has('dx') && seen.has('pe') && seen.has('ou')
+}
+
+// places the eHMIS account can see, for the normal channel's own place picker: names and hierarchy only
+const HMIS_ME_FIELDS = 'id,dataViewOrganisationUnits[id,name,level]'
+const HMIS_PLACE_FIELDS = 'id,name,level,parent[id]'
+export function hmisPlacesAllowed(params) {
+    for (const key of params.keys()) if (!['fields', 'filter', 'paging'].includes(key) || (key !== 'filter' && params.getAll(key).length !== 1)) return false
+    const filters = params.getAll('filter')
+    return params.get('fields') === HMIS_PLACE_FIELDS && params.get('paging') === 'false' && filters.length >= 1 && filters.length <= 2 &&
+        filters.every((f) => /^level:(le|eq):[1-6]$/.test(f) || /^path:like:[A-Za-z][A-Za-z0-9]{10}$/.test(f))
 }
 
 async function hmisProxy(request, url) {
@@ -267,7 +277,8 @@ async function hmisProxy(request, url) {
     if (method !== 'GET') return json(403, 'MARS is read-only: the request was blocked by the gateway.')
     const p = url.searchParams
     const allowed =
-        (path === '/api/me' && [...p.keys()].every((k) => k === 'fields') && ['id', 'id,username'].includes(p.get('fields') || 'id')) ||
+        (path === '/api/me' && [...p.keys()].every((k) => k === 'fields') && ['id', 'id,username', HMIS_ME_FIELDS].includes(p.get('fields') || 'id')) ||
+        (path === '/api/organisationUnits' && hmisPlacesAllowed(p)) ||
         (path === '/api/system/info' && ![...p.keys()].length) ||
         (path === '/api/analytics' && hmisAnalyticsAllowed(p))
     if (!allowed) return json(403, 'The query is outside MARS reporting access.')
