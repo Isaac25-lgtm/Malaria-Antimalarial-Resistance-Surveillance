@@ -1,5 +1,6 @@
 // Compare the recorded course at the positive visit preceding the selected retest against the
-// configured programme bands. Round 5 found discrepancies with the published UCG 2023 tables.
+// configured programme bands. Round 5 found the DHA-PPQ table differs from the published UCG 2023; the lower of the two
+// is used (owner, 11 Dec 2026).
 // Clinical and local product-unit reconciliation is tracked in docs/AUDIT_REPORT.md.
 // Courses use mg of artemether (AL), dihydroartemisinin (DHA-PPQ), or artesunate (ASAQ and PA).
 //
@@ -46,8 +47,12 @@ export const DOSE_PRODUCTS: Record<string, { drug: DoseDrug; mg: number }> = {
 export const SCHEDULE: Record<DoseDrug, { min: number; bands: [number, number, boolean?][] }> = {
     // AL 20/120: 2–14 kg 6 tablets, 15–24 kg 12, 25–34 kg 18, over 35 kg 24 (35 kg itself: 18)
     AL: { min: 2, bands: [[15, 6 * 20], [25, 12 * 20], [35, 18 * 20, true], [Infinity, 24 * 20]] },
-    // DHA-PPQ: 20/160 for 5–<8 kg 3 tablets, 8–<11 4½, 11–<17 6; 40/320 for 17–<25 4½, 25–<36 6, 36–<60 9, 60–<80 12, 80+ 15
-    'DHA-PPQ': { min: 5, bands: [[8, 3 * 20], [11, 4.5 * 20], [17, 6 * 20], [25, 4.5 * 40], [36, 6 * 40], [60, 9 * 40], [80, 12 * 40], [Infinity, 15 * 40]] },
+    // DHA-PPQ: two references disagree (Codex Round 5, 11 Dec 2026). The programme sheet: 20/160 for 5–<8 kg 3 tablets,
+    // 8–<11 4½, 11–<17 6; 40/320 for 17–<25 4½, 25–<36 6, 36–<60 9, 60–<80 12, 80+ 15. The published UCG 2023 (printed
+    // p. 171), 40/320 tablets a day for 3 days: under 10 kg ½, 10–20 1, 20–40 2, 40–60 3, 60–80 4, over 80 5.
+    // Each band below is the LOWER of the two (owner, 11 Dec 2026), and a weight shared by two published rows (20, 40,
+    // 60, 80 kg) takes the lower, so a course that follows either reference is never flagged.
+    'DHA-PPQ': { min: 5, bands: [[10, 60], [11, 90], [20, 120, true], [25, 180], [40, 240, true], [60, 360, true], [80, 480, true], [Infinity, 600]] },
     // ASAQ: 50/135 for 5–<9 kg 1½ tablets, 9–18 kg 3; 100/270 for 18–36 kg 3, 36 kg and over 6 (18 and 36 kg: the lower)
     ASAQ: { min: 5, bands: [[9, 1.5 * 50], [18, 3 * 50, true], [36, 3 * 100, true], [Infinity, 6 * 100]] },
     // pyronaridine-artesunate: 60/20 sachets 5–<8 kg 3, 8–<15 6, 15–<20 9; 180/60 tablets 20–<24 3, 24–<45 6, 45–<65 9, 65+ 12

@@ -395,6 +395,10 @@ export const redact = (q) =>
         .replace(/\b\d{6,}\b/g, '[removed]')
         .replace(/\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{11}\b/g, '[removed]')
 
+// Names of the places under an org unit, for one hour per isolate. Place names are not per-user secrets, and access is
+// still checked on every question by reading the place itself with the user's own session (above the cache). Only a
+// successful lookup is kept. Without this, every Ask question for a national account reads thousands of places.
+const PLACES_BELOW = new Map()
 async function trustedPlace(request, id) {
     const session = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
     if (!session || !uid.test(String(id))) return null
@@ -404,8 +408,16 @@ async function trustedPlace(request, id) {
         if (r.status !== 200) return null
         const unit = await r.json()
         const names = [unit.name, ...(unit.ancestors || []).map((a) => a.name)]
-        const d = await fetch(UPSTREAM + '/api/organisationUnits?filter=path:like:' + id + '&fields=name&paging=false', { headers, redirect: 'manual' })
-        const below = d.status === 200 ? ((await d.json()).organisationUnits || []).map((u) => u.name) : []
+        const hit = PLACES_BELOW.get(id)
+        let below = hit && Date.now() - hit.at < 3600000 ? hit.names : null
+        if (!below) {
+            const d = await fetch(UPSTREAM + '/api/organisationUnits?filter=path:like:' + id + '&fields=name&paging=false', { headers, redirect: 'manual' })
+            below = d.status === 200 ? ((await d.json()).organisationUnits || []).map((u) => u.name) : []
+            if (d.status === 200) {
+                if (PLACES_BELOW.size > 200) PLACES_BELOW.clear()
+                PLACES_BELOW.set(id, { names: below, at: Date.now() })
+            }
+        }
         const fullNames = new Set([...names, ...below].filter(n => typeof n === 'string' && n.length))
         return { name: String(unit.name || ''), words: placeWords(fullNames), names: fullNames }
     } catch {

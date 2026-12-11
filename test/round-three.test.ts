@@ -65,7 +65,7 @@ it('only dihydroartemisinin products count as DHA-PPQ; other piperaquine and art
 })
 
 it('full-course check for AL and DHA-PPQ tablets by weight, in mg', () => {
-    expect([4, 5, 7.9, 8, 10.9, 11, 16.9, 17, 24.9, 25, 35.9, 36, 59.9, 60, 79.9, 80].map(dhaDailyMg)).toEqual([null, 20, 20, 30, 30, 40, 40, 60, 60, 80, 80, 120, 120, 160, 160, 200])
+    expect([4, 5, 7.9, 8, 10.5, 11, 16.9, 17, 20, 24.9, 25, 35.9, 36, 40, 59.9, 60, 79.9, 80, 81].map(dhaDailyMg)).toEqual([null, 20, 20, 20, 30, 40, 40, 40, 40, 60, 80, 80, 80, 80, 120, 120, 160, 160, 200])
     // Synthetic example with the dispensing unit explicitly set to tablets.
     expect(courseCheck('Dihydroartemisinin/Piperaquine 20/160mg Tablet', 3, 13, 'tablet')).toEqual({ want: 120, given: 60, part: 'dihydroartemisinin' })
     expect(courseCheck('Dihydroartemisinin/Piperaquine 80mg/640mg Tablet', 3, 30, 'tablet')).toEqual({ want: 240, given: 240, part: 'dihydroartemisinin' })

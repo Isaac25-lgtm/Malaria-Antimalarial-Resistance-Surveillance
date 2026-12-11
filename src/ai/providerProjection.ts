@@ -1,3 +1,6 @@
+import { REPEAT } from '../engine/engine'
+
+const WINDOW = `${REPEAT.min}–${REPEAT.max}`
 // The provider selects local statements by reference. Never interpolate a question or an
 // unrecognised statement. Complex statements keep their exact wording on the dashboard.
 const topics: [RegExp, string][] = [
@@ -53,8 +56,8 @@ export function providerFact(f: string, place: string, period: string, names: Se
         `{place}: # people tested positive again\\.`, `Tests in {place}\\.`, 'Positive tests\\.', 'Patients tested\\.',
         `# malaria tests were recorded in {place} in {period}; # were positive \\(@% of tests with a result\\)\\.`,
         '@% of tests were RDTs and @% were microscopy \\(B/s\\)\\.',
-        '# people tested positive; # of them \\(@%\\) tested positive again 3–28 days after an earlier positive\\.',
-        '# people were tested again 3–28 days after a positive: # were positive again, # negative and # had no valid result\\.',
+        `# people tested positive; # of them \\(@%\\) tested positive again ${WINDOW} days after an earlier positive\\.`,
+        `# people were tested again ${WINDOW} days after a positive: # were positive again, # negative and # had no valid result\\.`,
         'An antimalarial was recorded for @% of positive visits; artemether/lumefantrine for @%\\.',
         '# same-day repeat visits are flagged as possible double entries\\.',
         '# malaria tests still have no result recorded more than 7 days later\\.',
