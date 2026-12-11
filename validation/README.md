@@ -11,7 +11,7 @@ npm test
 ```
 
 Checked: tests, RDT, microscopy, positive, negative, positivity, tests with no result after 7 days, positive visits,
-people who tested positive, people positive again 7–28 days, repeat pairs, antimalarial recorded, AL recorded and
+people who tested positive, people positive again 3–28 days, repeat pairs, antimalarial recorded, AL recorded and
 same-day repeat visits, for 6 places × 6 periods.
 
 Live checks against eRegisters (2 Dec 2026, Pader): positives reconcile with HMIS 105 EP01c within 0.2% every month

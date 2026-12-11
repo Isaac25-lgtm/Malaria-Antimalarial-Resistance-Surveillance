@@ -52,7 +52,7 @@ it('the deep dive keeps every diagnosis, other tests, dosing and admissions, and
 })
 
 it('AL 20/120 full course by WHO weight bands', () => {
-    expect([4, 5, 14.9, 15, 24, 25, 34, 35, 70].map(alTablets)).toEqual([null, 6, 6, 12, 12, 18, 18, 24, 24])
+    expect([4, 5, 14.9, 15, 24, 25, 34, 35, 35.1, 70].map(alTablets)).toEqual([null, 6, 6, 12, 12, 18, 18, 18, 24, 24]) // 35 kg sits between UCG rows: the lower course
 })
 
 it('only dihydroartemisinin products count as DHA-PPQ; other piperaquine and artesunate combinations are other ACTs', () => {

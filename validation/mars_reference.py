@@ -3,7 +3,7 @@
 It implements the agreed rules (2 Dec 2026) directly from their wording:
   - positivity = positive / (positive + negative); blanks are not negatives;
   - tests under the same clinic visit (Parent Event) are one positive encounter;
-  - "positive again" = consecutive positive encounters of one person 7-28 days apart, counted where and when the second
+  - "positive again" = consecutive positive encounters of one person 3-28 days apart, counted where and when the second
     positive happened;
   - separate visits with malaria tests by one person on one day are a data issue (never a repeat);
   - treated = an antimalarial recorded on the same visit as the positive encounter.
@@ -16,7 +16,7 @@ Added 4 Dec 2026:
     the species is P. falciparum, otherwise 2;
   - slide at repeat: any slide (positive or not) recorded on the repeat visit.
 Added 10 Dec 2026:
-  - retest: a later clinic visit with any malaria test 7-28 days after the person's most recent earlier positive (for a
+  - retest: a later clinic visit with any malaria test 3-28 days after the person's most recent earlier positive (for a
     positive visit, the second half of a repeat pair; otherwise measured from the latest positive encounter on or before
     that day). Counted where and when the retest happened. Each retested person is classed by their best retest result:
     positive, else negative, else no valid result.
@@ -34,7 +34,7 @@ import sys
 from collections import defaultdict
 from datetime import date, timedelta
 
-MIN_GAP, MAX_GAP = 7, 28
+MIN_GAP, MAX_GAP = 3, 28  # widened from 7-28 by the owner, 11 Dec 2026
 
 
 def days(a: str, b: str) -> int:

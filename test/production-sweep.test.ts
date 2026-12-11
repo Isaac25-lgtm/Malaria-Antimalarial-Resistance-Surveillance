@@ -107,7 +107,7 @@ describe('Ask MARS outbound message', () => {
 
 // ---------- High: no unsupported claim is shown ----------
 describe('Ask MARS answers', () => {
-    const facts = ['People positive again 7–28 days after an earlier positive, by place within Pader District in Dec 2026: Atanga HC III 4 (2.1% of people positive).', 'Highest test positivity within Pader District in Dec 2026: Atanga HC III 45.2% of 1,204 tests.']
+    const facts = ['People positive again 3–28 days after an earlier positive, by place within Pader District in Dec 2026: Atanga HC III 4 (2.1% of people positive).', 'Highest test positivity within Pader District in Dec 2026: Atanga HC III 45.2% of 1,204 tests.']
     it('the gateway passes back reference tags only', async () => {
         vi.stubGlobal('fetch', vi.fn(async (url: string) => {
             if (url.includes('/api/organisationUnits/PaderDist01?')) return Response.json({ name: 'Pader District', ancestors: [] })
