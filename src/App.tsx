@@ -1,6 +1,7 @@
 import { clearPeople } from './data/people'
 import { clearWeekly } from './data/weekly'
 import { AUTH_CHANNEL } from './data/signout'
+import { clearDoseDetails } from './data/doseDetails'
 import { useDataEngine } from '@dhis2/app-runtime'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { indexedKV, PatientCache, sharedComputer, wipeCache } from './data/cache'
@@ -60,6 +61,7 @@ const App = () => {
             if (event.key !== 'mars-session' && event.key !== 'mars-ehmis-session') return
             clearPeople()
             clearWeekly()
+            clearDoseDetails()
             ac.abort()
             setStage({ kind: 'error', message: 'The sign-in session changed in another tab. Reload to continue.' })
         }
@@ -71,6 +73,7 @@ const App = () => {
             auth.onmessage = () => {
                 clearPeople()
                 clearWeekly()
+                clearDoseDetails()
                 ac.abort()
                 setStage({ kind: 'error', message: 'You signed out in another tab. Sign in again to continue.' })
             }

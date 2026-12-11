@@ -36,6 +36,29 @@ export interface PatientSummary {
     alPct: number | null
     sameDay: number
     multiFacility: number
+    /** people tested again 7–28 days after a positive, whatever the result (counted where and when the retest happened) */
+    retestedPeople: number
+    /** retest visits (a person can be retested more than once) */
+    retestVisits: number
+    /** retested people with no positive retest and at least one negative retest */
+    retestedNegative: number
+    /** retested people whose retests have no valid result (no positive, no negative) */
+    retestedNoResult: number
+}
+
+/**
+ * A retest (owner, 10 Dec 2026): a later clinic visit with any malaria test, 7–28 days after the person's most recent
+ * earlier positive. A positive retest is exactly the second half of a "positive again" pair, so retested people =
+ * positive again + negative + no valid result. Counted where and when the retest happened, like "positive again".
+ */
+export interface Retest {
+    p: string
+    ou: string
+    d: string
+    gap: number
+    result: 'pos' | 'neg' | 'none'
+    /** the earlier positive this retest follows (the "first encounter" for the dose check) */
+    from: Encounter
 }
 
 type Tally = { tests: number; rdt: number; bs: number; pcr: number; pos: number; neg: number; posRdt: number; posBs: number; negRdt: number; negBs: number; ind: number; blank: number; blankOld: number; unmapped: number }
@@ -120,6 +143,17 @@ function positiveEncounter(key: string, positives: Test[], allMethods: Set<Test[
     }
 }
 
+/** Retested people split by their best retest result: positive, else negative, else no valid result. */
+export function retestSummary(rs: Retest[]): Pick<PatientSummary, 'retestedPeople' | 'retestVisits' | 'retestedNegative' | 'retestedNoResult'> {
+    const best = new Map<string, 'pos' | 'neg' | 'none'>()
+    for (const r of rs) {
+        const b = best.get(r.p)
+        if (r.result === 'pos' || !b || (b === 'none' && r.result === 'neg')) best.set(r.p, b === 'pos' ? 'pos' : r.result)
+    }
+    const vals = [...best.values()]
+    return { retestedPeople: best.size, retestVisits: rs.length, retestedNegative: vals.filter((v) => v === 'neg').length, retestedNoResult: vals.filter((v) => v === 'none').length }
+}
+
 // Buckets contain source positions. Preserve the original order and always return a fresh array
 // because consumers sort the result in place. Same-day issues can belong to several facilities.
 class FacilityMonthIndex<T> {
@@ -145,6 +179,7 @@ export class Engine {
     readonly encounters: Encounter[] = []
     readonly repeats: RepeatPair[] = []
     readonly sameDay: SameDayIssue[] = []
+    readonly retests: Retest[] = []
     /** facility -> month -> tally, from patient records */
     private tally = new Map<string, Map<string, Tally>>()
     private patientFac = new Set<string>()
@@ -154,6 +189,7 @@ export class Engine {
     private encountersByMonth = new FacilityMonthIndex(this.encounters)
     private repeatsByMonth = new FacilityMonthIndex(this.repeats)
     private issuesByMonth = new FacilityMonthIndex(this.sameDay)
+    private retestsByMonth = new FacilityMonthIndex(this.retests)
     private medsByMonth: FacilityMonthIndex<Med>
     private multiByFacility = new Map<string, Set<string>>()
     readonly medsByVisit = new Map<string, Med[]>()
@@ -223,6 +259,8 @@ export class Engine {
         const methodsByVisit = new Map<string, Set<Test['m']>>()
         const byPersonDay = new Map<string, Set<string>>()
         const dayFacs = new Map<string, Set<string>>()
+        /** every visit with a malaria test: earliest test date and its facility, and whether any result was +/- */
+        const allVisits = new Map<string, { p: string; ou: string; d: string; pos: boolean; neg: boolean }>()
         for (const t of tests) {
             const mo = monthOf(t.d)
             let fm = this.tally.get(t.ou)
@@ -253,6 +291,13 @@ export class Engine {
             if (places) places.push({ ou: t.ou, m: mo })
             else this.personFacs.set(t.p, [{ ou: t.ou, m: mo }])
             const k = t.p + '|' + visit
+            const vis = allVisits.get(k)
+            if (!vis) allVisits.set(k, { p: t.p, ou: t.ou, d: t.d, pos: t.r === 'pos', neg: t.r === 'neg' })
+            else {
+                if (t.d < vis.d) (vis.d = t.d), (vis.ou = t.ou)
+                vis.pos ||= t.r === 'pos'
+                vis.neg ||= t.r === 'neg'
+            }
             if (t.m === 'bs' && t.r === 'neg') negativeSlides.add(k)
             const methods = methodsByVisit.get(k) || new Set<Test['m']>()
             methodsByVisit.set(k, methods.add(t.m))
@@ -293,8 +338,20 @@ export class Engine {
                     this.repeatsByMonth.add(es[i].ou, monthOf(es[i].d), this.repeats.length)
                     this.repeats.push({ p, first: es[i - 1], second: es[i], gap })
                     this.followed.add(es[i - 1].key)
+                    this.addRetest({ p, ou: es[i].ou, d: es[i].d, gap, result: 'pos', from: es[i - 1] })
                 }
             }
+        }
+        // retests that were not positive: gap from the latest positive on or before the visit day
+        for (const vis of allVisits.values()) {
+            if (vis.pos) continue
+            const es = byPerson.get(vis.p)
+            if (!es) continue
+            let last: Encounter | null = null
+            for (const e of es) if (e.d <= vis.d) last = e
+            if (!last) continue
+            const gap = daysBetween(last.d, vis.d)
+            if (gap >= REPEAT.min && gap <= REPEAT.max) this.addRetest({ p: vis.p, ou: vis.ou, d: vis.d, gap, result: vis.neg ? 'neg' : 'none', from: last })
         }
         for (const [pd, visits] of byPersonDay) {
             if (visits.size < 2) continue
@@ -347,6 +404,13 @@ export class Engine {
     encountersIn(uid: string, per: Period): Encounter[] {
         return this.encountersByMonth.select(this.facilities(uid), per.months)
     }
+    private addRetest(r: Retest) {
+        this.retestsByMonth.add(r.ou, monthOf(r.d), this.retests.length)
+        this.retests.push(r)
+    }
+    retestsIn(uid: string, per: Period): Retest[] {
+        return this.retestsByMonth.select(this.facilities(uid), per.months)
+    }
     repeatsIn(uid: string, per: Period): RepeatPair[] {
         return this.repeatsByMonth.select(this.facilities(uid), per.months)
     }
@@ -393,6 +457,7 @@ export class Engine {
             alPct: pct(al, enc.length),
             sameDay: this.sameDayIn(uid, per).length,
             multiFacility: this.multiFacilityPeople(uid, per),
+            ...retestSummary(this.retestsIn(uid, per)),
         }
     }
 

@@ -2,6 +2,7 @@
 // storage failure cannot skip the rest. The gateway's sign-out route then ends BOTH sessions and expires both cookies
 // (eRegisters and eHMIS) whatever the upstream systems answer, and clears this site's browser storage.
 import { wipeCache } from './cache'
+import { clearDoseDetails } from './doseDetails'
 import { clearPeople } from './people'
 import { clearWeekly } from './weekly'
 
@@ -45,6 +46,7 @@ export async function signOut(deps: Partial<Deps> = {}): Promise<'done' | 'offli
     })
     await step(clearPeople)
     await step(clearWeekly)
+    await step(clearDoseDetails)
     await step(() => within(wipeCache(), 3000))
     await step(() => localStorage.removeItem('mars-shared'))
     if (!(await reachable())) return 'offline'

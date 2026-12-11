@@ -15,6 +15,11 @@ Added 4 Dec 2026:
     P. falciparum nor mixed; else 5 if no positive slide at the repeat; else 3 if no ACT at the earlier visit; else 1 if
     the species is P. falciparum, otherwise 2;
   - slide at repeat: any slide (positive or not) recorded on the repeat visit.
+Added 10 Dec 2026:
+  - retest: a later clinic visit with any malaria test 7-28 days after the person's most recent earlier positive (for a
+    positive visit, the second half of a repeat pair; otherwise measured from the latest positive encounter on or before
+    that day). Counted where and when the retest happened. Each retested person is classed by their best retest result:
+    positive, else negative, else no valid result.
 
 Usage:
     python validation/mars_reference.py make-fixture test/fixtures-synthetic/dataset.json   # synthetic data, fixed seed
@@ -144,6 +149,24 @@ def golden(src: str, out: str) -> None:
             if MIN_GAP <= g <= MAX_GAP:
                 pairs.append({"p": p, "first": a["d"], "second": b["d"], "ou": b["ou"], "gap": g, "a": a, "b": b})
     followed = {x["a"]["key"] for x in pairs}
+    # retests (written from the rule above, separately from the TypeScript)
+    visits = {}
+    for t in tests:
+        key = (t["p"], t["v"] or "test:" + t["id"])
+        v = visits.setdefault(key, {"p": t["p"], "d": t["d"], "ou": t["ou"], "r": set()})
+        v["r"].add(t["r"])
+        if t["d"] < v["d"]:
+            v["d"], v["ou"] = t["d"], t["ou"]
+    retests = [{"p": x["p"], "ou": x["ou"], "d": x["second"], "res": "pos"} for x in pairs]
+    pos_days = defaultdict(list)
+    for e in enc.values():
+        pos_days[e["p"]].append(e["d"])
+    for key, v in visits.items():
+        if "pos" in v["r"]:
+            continue
+        earlier = [d for d in pos_days.get(v["p"], []) if d <= v["d"]]
+        if earlier and MIN_GAP <= days(max(earlier), v["d"]) <= MAX_GAP:
+            retests.append({"p": v["p"], "ou": v["ou"], "d": v["d"], "res": "neg" if "neg" in v["r"] else "none"})
 
     def tier(x) -> int:
         sp = x["b"]["sp"] or x["a"]["sp"]
@@ -172,12 +195,19 @@ def golden(src: str, out: str) -> None:
             es = [e for e in enc.values() if e["ou"] in fs and month(e["d"]) in ms]
             people = {e["p"] for e in es}
             ps = [x for x in pairs if x["ou"] in fs and month(x["second"]) in ms]
+            rt = [x for x in retests if x["ou"] in fs and month(x["d"]) in ms]
+            best = {}
+            for x in rt:
+                rank = {"pos": 0, "neg": 1, "none": 2}[x["res"]]
+                best[x["p"]] = min(best.get(x["p"], 3), rank)
             result[f"{u}|{pid}"] = {
                 "tests": len(ts), "rdt": sum(t["m"] == "rdt" for t in ts), "bs": sum(t["m"] == "bs" for t in ts),
                 "pos": pos, "neg": neg, "blankOld": blank_old,
                 "positivity": round(100 * pos / (pos + neg), 1) if pos + neg else None,
                 "encounters": len(es), "positivePatients": len(people),
                 "suspectedPatients": len({x["p"] for x in ps}), "suspectedPairs": len(ps),
+                "retestedPeople": len(best), "retestVisits": len(rt),
+                "retestedNegative": sum(v == 1 for v in best.values()), "retestedNoResult": sum(v == 2 for v in best.values()),
                 "treated": sum(e["treated"] for e in es), "al": sum(e["al"] for e in es),
                 "evidence": {str(k): sum(tier(x) == k for x in ps) for k in range(1, 6)},
                 "slideAtRepeat": sum("bs" in x["b"]["all"] for x in ps),

@@ -87,11 +87,12 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
         generatedAt: reportingTime(new Date()),
         identified: label !== anonId,
         kpis: [
-            { label: 'Malaria tests', value: fint(t.tests), band: 'N', sub: `${fmt(t.rdtShare)}% RDT` },
-            { label: 'Positive tests', value: fint(t.pos), band: 'N', sub: `${fmt(t.positivity)}% positivity` },
+            { label: 'Malaria tests conducted', value: fint(t.tests), band: 'N', sub: `${fmt(t.rdtShare)}% RDT` },
+            { label: 'Malaria tests positive', value: fint(t.pos), band: 'N', sub: `${fmt(t.positivity)}% positivity` },
             { label: 'People who tested positive', value: p ? fint(p.positivePatients) : '—', band: 'N', sub: p ? `${fint(p.encounters)} positive visits` : 'patient records not loaded' },
+            { label: `Retested (${REPEAT.min}–${REPEAT.max} days)`, value: p ? fint(p.retestedPeople) : '—', band: 'N', sub: p ? `${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result` : '' },
             { label: `Positive again (${REPEAT.min}–${REPEAT.max} days)`, value: p ? fint(p.suspectedPatients) : '—', band: 'N', sub: p ? `${fmt(p.suspectedPct)}% of people positive` : '' },
-            { label: 'Antimalarial recorded', value: p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—', band: 'N', sub: p ? `AL ${fmt(p.alPct)}%` : '' },
+            { label: 'Positive visits with an antimalarial recorded', value: p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—', band: 'N', sub: p ? `AL ${fmt(p.alPct)}%` : '' },
             { label: 'Facilities with AL stock-outs', value: s.reporters.al ? fint(s.out.al) : '—', band: 'N', sub: s.reporters.al ? `of ${fint(s.reporters.al)} with valid AL data` : 'AL stock-out figures unavailable' },
         ],
         tables: [],
@@ -104,7 +105,7 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
     const mon = months.map((x) => ({ x, t: eng.testing(unit, { id: x, label: x, months: [x] }), p: eng.patients(unit, { id: x, label: x, months: [x] }) }))
     m.tables.push({
         title: `Malaria testing by month — ${name}`,
-        head: ['Month', 'Malaria tests', 'RDT', 'Microscopy', 'Positive', 'Positivity %', 'Positive again', 'Antimalarial recorded %'],
+        head: ['Month', 'Malaria tests conducted', 'RDT', 'Microscopy', 'Positive', 'Positivity %', 'Positive again', 'Antimalarial recorded %'],
         rows: mon.map((r) => [{ v: mlab(r.x) }, { v: r.t.tests }, { v: r.t.rdt }, { v: r.t.bs }, { v: r.t.pos }, { v: r.t.positivity }, { v: r.p ? r.p.suspectedPatients : null }, { v: r.p?.treatedPct ?? null }]),
     })
     m.charts.push({ title: 'Malaria test positivity by month', kind: 'line', categories: mon.map((r) => mlab(r.x)), series: [{ name, values: mon.map((r) => r.t.positivity) }], unit: '%' })
@@ -114,7 +115,7 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
         const rows = unitRows(eng, subs, per)
         m.tables.push({
             title: `By place — ${name}`,
-            head: ['Place', 'Malaria tests', 'Positive', 'Positivity %', 'RDT share %', 'Positive again', 'Antimalarial recorded %', 'No result after 7 days'],
+            head: ['Place', 'Malaria tests conducted', 'Positive', 'Positivity %', 'RDT share %', 'Positive again', 'Antimalarial recorded %', 'No result after 7 days'],
             rows: rows.map((r) => [{ v: r.name }, { v: r.tests }, { v: r.pos }, { v: r.positivity }, { v: r.rdtShare }, { v: r.suspected }, { v: r.treatedPct }, { v: r.blankOld, band: r.blankOld ? 'B' : null }]),
         })
     }
@@ -146,9 +147,9 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
         if (found.length)
             m.tables.push({
                 title: `Data audit — ${name}`,
-                head: ['Possible entry problem', 'Entries', 'Facilities', 'Effect on MARS'],
-                rows: found.map((x) => [{ v: x.title }, { v: x.n }, { v: x.byFacility.length || null }, { v: x.effect }]),
-                note: 'Checks on data entry, not on care; each needs confirming at the facility. Reasons and facility lists are on the Data audit page.',
+                head: ['Possible entry problem', 'Entries', 'Facilities', 'What is checked', 'Effect on MARS', 'What to do'],
+                rows: found.map((x) => [{ v: x.title }, { v: x.n }, { v: x.byFacility.length || null }, { v: x.rule }, { v: x.effect }, { v: x.action }]),
+                note: 'Checks on data entry, not on care; each needs confirming at the facility. Facility lists are on the Data audit page.',
             })
     }
     return m

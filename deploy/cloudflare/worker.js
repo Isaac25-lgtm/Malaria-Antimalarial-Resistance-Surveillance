@@ -92,7 +92,20 @@ function analyticsAllowed(params, events) {
     return dimensions.has('ou') && dimensions.has('pe') && (events ? params.has('stage') : dimensions.has('dx'))
 }
 
+// Dose check (owner, 10 Dec 2026): listed clinic visits and medicine records, by event ID, at most 50 at a time. The
+// projection keeps weight and age from visits, and dose, times a day and days from medicine records; nothing else.
+const DOSE_VISIT_FIELDS = 'event,programStage,dataValues[dataElement,value]'
+const DOSE_VALUES = { [STAGES.visit]: new Set([DETAIL.weight, DETAIL.age]), [STAGES.medicine]: new Set([DETAIL.dose, DETAIL.frequency, DETAIL.duration]) }
+function visitsByIdAllowed(params) {
+    for (const key of params.keys()) if (!['program', 'events', 'fields', 'pageSize'].includes(key) || params.getAll(key).length !== 1) return false
+    const ids = (params.get('events') || '').split(',')
+    const size = params.get('pageSize')
+    return params.get('program') === PROGRAM && params.get('fields') === DOSE_VISIT_FIELDS && ids.length >= 1 && ids.length <= 50 &&
+        ids.every((x) => uid.test(x)) && new Set(ids).size === ids.length && (size == null || (/^\d+$/.test(size) && +size >= ids.length && +size <= 50))
+}
+
 function eventsAllowed(params) {
+    if (params.has('events')) return visitsByIdAllowed(params)
     const allowed = new Set(['program', 'programStage', 'orgUnit', 'orgUnitMode', 'occurredAfter', 'occurredBefore', 'filter', 'updatedAfter', 'trackedEntity', 'fields', 'page', 'pageSize', 'totalPages', 'order'])
     for (const key of params.keys()) if (!allowed.has(key) || params.getAll(key).length !== 1) return false
     if (params.get('program') !== PROGRAM || !eventFields.has(params.get('fields'))) return false
@@ -138,7 +151,10 @@ const districtFields = {
 // journey keeps every recorded value. District pulls always keep only the fields MARS calculates with (size and cache).
 export function projectEvents(page, params, showAll = false) {
     const journey = params.has('trackedEntity')
+    const doseVisits = params.has('events')
     const project = e => {
+        if (doseVisits)
+            return { event: e.event, programStage: e.programStage, dataValues: (e.dataValues ?? []).filter(d => DOSE_VALUES[e.programStage]?.has(d.dataElement)).map(({ dataElement, value }) => ({ dataElement, value })) }
         const event = { event: e.event }
         if (params.get('fields') === 'event') return event
         const stage = journey ? e.programStage : params.get('programStage')

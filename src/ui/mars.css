@@ -179,3 +179,34 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .ch-svg{display:block}
 .tip{background:#ffffff!important;opacity:1!important;z-index:2147483000!important;border:1px solid #c3cfdc!important;box-shadow:0 10px 30px rgba(11,37,69,.28)!important;color:#0b2545!important;font-size:12.5px!important;max-width:360px!important;padding:10px 12px!important}
 .tip .def b{display:inline;margin:0}
+
+/* follow-up after a positive (retests), Overview (10 Dec 2026) */
+.fu{margin:4px 0 16px;border:1px solid #e3d7d2;border-left:5px solid #c0392b;border-radius:12px;background:#fff;padding:14px 18px}
+.fu-head{display:flex;align-items:center;gap:8px;font-size:15px;color:#0b2545}
+.fu-open{margin-left:auto;font-size:13px;color:#1f5f99;cursor:pointer}
+.fu-body{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.fu-big{display:flex;flex-direction:column;min-width:220px}
+.fu-n{font-size:44px;font-weight:800;line-height:1.05;color:#0b2545}
+.fu-l{font-size:14px;color:#0b2545;font-weight:600}
+.fu-s{font-size:12.5px;color:#5b6b7d;margin-top:2px}
+.fu-split{flex:1;min-width:280px}
+.fu-bar{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.fu-bar i{display:block;min-width:4px}
+.fu-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px}
+.fu-rows>div{display:grid;grid-template-columns:12px auto;column-gap:6px;align-items:center;font-size:13px;color:#34495e}
+.fu-rows>div>i{width:10px;height:10px;border-radius:3px;grid-row:span 3}
+.fu-rows>div>b{font-size:20px;color:#0b2545}
+.fu-rows .muted{font-size:12px}
+.fu-dose{flex-basis:100%;border-top:1px dashed #e3d7d2;padding-top:10px;font-size:13.5px;color:#34495e}
+@media (max-width:700px){.fu-rows{grid-template-columns:1fr}}
+.fu-dose-h{margin-bottom:6px}
+.fu-dose-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px}
+.fu-dose-g>div{display:flex;flex-direction:column}
+.fu-dose-g>div>span:first-child{font-size:12.5px;color:#5b6b7d}
+.fu-dose-g b{font-size:22px;color:#0b2545}
+.fu-dose-g b.bad{color:#b3261e}
+.fu-dose .note{margin:8px 0 0}
+@media (max-width:700px){.fu-dose-g{grid-template-columns:1fr}}
+.howto{margin:4px 0 8px 18px;padding:0;line-height:1.6;font-size:13.5px;color:#34495e}
+.howto li{margin-bottom:4px}
+.audit-do{background:#eef6f0;border-left:3px solid #2e8b57;padding:6px 10px;border-radius:4px}

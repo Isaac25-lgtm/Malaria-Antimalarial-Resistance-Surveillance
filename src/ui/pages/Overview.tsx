@@ -1,3 +1,4 @@
+import type React from 'react'
 import { StackedMonths, LineChart } from '../charts'
 import { REPEAT } from '../../engine/engine'
 import { Caution, Findings, Kpi, monthPers, PageHead } from '../common'
@@ -7,6 +8,7 @@ import { Panel, SourceNote } from '../Layout'
 import { MapView } from '../maps'
 import { IncidenceSection, NormalChannelPanel, useChannelChoice, WeeklyStatus } from '../channel'
 import { Info } from '../Info'
+import { UnderDoseLine } from '../dose'
 import { useStore } from '../store'
 
 /** Front-page alert: patients positive again and where they are. The dot pulses while there are any. */
@@ -69,6 +71,52 @@ function RepeatAlertPanel() {
     )
 }
 
+/** Follow-up after a positive (owner, 10 Dec 2026: "a big deal", so it sits right under the headline figures). */
+export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof useStore>['eng']['patients']>; extra?: React.ReactNode }) {
+    const { go } = useStore()
+    if (!p) return null
+    const pos = p.suspectedPatients
+    const neg = p.retestedNegative
+    const none = p.retestedNoResult
+    const n = p.retestedPeople
+    const seg = [
+        { v: pos, label: 'Positive again', colour: '#c0392b' },
+        { v: neg, label: 'Negative', colour: '#2e8b57' },
+        { v: none, label: 'No valid result', colour: '#9aa5b1' },
+    ]
+    return (
+        <section className="fu" aria-label="Follow-up after a positive">
+            <div className="fu-head">
+                <b>Follow-up after a positive</b> <Info k="Follow-up after a positive" />
+                <a className="fu-open" href="#/repeats" onClick={(e) => (e.preventDefault(), go('repeats'))}>Open Positive again →</a>
+            </div>
+            <div className="fu-body">
+                <div className="fu-big">
+                    <span className="fu-n">{fint(n)}</span>
+                    <span className="fu-l">people retested {REPEAT.min}–{REPEAT.max} days after a positive <Info k="Retested within 7–28 days" /></span>
+                    <span className="fu-s">of {fint(p.positivePatients)} people who tested positive · {fint(p.retestVisits)} retest visits</span>
+                </div>
+                <div className="fu-split">
+                    <div className="fu-bar" role="img" aria-label={seg.map((x) => `${x.label} ${x.v}`).join(', ')}>
+                        {n > 0 ? seg.filter((x) => x.v > 0).map((x) => <i key={x.label} style={{ flexGrow: x.v, background: x.colour }} title={`${x.label}: ${fint(x.v)}`} />) : <i style={{ flexGrow: 1, background: '#e9ebee' }} />}
+                    </div>
+                    <div className="fu-rows">
+                        {seg.map((x) => (
+                            <div key={x.label}>
+                                <i style={{ background: x.colour }} />
+                                <span>{x.label}</span>
+                                <b>{fint(x.v)}</b>
+                                <span className="muted">{n ? `${fmt((100 * x.v) / n)}% of retested` : ''}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                {extra}
+            </div>
+        </section>
+    )
+}
+
 export function Overview() {
     const ch = useChannelChoice()
     const { eng, st, CUR, M, select, go } = useStore()
@@ -114,13 +162,14 @@ export function Overview() {
                     </div>
                 </div>
             <div className="kpis">
-                <Kpi label="Malaria tests" value={fint(t.tests)} sub={`${fmt(t.rdtShare)}% RDT · ${fint(t.bs)} microscopy`} page="testing" />
-                <Kpi label="Positive tests" value={fint(t.pos)} sub={`${fmt(t.positivity)}% of tests with a result`} page="testing" />
+                <Kpi label="Malaria tests conducted" value={fint(t.tests)} sub={`${fmt(t.rdtShare)}% RDT · ${fint(t.bs)} microscopy`} page="testing" />
+                <Kpi label="Malaria tests positive" value={fint(t.pos)} sub={`${fmt(t.positivity)}% of tests with a result`} page="testing" />
                 <Kpi label="People who tested positive" value={p ? fint(p.positivePatients) : '—'} sub={p ? `${fint(p.encounters)} positive visits` : 'open a district'} page="journeys" />
-                <Kpi label="Positive again within 7–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" />
-                <Kpi label="Antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `of positive visits · AL ${fmt(p.alPct)}%` : 'open a district'} page="treatment" />
-                <Kpi label="AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} facilities with valid AL data` : 'AL stock-out figures unavailable'} page="treatment" />
+                <Kpi label="People positive again within 7–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" />
+                <Kpi label="Positive visits with an antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `of positive visits · AL ${fmt(p.alPct)}%` : 'open a district'} page="treatment" />
+                <Kpi label="Facilities with AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} facilities with valid AL data` : 'AL stock-out figures unavailable'} page="treatment" />
             </div>
+            <FollowUpStrip p={p} extra={<UnderDoseLine uid={u} per={CUR} />} />
             <SourceNote source={t.source} />
             <div className="grid3 g-two">
                 <RepeatAlertPanel />
@@ -134,7 +183,7 @@ export function Overview() {
                 </Panel>
             </div>
             <div className="grid3">
-                <Panel title="Malaria tests by month" sub="positive and negative" name="Malaria tests by month" details="testing">
+                <Panel title="Malaria tests conducted by month" sub="positive and negative" name="Malaria tests conducted by month" details="testing">
                     <StackedMonths months={M} selected={CUR.months} series={[monthly.map((x) => x.pos), monthly.map((x) => x.neg)]} colors={['#c0392b', '#9fb7cc']} names={['Positive', 'Negative']} />
                     <div className="legend">
                         <span><i style={{ background: '#c0392b' }} />Positive</span>
@@ -142,8 +191,8 @@ export function Overview() {
                         <span className="muted">shaded = selected period</span>
                     </div>
                 </Panel>
-                <Panel title="Test positivity by month" sub="%" name="Test positivity by month" details="testing">
-                    <LineChart pers={pers} series={[{ name: 'Positivity', vals: monthly.map((x) => x.positivity) }]} selected={CUR.months} unit="%" aria="Malaria test positivity by month" h={230} />
+                <Panel title="Test positivity rate by month" sub="%" name="Test positivity rate by month" details="testing">
+                    <LineChart pers={pers} series={[{ name: 'Test positivity rate', vals: monthly.map((x) => x.positivity) }]} selected={CUR.months} unit="%" aria="Malaria test positivity by month" h={230} />
                 </Panel>
                 <Panel title="Places to look at" sub="most patients positive again" name="Places to look at" details="repeats">
                     {!p ? (

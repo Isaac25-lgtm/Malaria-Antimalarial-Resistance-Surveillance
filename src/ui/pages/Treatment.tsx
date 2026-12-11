@@ -35,7 +35,7 @@ export function Treatment() {
         <div className="page">
             <PageHead title="Treatment & stock" lede="Antimalarials recorded on the same clinic visit as a positive test, and stock-outs reported in HMIS 105. A recorded medicine shows what was entered, not that it was taken." />
             <div className="kpis">
-                <Kpi label="Antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `${fint(p.treated)} of ${fint(p.encounters)} positive visits` : 'open a district'} />
+                <Kpi label="Positive visits with an antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `${fint(p.treated)} of ${fint(p.encounters)} positive visits` : 'open a district'} />
                 <Kpi label="Artemether/lumefantrine (AL)" value={p?.alPct != null ? `${fmt(p.alPct)}%` : '—'} sub="of positive visits" />
                 <Kpi label="Given less than prescribed" value={p && under.both ? `${fmt((100 * under.less) / under.both)}%` : '—'} sub={!p ? 'patient figures unavailable' : under.both ? `${fint(under.less)} of ${fint(under.both)} records with both quantities` : 'quantities not recorded'} />
                 <Kpi label="Facilities with AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} with valid AL data` : 'AL stock-out figures unavailable'} />

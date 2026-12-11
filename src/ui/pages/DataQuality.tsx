@@ -31,7 +31,16 @@ export function DataQuality() {
     const showGrid = facs.length <= 120
     return (
         <div className="page">
-            <PageHead title="Data quality" lede="Problems that affect the figures, with the facility that can fix each one. Data quality improves as facilities clean their records." />
+            <PageHead title="Data quality" lede="Is eRegisters being used, and is it complete? Facility use by month, results never entered, double entries, patients registered twice and impossible stock values, each with the facility that can fix it. The Data audit page goes further, checking every entry that cannot be right." />
+            <Panel title="How to read data quality" name="How to read data quality">
+                <ol className="howto">
+                    <li><b>Use first.</b> "Facilities using eRegisters" shows how many facilities recorded malaria tests last month. Figures from facilities not using eRegisters are missing, not zero.</li>
+                    <li><b>Completeness.</b> Tests with no result after 7 days are left out of positivity and can hide a repeat positive. Each one should be completed from the laboratory register.</li>
+                    <li><b>Duplicates.</b> Two visits by one patient on the same day are usually one visit entered twice; they inflate counts.</li>
+                    <li><b>Following patients.</b> If nobody is ever seen at more than one facility, returning patients are being registered as new people, and MARS cannot follow them.</li>
+                    <li><b>Act.</b> Click a facility name to open it, correct the records at the facility, and check again: figures are recalculated from live records.</li>
+                </ol>
+            </Panel>
             <div className="kpis">
                 <Kpi label="Facilities using eRegisters" value={ds.countsFailed ? '—' : `${fint(active)} of ${fint(facs.length)}`} sub={lastFull ? `activity in ${mshort(lastFull)} · ${visitSource}` : ''} />
                 <Kpi label="Tests with no result" value={fint(t.blankOld)} sub="older than 7 days" tone={t.blankOld ? 'B' : 'N'} />
@@ -70,12 +79,16 @@ export function DataQuality() {
                         </table>
                     </div>
                     <p className="note">General visits come from analytics and may take days to appear. Malaria tests use live records where loaded and analytics elsewhere. An empty cell can reflect this delay.</p>
+                    <p className="note"><b>Why it matters:</b> a facility that stops recording disappears from every MARS figure. <b>What to do:</b> follow up facilities with empty or light months, starting with the busiest.</p>
                 </Panel>
             )}
             <div className="grid3 g-two">
                 <Panel title="Malaria tests with no result after 7 days" sub="by facility" name="Tests with no result">
                     {blankRows.length ? (
                         <DataTable head={['Health facility', 'Tests with no result', 'All malaria tests']} num={[1, 2]} rows={blankRows.map((x) => [<span className="click" onClick={() => select(x.f)}>{ds.units[x.f].name}</span>, x.t.blankOld, x.t.tests])} />
+                    ) : null}
+                    {blankRows.length ? (
+                        <p className="note"><b>Why it matters:</b> a test with no result is left out of positivity and can hide a repeat positive. <b>What to do:</b> enter the result from the laboratory register on the same test record.</p>
                     ) : (
                         <p className="muted">{t.blankOld == null ? 'A complete count is unavailable for this place and period.' : 'None in this place and period.'}</p>
                     )}
@@ -98,6 +111,7 @@ export function DataQuality() {
                                     rows={same.slice(0, 200).map((x) => [<PersonCell p={x.p} on={on} />, dayLabel(x.d), x.visits, x.facilities.map((f) => ds.units[f]?.name).join(', ')])}
                                 />
                             </details>
+                            <p className="note"><b>Why it matters:</b> a duplicate visit inflates test counts and is never counted as a repeat. <b>What to do:</b> keep one visit per attendance and remove or merge the other.</p>
                         </>
                     ) : (
                         <p className="muted">None in this place and period.</p>

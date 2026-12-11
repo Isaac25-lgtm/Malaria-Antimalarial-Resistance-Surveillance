@@ -72,7 +72,7 @@ it('checks independent binomial reference values and degenerate probabilities', 
 })
 
 it('places an actual definition beside every named Overview panel', () => {
-    for (const label of ['Overview map','Malaria tests by month','Test positivity by month','Places to look at','Key findings'])
+    for (const label of ['Overview map','Malaria tests conducted by month','Test positivity rate by month','Places to look at','Key findings'])
         expect(defOf(label)?.what, label).toBeTruthy()
 })
 

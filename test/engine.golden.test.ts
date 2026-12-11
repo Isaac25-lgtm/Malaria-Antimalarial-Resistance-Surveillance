@@ -23,8 +23,8 @@ describe('engine reproduces the Python reference', () => {
             expect({ tests: t.tests, rdt: t.rdt, bs: t.bs, pos: t.pos, neg: t.neg, blankOld: t.blankOld, positivity: t.positivity }).toEqual({
                 tests: want.tests, rdt: want.rdt, bs: want.bs, pos: want.pos, neg: want.neg, blankOld: want.blankOld, positivity: want.positivity,
             })
-            expect({ encounters: s.encounters, positivePatients: s.positivePatients, suspectedPatients: s.suspectedPatients, suspectedPairs: s.suspectedPairs, treated: s.treated, al: s.al }).toEqual({
-                encounters: want.encounters, positivePatients: want.positivePatients, suspectedPatients: want.suspectedPatients, suspectedPairs: want.suspectedPairs, treated: want.treated, al: want.al,
+            expect({ encounters: s.encounters, positivePatients: s.positivePatients, suspectedPatients: s.suspectedPatients, suspectedPairs: s.suspectedPairs, treated: s.treated, al: s.al, retestedPeople: s.retestedPeople, retestVisits: s.retestVisits, retestedNegative: s.retestedNegative, retestedNoResult: s.retestedNoResult }).toEqual({
+                encounters: want.encounters, positivePatients: want.positivePatients, suspectedPatients: want.suspectedPatients, suspectedPairs: want.suspectedPairs, treated: want.treated, al: want.al, retestedPeople: want.retestedPeople, retestVisits: want.retestVisits, retestedNegative: want.retestedNegative, retestedNoResult: want.retestedNoResult,
             })
             const pairs = E.repeatsIn(u, p)
             const tiers: Record<string, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }

@@ -29,7 +29,7 @@ export function Report() {
             {rows.length > 0 && (
                 <Panel title="Summary by place" name="Summary by place">
                     <DataTable
-                        head={['Place', 'Malaria tests', 'Positive', 'Positivity %', 'Positive again', 'Antimalarial recorded %', 'No result after 7 days']}
+                        head={['Place', 'Malaria tests conducted', 'Positive', 'Positivity %', 'Positive again', 'Antimalarial recorded %', 'No result after 7 days']}
                         num={[1, 2, 3, 4, 5, 6]}
                         rows={rows.map((r) => [r.name, r.tests, r.pos, fmt(r.positivity), r.suspected == null ? '—' : fint(r.suspected), r.treatedPct == null ? '—' : fmt(r.treatedPct), r.blankOld])}
                     />

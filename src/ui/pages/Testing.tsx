@@ -23,15 +23,15 @@ export function Testing() {
         <div className="page">
             <PageHead title="Testing" lede="Malaria tests recorded in eRegisters by RDT or microscopy (B/s), and how many were positive. Positivity counts only tests with a result." />
             <div className="kpis">
-                <Kpi label="Malaria tests" value={fint(t.tests)} sub={`${fint(t.rdt)} RDT · ${fint(t.bs)} microscopy`} />
-                <Kpi label="Positivity" value={t.positivity == null ? '—' : `${fmt(t.positivity)}%`} sub={t.pos != null && t.neg != null ? `${fint(t.pos)} positive of ${fint(t.pos + t.neg)} with a result` : 'testing figures unavailable'} />
-                <Kpi label="RDT positivity" value={knownPositivity(t.posRdt, t.negRdt)} sub={t.posRdt == null ? 'data unavailable' : `${fint(t.posRdt)} positive RDTs`} />
-                <Kpi label="Microscopy positivity" value={knownPositivity(t.posBs, t.negBs)} sub={t.posBs == null ? 'data unavailable' : `${fint(t.posBs)} positive slides`} />
-                <Kpi label="No result recorded" value={fint(t.blankOld)} sub="tests older than 7 days with no result" page="dq" tone={t.blankOld ? 'B' : 'N'} />
+                <Kpi label="Malaria tests conducted" value={fint(t.tests)} sub={`${fint(t.rdt)} RDT · ${fint(t.bs)} microscopy`} />
+                <Kpi label="Test positivity rate" value={t.positivity == null ? '—' : `${fmt(t.positivity)}%`} sub={t.pos != null && t.neg != null ? `${fint(t.pos)} positive of ${fint(t.pos + t.neg)} with a result` : 'testing figures unavailable'} />
+                <Kpi label="RDT positivity rate" value={knownPositivity(t.posRdt, t.negRdt)} sub={t.posRdt == null ? 'data unavailable' : `${fint(t.posRdt)} positive RDTs`} />
+                <Kpi label="Microscopy (B/s) positivity rate" value={knownPositivity(t.posBs, t.negBs)} sub={t.posBs == null ? 'data unavailable' : `${fint(t.posBs)} positive slides`} />
+                <Kpi label="Tests with no result after 7 days" value={fint(t.blankOld)} sub="tests older than 7 days with no result" page="dq" tone={t.blankOld ? 'B' : 'N'} />
             </div>
             <SourceNote source={t.source} />
             <div className="grid3 g-two">
-                <Panel title="Malaria tests by month" sub="RDT and microscopy" name="Malaria tests by month">
+                <Panel title="Malaria tests conducted by month" sub="RDT and microscopy" name="Malaria tests conducted by month">
                     <StackedMonths months={M} selected={CUR.months} series={[monthly.map((x) => x.rdt), monthly.map((x) => x.bs)]} colors={['#2e5fa8', '#d9822b']} names={['RDT', 'Microscopy (B/s)']} />
                     <div className="legend">
                         <span><i style={{ background: '#2e5fa8' }} />RDT</span>
@@ -39,7 +39,7 @@ export function Testing() {
                         <span className="muted">shaded = selected period</span>
                     </div>
                 </Panel>
-                <Panel title="Positivity by month" sub="%" name="Positivity by month">
+                <Panel title="Test positivity rate by month" sub="%" name="Test positivity rate by month">
                     <LineChart
                         pers={pers}
                         series={[
@@ -48,7 +48,7 @@ export function Testing() {
                         ]}
                         selected={CUR.months}
                         unit="%"
-                        aria="Positivity by month"
+                        aria="Test positivity rate by month"
                         h={230}
                     />
                     <div className="legend">
@@ -60,7 +60,7 @@ export function Testing() {
             {subs.length > 0 && (
                 <Panel title="By place" sub="click a name to open it" name="Testing by place">
                     <DataTable
-                        head={['Place', 'Malaria tests', 'Positive', 'Positivity %', 'RDT share %', 'No result after 7 days']}
+                        head={['Place', 'Malaria tests conducted', 'Positive', 'Positivity %', 'RDT share %', 'No result after 7 days']}
                         num={[1, 2, 3, 4, 5]}
                         rows={rows.map((r) => [
                             <span className="click" onClick={() => select(r.id)}>{r.name}</span>,

@@ -9,6 +9,8 @@ import { matchesTest, SUSPECTED_DEF, TEST_FILTERS, testFilterCounts } from '../i
 import { NeedsDistrict, Panel } from '../Layout'
 import { PersonCell, usePeople } from '../people'
 import { useStore } from '../store'
+import { UnderDoseLine } from '../dose'
+import { FollowUpStrip } from './Overview'
 
 const METHOD: Record<string, string> = { rdt: 'RDT', bs: 'Microscopy', pcr: 'PCR' }
 export const methods = (ms: string[]) => ms.map((m) => METHOD[m] || m).join(' + ')
@@ -79,6 +81,7 @@ export function Repeats() {
                 <Caution />
             </PageHead>
             <div className="kpis">
+                <Kpi label="Retested within 7–28 days" value={fint(p.retestedPeople)} sub={`of ${fint(p.positivePatients)} people who tested positive: ${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
                 <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive`} />
                 <Kpi
                     label="Confirmed by a positive slide (B/s)"
@@ -88,6 +91,8 @@ export function Repeats() {
                 <Kpi label="Slide taken at the return visit" value={pairs.length ? `${fmt((100 * slides) / pairs.length)}%` : '—'} sub={`${fint(slides)} of ${fint(pairs.length)} repeats. A suspected treatment failure should be confirmed by microscopy.`} />
                 <Kpi label="Antimalarial recorded at the earlier visit" value={pairs.length ? `${fmt((100 * treatedFirst) / pairs.length)}%` : '—'} sub={`${fint(treatedFirst)} of ${fint(pairs.length)}`} />
             </div>
+
+            <FollowUpStrip p={p} extra={<UnderDoseLine uid={st.unit} per={CUR} />} />
 
             <div className="grid3">
                 <Panel title="How strong is the evidence?" sub="Strongest first. Species comes from the return visit when recorded, otherwise the earlier positive." name="Evidence">
@@ -131,6 +136,7 @@ export function Repeats() {
                                 <tr>
                                     <th style={{ textAlign: 'left' }}>Place</th>
                                     <th>Positive again</th>
+                                    <th title="People tested again 7–28 days after a positive, whatever the result">Retested</th>
                                     <th>People positive</th>
                                     <th>%</th>
                                 </tr>
@@ -142,6 +148,7 @@ export function Repeats() {
                                             {ds.units[x.id].name}
                                         </td>
                                         <td>{fint(x.p!.suspectedPatients)}</td>
+                                        <td>{fint(x.p!.retestedPeople)}</td>
                                         <td>{fint(x.p!.positivePatients)}</td>
                                         <td>{fmt(x.p!.suspectedPct)}</td>
                                     </tr>

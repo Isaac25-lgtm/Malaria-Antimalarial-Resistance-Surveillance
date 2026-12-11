@@ -23,18 +23,52 @@ export function DataAudit() {
     const records = found.reduce((s, i) => s + (i.n ?? 0), 0)
     const facilities = new Set(found.flatMap((i) => i.byFacility.map((f) => f.ou))).size
     const name = (ou: string) => ds.units[ou]?.name || ou
+    // one row per facility: all flagged records, how many checks, and the check with the most
+    const facAgg = new Map<string, { n: number; kinds: number; top: string; topN: number }>()
+    for (const i of found)
+        for (const f of i.byFacility) {
+            const r = facAgg.get(f.ou) || { n: 0, kinds: 0, top: '', topN: 0 }
+            r.n += f.n
+            r.kinds++
+            if (f.n > r.topN) (r.top = `${i.title} (${fint(f.n)})`), (r.topN = f.n)
+            facAgg.set(f.ou, r)
+        }
+    const byFacility = [...facAgg.entries()].map(([ou, r]) => ({ ou, ...r })).sort((a, b) => b.n - a.n)
     return (
         <div className="page">
             <PageHead
                 title="Data audit"
-                lede="Entries in eRegisters that look wrong or incomplete, how many there are, where, and what each does to the figures in MARS. These are checks on data entry, not on care. Each needs confirming at the facility."
+                lede="A data quality tool for eRegisters: every kind of entry that looks wrong or incomplete, how many there are, which facilities they come from, how each changes the MARS figures, and what to do about it. These are checks on data entry, not on care; each flag needs confirming at the facility."
             />
             <div className="kpis">
-                <Kpi label="Kinds of issue found" value={fint(found.length)} sub={`of ${fint(a.issues.length)} checks`} />
-                <Kpi label="Entries affected" value={fint(records)} sub="records, tests or visits; one entry can have several issues" />
-                <Kpi label="Facilities involved" value={fint(facilities)} sub={`of ${fint(eng.facilities(u).length)} in ${ds.units[u]?.name}`} />
+                <Kpi label="Types of data issue found" value={fint(found.length)} sub={`of ${fint(a.issues.length)} checks`} />
+                <Kpi label="Records affected" value={fint(records)} sub="records, tests or visits; one entry can have several issues" />
+                <Kpi label="Facilities with flagged records" value={fint(facilities)} sub={`of ${fint(eng.facilities(u).length)} in ${ds.units[u]?.name}`} />
                 <Kpi label="Facilities with doubtful species" value={fint(a.speciesFlagged.size)} sub="too many non-falciparum slides to be chance (under 1 in 1,000)" tone={a.speciesFlagged.size ? 'B' : 'N'} />
             </div>
+
+            <Panel title="How to use the data audit" name="How to use the data audit">
+                <ol className="howto">
+                    <li><b>Choose the place and period</b> at the top. A district shows its facilities; a facility shows only its own records.</li>
+                    <li><b>Read the counts.</b> Each check below counts entries in eRegisters that are incomplete or cannot be right. Checks with a count are highlighted; a check with no count found nothing.</li>
+                    <li><b>Open a check</b> to see exactly what is checked, why it may be wrong, how it changes the MARS figures, what to do, and the facilities with the most entries.</li>
+                    <li><b>Start with the facilities at the top</b> of "Facilities with the most flagged records". Correct the entries in eRegisters at the facility, from the source registers (laboratory, OPD and dispensing).</li>
+                    <li><b>Check again next month.</b> Every count is recalculated from live records, so corrections show as soon as they are entered.</li>
+                </ol>
+                <p className="note">These are checks on data entry, not on care: a flag means "confirm at the facility", not that the entry is wrong. Patient-level checks need a district (or a place below one) because they use patient records.</p>
+            </Panel>
+
+            <Panel title="Facilities with the most flagged records" sub="all checks together · largest first · click a name to open it" name="Facilities with the most flagged records">
+                {byFacility.length ? (
+                    <DataTable
+                        head={['Health facility', 'Flagged records', 'Checks with a count', 'Largest issue']}
+                        num={[1, 2]}
+                        rows={byFacility.slice(0, 20).map((f) => [<span className="click" onClick={() => select(f.ou)}>{name(f.ou)}</span>, fint(f.n), fint(f.kinds), f.top])}
+                    />
+                ) : (
+                    <p className="muted">No flagged records in this place and period.</p>
+                )}
+            </Panel>
 
             {GROUPS.map((g) => {
                 const list = a.issues.filter((i) => i.group === g)
@@ -50,8 +84,10 @@ export function DataAudit() {
                                             {i.n != null && <span className="muted"> · {i.unit}{i.byFacility.length ? ` · ${fint(i.byFacility.length)} ${i.byFacility.length === 1 ? 'facility' : 'facilities'}` : ''}</span>}
                                         </span>
                                     </summary>
+                                    <p><b>What is checked:</b> {i.rule}</p>
                                     <p><b>Why it may be wrong:</b> {i.why}</p>
-                                    <p><b>Effect on MARS:</b> {i.effect}</p>
+                                    <p><b>Effect on the figures:</b> {i.effect}</p>
+                                    <p className="audit-do"><b>What to do:</b> {i.action}</p>
                                     {i.byFacility.length > 0 && (
                                         <table className="mini-tbl audit-fac">
                                             <tbody>

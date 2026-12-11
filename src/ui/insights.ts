@@ -111,6 +111,7 @@ export function findings(eng: Engine, uid: string, per: Period, M: string[]): st
     const p = eng.patients(uid, per)
     if (p) {
         out.push(`${fint(p.positivePatients)} people tested positive; ${fint(p.suspectedPatients)} of them (${fmt(p.suspectedPct)}%) tested positive again ${REPEAT.min}–${REPEAT.max} days after an earlier positive.`)
+        if (p.retestedPeople) out.push(`${fint(p.retestedPeople)} people were tested again ${REPEAT.min}–${REPEAT.max} days after a positive: ${fint(p.suspectedPatients)} were positive again, ${fint(p.retestedNegative)} negative and ${fint(p.retestedNoResult)} had no valid result.`)
         const top = topFacilities(eng, uid, per, 3).filter((f) => f.id !== uid)
         if (top.length && p.suspectedPatients) out.push(`Most of these patients were seen at ${top.map((f) => `${f.name} (${fint(f.n)})`).join(', ')}.`)
         const pairs = eng.repeatsIn(uid, per)

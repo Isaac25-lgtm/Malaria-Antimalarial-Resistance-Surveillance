@@ -178,8 +178,8 @@ export async function loadDistrictRecords(eng: DataEngineLike, district: string,
             if (signal?.aborted) throw e
         }
     }
-    onProgress('Malaria tests', 0.05)
-    const lab = await pullEvents(eng, labParams(district, tomorrow), signal, (d, n) => onProgress('Malaria tests', 0.05 + 0.6 * (d / n)))
+    onProgress('Malaria tests conducted', 0.05)
+    const lab = await pullEvents(eng, labParams(district, tomorrow), signal, (d, n) => onProgress('Malaria tests conducted', 0.05 + 0.6 * (d / n)))
     onProgress('Antimalarial medicines', 0.65)
     const med = await pullEvents(eng, medParams(district, tomorrow), signal, (d, n) => onProgress('Antimalarial medicines', 0.65 + 0.33 * (d / n)))
     if (!lab.complete) warnings.push(`Malaria tests: could not verify the complete record count${lab.total == null ? '' : ` (${lab.rows.length} of ${lab.total})`}. Patient figures are unavailable. Reload to retry.`)
