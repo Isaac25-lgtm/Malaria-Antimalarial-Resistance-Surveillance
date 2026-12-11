@@ -13,8 +13,9 @@ describe('positive encounters and repeats', () => {
         expect(E.testing('D', ALL).tests).toBe(2)
     })
     it.each([
-        [6, 0],
-        [7, 1],
+        [2, 0],
+        [3, 1],
+        [6, 1],
         [28, 1],
         [29, 0],
     ])('a second positive %i days later counts as %i repeat', (gap, n) => {
@@ -125,7 +126,7 @@ describe('repeats by the drug given at the earlier positive (4 Dec 2026)', async
     const build = (rows: ReturnType<typeof visit>[], today = '2026-12-02') =>
         new Engine(makeDataset(UNITS, rows.map((r) => r.t), rows.flatMap((r) => r.m), today))
 
-    it('groups visits by drug and counts those followed by a positive 7–28 days later', () => {
+    it('groups visits by drug and counts those followed by a positive 3–28 days later', () => {
         const E = build([
             visit('A', '2026-08-01', AL), visit('A', '2026-08-15'),
             visit('B', '2026-08-01', AL),

@@ -112,7 +112,7 @@ export interface Encounter {
     meds: string[]
 }
 
-/** Two consecutive positive encounters of one patient, 7–28 days apart (exploratory definition). */
+/** Two consecutive positive encounters of one patient, 3–28 days apart (exploratory definition). */
 export interface RepeatPair {
     p: string
     first: Encounter

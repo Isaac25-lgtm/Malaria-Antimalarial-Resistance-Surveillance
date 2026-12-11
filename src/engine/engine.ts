@@ -2,7 +2,8 @@
 // so they cannot disagree. Rules (agreed 2 Dec 2026):
 //  - a malaria positive needs a malaria test type AND a positive result (see config/eregisters.ts classifyResult);
 //  - tests recorded under the same clinic visit (RDT and slide together) are ONE encounter;
-//  - "suspected" = positive again 7–28 days after the previous positive encounter (exploratory, not an approved method);
+//  - "suspected" = positive again 3–28 days after the previous positive encounter (exploratory, not an approved method;
+//    widened from 7–28 days by the owner on 11 Dec 2026);
 //    a repeat is counted where and when the second positive happened;
 //  - two or more separate visits with malaria tests by one patient on the same day are a data issue, never a repeat;
 //  - positivity = positive / (positive + negative); blank results are not counted as negative;
@@ -12,7 +13,7 @@ import { isAL, medicineGroup } from '../config/eregisters'
 import { daysBetween, monthOf } from './periods'
 import type { Dataset, Encounter, Med, Period, RepeatPair, SameDayIssue, StockKey, Test } from './types'
 
-export const REPEAT = { min: 7, max: 28 } as const
+export const REPEAT = { min: 3, max: 28 } as const
 export const BLANK_GRACE_DAYS = 7
 export const r1 = (v: number): number => Math.round(v * 10 + (v >= 0 ? 1e-9 : -1e-9)) / 10
 export const pct = (a: number, b: number): number | null => (b > 0 ? r1((100 * a) / b) : null)
@@ -36,7 +37,7 @@ export interface PatientSummary {
     alPct: number | null
     sameDay: number
     multiFacility: number
-    /** people tested again 7–28 days after a positive, whatever the result (counted where and when the retest happened) */
+    /** people tested again 3–28 days after a positive, whatever the result (counted where and when the retest happened) */
     retestedPeople: number
     /** retest visits (a person can be retested more than once) */
     retestVisits: number
@@ -47,7 +48,7 @@ export interface PatientSummary {
 }
 
 /**
- * A retest (owner, 10 Dec 2026): a later clinic visit with any malaria test, 7–28 days after the person's most recent
+ * A retest (owner, 10 Dec 2026): a later clinic visit with any malaria test, 3–28 days after the person's most recent
  * earlier positive. A positive retest is exactly the second half of a "positive again" pair, so retested people =
  * positive again + negative + no valid result. Counted where and when the retest happened, like "positive again".
  */
@@ -123,7 +124,7 @@ export interface DrugOutcome {
     label: string
     /** positive visits with this drug whose 28-day follow-up has ended */
     visits: number
-    /** of those, visits followed by another positive 7–28 days later */
+    /** of those, visits followed by another positive 3–28 days later */
     repeats: number
     pct: number | null
 }
@@ -193,7 +194,7 @@ export class Engine {
     private medsByMonth: FacilityMonthIndex<Med>
     private multiByFacility = new Map<string, Set<string>>()
     readonly medsByVisit = new Map<string, Med[]>()
-    /** keys of positive encounters followed by another positive 7–28 days later */
+    /** keys of positive encounters followed by another positive 3–28 days later */
     private followed = new Set<string>()
 
     constructor(ds: Dataset) {

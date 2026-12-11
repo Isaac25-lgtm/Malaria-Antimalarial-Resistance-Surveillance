@@ -37,7 +37,7 @@ describe('encrypted patient cache', () => {
 })
 
 describe('AI text checks', () => {
-    const facts = ['66 people tested positive again 7–28 days after an earlier positive.']
+    const facts = ['66 people tested positive again 3–28 days after an earlier positive.']
     it('a fact reference resolves to the verified fact', () => {
         expect(resolveFactLine(factTag(0), facts)).toBe(facts[0])
     })
