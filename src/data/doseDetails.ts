@@ -19,8 +19,6 @@ export interface MedDose {
 
 const VISITS = new Map<string, VisitDose>()
 const MEDS = new Map<string, MedDose>()
-/** IDs asked for and not returned (deleted or outside access): not asked again */
-const MISSING = new Set<string>()
 let generation = 0
 
 const n = (v: unknown) => {
@@ -30,7 +28,7 @@ const n = (v: unknown) => {
 
 export const visitDose = (id: string | null | undefined): VisitDose | undefined => (id ? VISITS.get(id) : undefined)
 export const medDose = (id: string): MedDose | undefined => MEDS.get(id)
-export const doseKnown = (id: string): boolean => VISITS.has(id) || MEDS.has(id) || MISSING.has(id)
+export const doseKnown = (id: string): boolean => VISITS.has(id) || MEDS.has(id)
 
 /** Read the visits and medicine records not yet known. `onProgress` gets the share done. */
 export async function loadDoseDetails(eng: DataEngineLike, ids: string[], onProgress?: (done: number) => void, signal?: AbortSignal): Promise<void> {
@@ -42,16 +40,13 @@ export async function loadDoseDetails(eng: DataEngineLike, ids: string[], onProg
     const run = async (batch: string[]) => {
         const r: any = await eng.query({ e: { resource: 'tracker/events', params: { program: PROGRAM, events: batch.join(','), fields: DOSE_VISIT_FIELDS, pageSize: batch.length } } }, { signal })
         if (signal?.aborted || started !== generation) return
-        const seen = new Set<string>()
         for (const e of r?.e?.events || r?.e?.instances || []) {
             if (!e?.event || !batch.includes(e.event)) continue
-            seen.add(e.event)
             const dv: Record<string, string> = {}
             for (const x of e.dataValues || []) dv[x.dataElement] = x.value
             if (e.programStage === STAGES.visit) VISITS.set(e.event, { weight: n(dv[DETAIL.weight]), age: n(dv[DETAIL.age]) })
             else if (e.programStage === STAGES.medicine) MEDS.set(e.event, { dose: n(dv[DETAIL.dose]), freq: n(dv[DETAIL.frequency]), days: n(dv[DETAIL.duration]) })
         }
-        for (const id of batch) if (!seen.has(id)) MISSING.add(id)
         done++
         onProgress?.(done / batches.length)
     }
@@ -67,5 +62,4 @@ export function clearDoseDetails() {
     generation++
     VISITS.clear()
     MEDS.clear()
-    MISSING.clear()
 }

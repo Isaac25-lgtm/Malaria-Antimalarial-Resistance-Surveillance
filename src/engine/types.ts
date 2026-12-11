@@ -28,6 +28,7 @@ export interface Test {
 
 /** One antimalarial medicine record (medicines stage, antimalarial codes only). */
 export interface Med {
+    invalidQtyGiven?: true
     id: string
     p: string
     ou: string

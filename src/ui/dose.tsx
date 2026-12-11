@@ -21,6 +21,7 @@ export function useFirstVisitDoses(uid: string, per: Period): { d: FirstVisitDos
     useEffect(() => {
         if (!d || !d.people.some((x) => x.dose.status === 'unassessed' && x.dose.reason === 'details not loaded')) {
             setProgress(null)
+            setFailed(false)
             return
         }
         const ac = new AbortController()
@@ -48,7 +49,7 @@ export function UnderDoseLine({ uid, per }: { uid: string; per: Period }) {
     return (
         <div className="fu-dose">
             <div className="fu-dose-h">
-                <b>Under-dosed at the first positive visit</b> <Info k="Under-dosed at the first positive visit" />
+                <b>Recorded course below the comparison schedule</b> <Info k="Recorded course below the comparison schedule" />
                 {progress != null && <span className="muted"> · checking doses {Math.round(progress * 100)}%…</span>}
                 {failed && <span className="bad"> · visit details could not be loaded</span>}
             </div>
@@ -64,6 +65,11 @@ export function UnderDoseLine({ uid, per }: { uid: string; per: Period }) {
                     <span className="muted">of {fint(d.neg.assessed)} assessed ({pct(d.neg)})</span>
                 </div>
                 <div>
+                    <span>No valid retest result</span>
+                    <b>{fint(d.none.under)}</b>
+                    <span className="muted">of {fint(d.none.assessed)} assessed ({pct(d.none)})</span>
+                </div>
+                <div>
                     <span>Not assessed</span>
                     <b>{fint(not(d.pos) + not(d.neg) + not(d.none))}</b>
                     <span className="muted">
@@ -75,7 +81,7 @@ export function UnderDoseLine({ uid, per }: { uid: string; per: Period }) {
                 </div>
             </div>
             <p className="note">
-                Compared with the Uganda Clinical Guidelines 2023 schedules by weight ({fint(d.pos.byWeight + d.neg.byWeight + d.none.byWeight)} assessed by weight, {fint(d.pos.byAge + d.neg.byAge + d.none.byAge)} by age for AL). If under-dosing is more common among people positive again than among those negative at retest, part of the repeat positives may reflect dosing rather than the medicine.
+                At the positive visit preceding the selected retest ({fint(d.pos.byWeight + d.neg.byWeight + d.none.byWeight)} assessed by weight, {fint(d.pos.byAge + d.neg.byAge + d.none.byAge)} by age for AL). The comparison uses recorded dispensing or, when blank, the prescription. Verify the product, units and course in the register before interpreting a flag.
             </p>
         </div>
     )

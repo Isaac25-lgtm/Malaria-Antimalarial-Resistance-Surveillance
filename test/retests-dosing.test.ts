@@ -132,7 +132,7 @@ describe('gateway: visits by ID for the dose check', () => {
             const j = await ok.json()
             expect(j.events[0].dataValues.map((d: any) => d.dataElement)).toEqual(['scpPwoNsS27', 'zxJ9SDZtKUS'])
             expect(j.events[1].dataValues.map((d: any) => d.dataElement)).toEqual(['rMzh1XY71NH'])
-            expect(j.events[2].dataValues).toEqual([])
+            expect(j.events.map((e: any) => e.event)).toEqual(ids.slice(0, 2))
             const many = Array.from({ length: 51 }, (_, i) => `Abcdefgh${String(i).padStart(3, '0')}`)
             expect((await worker.fetch(new Request(url({ events: many.join(',') })), env)).status).toBe(403)
             expect((await worker.fetch(new Request(url({ events: ids.join(','), fields: 'event,dataValues' })), env)).status).toBe(403)

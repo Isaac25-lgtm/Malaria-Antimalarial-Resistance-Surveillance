@@ -69,14 +69,14 @@ export function PngButton({ target, name }: { target: React.RefObject<HTMLElemen
         </button>
     )
 }
-export function Panel({ title, sub, details, extra, className = '', children, name, imageExport = true }: { title: ReactNode; sub?: ReactNode; details?: Page; extra?: ReactNode; className?: string; children: ReactNode; name: string; imageExport?: boolean }) {
+export function Panel({ title, sub, details, extra, className = '', children, name, definitionKey = name, imageExport = true }: { title: ReactNode; sub?: ReactNode; details?: Page; extra?: ReactNode; className?: string; children: ReactNode; name: string; definitionKey?: string; imageExport?: boolean }) {
     const ref = useRef<HTMLDivElement>(null)
     const { go } = useStore()
     return (
         <div className={`panel ${className}`} ref={ref} data-private-panel={imageExport ? undefined : true}>
             <div className="ph">
                 <h3>
-                    {title} <Info k={name} /> {sub && <span className="muted">{sub}</span>}
+                    {title} <Info k={definitionKey} /> {sub && <span className="muted">{sub}</span>}
                     {extra}
                 </h3>
                 <span className="ph-r">

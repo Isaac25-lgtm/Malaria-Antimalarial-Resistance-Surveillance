@@ -1,12 +1,5 @@
-// What the gateway sends to DeepSeek, and what it accepts back (production sweep, 10 Dec 2026).
-// The browser's copy of anything is not trusted. The gateway:
-//  - reads the place name and the words of every place name under it from eRegisters itself, with the user's session;
-//  - turns the period code into a label itself;
-//  - filters the question again (questionFilter.ts) with those place words;
-//  - keeps a dashboard statement only when every word is a dashboard word or a word of a place name it read, every
-//    number is an aggregate figure (no leading zeros, no long digit runs, no numbers side by side, years 20xx only),
-//    and no month name sits next to a day number; any other statement is replaced by "(not available)";
-//  - passes back only reference tags: [[fact:N]] and [[note:id]]. Model prose is never shown.
+// Reference-tag syntax, reporting-period labels and a vocabulary lint for locally generated findings.
+// The Worker transport boundary is the closed projection in providerProjection.ts.
 import { BASE, MONTHS } from './questionFilter'
 
 /** Words the dashboard's own statements use (askFacts, findings and the local answers), beyond the question words. */

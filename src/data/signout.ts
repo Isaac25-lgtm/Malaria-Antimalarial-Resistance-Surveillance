@@ -50,6 +50,8 @@ export async function signOut(deps: Partial<Deps> = {}): Promise<'done' | 'offli
     await step(() => within(wipeCache(), 3000))
     await step(() => localStorage.removeItem('mars-shared'))
     if (!(await reachable())) return 'offline'
+    // Only a /hmis request carries the path-scoped eHMIS session cookie.
+    await step(() => within(fetch('/hmis/logout', { method: 'POST', credentials: 'same-origin' }), 6000))
     go(SIGN_OUT_URL)
     return 'done'
 }

@@ -299,6 +299,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
         <Panel
             title={who?.name ? `${who.name}${who.phone ? ` · ${who.phone}` : ''}` : anonId(person)}
             sub={who?.name ? anonId(person) : identified ? '' : 'anonymous ID'}
+            definitionKey="Journey"
             name={`Journey ${anonId(person)}`}
             imageExport={false}
             extra={
@@ -485,7 +486,7 @@ function DeepDive({ person, visits, identified }: { person: string; visits: Visi
                                 {stock?.al_out == null ? 'not reported' : stock.al_out > 0 ? <span className="bad">{stock.al_out} days</span> : 'none'}
                                 {' · '}RDT stock-out: {stock?.rdt_out == null ? 'not reported' : stock.rdt_out > 0 ? <span className="bad">{stock.rdt_out} days</span> : 'none'}
                                 <br />
-                                Positivity {t.positivity == null ? '—' : `${fmt(t.positivity)}%`} of {fint(t.tests)} tests ·{' '}
+                                Test positivity rate {t.positivity == null ? '—' : `${fmt(t.positivity)}%`} among tests with a positive or negative result · {fint(t.tests)} tests conducted ·{' '}
                                 {others ? <span className="bad">{fint(others)} other {others === 1 ? 'patient' : 'patients'} positive again</span> : 'no other patient positive again'}
                             </div>
                         </div>

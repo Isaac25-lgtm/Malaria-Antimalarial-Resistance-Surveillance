@@ -31,7 +31,7 @@ export function Testing() {
             </div>
             <SourceNote source={t.source} />
             <div className="grid3 g-two">
-                <Panel title="Malaria tests conducted by month" sub="RDT and microscopy" name="Malaria tests conducted by month">
+                <Panel title="Tests by method and month" sub="RDT and microscopy" name="Tests by method and month">
                     <StackedMonths months={M} selected={CUR.months} series={[monthly.map((x) => x.rdt), monthly.map((x) => x.bs)]} colors={['#2e5fa8', '#d9822b']} names={['RDT', 'Microscopy (B/s)']} />
                     <div className="legend">
                         <span><i style={{ background: '#2e5fa8' }} />RDT</span>
@@ -60,7 +60,7 @@ export function Testing() {
             {subs.length > 0 && (
                 <Panel title="By place" sub="click a name to open it" name="Testing by place">
                     <DataTable
-                        head={['Place', 'Malaria tests conducted', 'Positive', 'Positivity %', 'RDT share %', 'No result after 7 days']}
+                        head={['Place', 'Malaria tests conducted', 'Malaria tests positive', 'Test positivity rate (%)', 'RDT share %', 'Tests with no result after 7 days']}
                         num={[1, 2, 3, 4, 5]}
                         rows={rows.map((r) => [
                             <span className="click" onClick={() => select(r.id)}>{r.name}</span>,

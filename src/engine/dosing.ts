@@ -1,7 +1,7 @@
-// Dose at the first positive visit, against the Uganda Clinical Guidelines 2023 schedules (owner, 10 Dec 2026).
-// Every course is compared in mg of its artemisinin part: artemether (AL), dihydroartemisinin (DHA-PPQ) or
-// artesunate (ASAQ and pyronaridine-artesunate). The weight bands below are the UCG 2023 tables, converted from tablets
-// of the stated strength to mg, so any strength the facility dispensed can be compared.
+// Compare the recorded course at the positive visit preceding the selected retest against the
+// configured programme bands. Round 5 found discrepancies with the published UCG 2023 tables.
+// Clinical and local product-unit reconciliation is tracked in docs/AUDIT_REPORT.md.
+// Courses use mg of artemether (AL), dihydroartemisinin (DHA-PPQ), or artesunate (ASAQ and PA).
 //
 // A course is assessed only when the record is unambiguous:
 //  - every antimalarial on the visit is an oral ACT tablet or sachet listed in DOSE_PRODUCTS, all of one drug;
@@ -9,7 +9,7 @@
 //    live Pader records, 4 Dec 2026);
 //  - a weight between 2 and 150 kg is recorded on the visit. Without a weight, AL alone is checked against age, allowing
 //    one weight band lower than the age suggests (many children are light for their age), so only clear under-dosing
-//    counts. DHA-PPQ, ASAQ and pyronaridine-artesunate have no age schedule in UCG and are not assessed without weight.
+//    counts. Only the AL comparison permits the programme age fallback.
 // The course compared is the quantity given, or the quantity prescribed when nothing was entered as given.
 // A quantity given of 0 means nothing was dispensed (for example a stock-out). That is not a dose, so it is never
 // counted as under-dosing: the record is left out, and a visit where nothing was dispensed is not assessed.
@@ -40,7 +40,7 @@ export const DOSE_PRODUCTS: Record<string, { drug: DoseDrug; mg: number }> = {
     M04A03504A740E: { drug: 'PA', mg: 60 }, // pyronaridine 180 / artesunate 60 tablet
 }
 
-/** UCG 2023: [upper weight limit (kg), full course in mg of the artemisinin part, limit included?]. Where two UCG rows
+/** Configured programme comparison pending clinical reconciliation with UCG 2023: [upper weight limit (kg), full course in mg of the artemisinin part, limit included?]. Where two UCG rows
  *  meet at one weight (AL 25–34 / >35; ASAQ 9–18 / 18–36 / ≥36), that weight takes the lower course, so only clear
  *  under-dosing counts (owner, 11 Dec 2026). */
 export const SCHEDULE: Record<DoseDrug, { min: number; bands: [number, number, boolean?][] }> = {
@@ -60,7 +60,7 @@ export function scheduleMg(drug: DoseDrug, kg: number): number | null {
     return s.bands.find(([max, , incl]) => kg < max || (incl && kg === max))![1]
 }
 
-/** AL by age when no weight is recorded (WHO/UCG equivalents: under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24),
+/** AL by age when no weight is recorded (configured age equivalents pending clinical confirmation: under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24),
  *  less one band: the smallest course that could still be right for a light child. */
 const AL_AGE: [number, number][] = [[3, 6], [9, 12], [15, 18], [Infinity, 24]]
 export function alAgeMinimumMg(ageYears: number): number | null {
@@ -71,6 +71,7 @@ export function alAgeMinimumMg(ageYears: number): number | null {
 
 export interface DoseRecord {
     code: string
+    invalidQtyGiven?: boolean
     qtyGiven?: number | null
     qtyRx?: number | null
     dose?: number | null
@@ -83,9 +84,10 @@ export type DoseResult =
     | { status: 'under' | 'full'; drug: DoseDrug; givenMg: number; wantMg: number; basis: 'weight' | 'age'; part: string }
     | { status: 'unassessed'; reason: DoseReason }
 
-const num = (x: unknown) => (x == null || x === '' ? NaN : Number(x))
+const num = (x: unknown) => (x == null || String(x).trim() === '' ? NaN : Number(x))
 /** Quantity in tablets, or null when the record does not show it is in tablets. */
 export function tabletQuantity(m: DoseRecord): number | null {
+    if (m.invalidQtyGiven) return null
     const [d, f, n] = [m.dose, m.freq, m.days].map(num)
     const given = num(m.qtyGiven)
     const rx = num(m.qtyRx)
@@ -93,11 +95,11 @@ export function tabletQuantity(m: DoseRecord): number | null {
     const course = d * f * n
     const same = (q: number) => Number.isFinite(q) && Math.abs(q - course) < 1e-6
     if (!same(rx) && !same(given)) return null
-    const q = Number.isFinite(given) && given >= 0 ? given : rx
+    const q = m.qtyGiven == null || String(m.qtyGiven).trim() === '' ? rx : given
     return Number.isFinite(q) && q >= 0 && q <= 100 ? q : null
 }
 
-/** Is this course below the UCG 2023 schedule? `antimalarials` are every antimalarial record on the visit. */
+/** Is this recorded course below the configured programme schedule? `antimalarials` are every antimalarial record on the visit. */
 export function assessCourse(recorded: DoseRecord[], weightKg?: number | null, ageYears?: number | null): DoseResult {
     if (!recorded.length) return { status: 'unassessed', reason: 'no antimalarial' }
     // 0 given: not dispensed, so not part of the dose taken home
@@ -114,7 +116,7 @@ export function assessCourse(recorded: DoseRecord[], weightKg?: number | null, a
         givenMg += q * products[i]!.mg
     }
     const kg = num(weightKg)
-    if (Number.isFinite(kg) && kg > 0) {
+    if (weightKg != null && String(weightKg).trim() !== '') {
         const want = scheduleMg(drug, kg)
         if (want == null) return { status: 'unassessed', reason: 'weight outside schedule' }
         return { status: givenMg < want - 0.01 ? 'under' : 'full', drug, givenMg, wantMg: want, basis: 'weight', part: PART[drug] }
@@ -187,9 +189,9 @@ export function firstVisitDoses(
         if (!v) dose = { status: 'unassessed', reason: 'no visit linked' }
         else {
             const vd = visit(v)
-            const md = meds.map((m) => med(m.id))
+            const md = meds.map((m) => m.qty === 0 ? {} : med(m.id))
             if (!vd || md.some((x) => !x)) dose = { status: 'unassessed', reason: 'details not loaded' }
-            else dose = assessCourse(meds.map((m, i) => ({ code: m.code, qtyGiven: m.qty, qtyRx: m.qtyRx, ...md[i] })), vd.weight, vd.age)
+            else dose = assessCourse(meds.map((m, i) => ({ code: m.code, invalidQtyGiven: m.invalidQtyGiven, qtyGiven: m.qty, qtyRx: m.qtyRx, ...md[i] })), vd.weight, vd.age)
         }
         if (dose.status === 'unassessed') g.reasons[dose.reason] = (g.reasons[dose.reason] || 0) + 1
         else {
