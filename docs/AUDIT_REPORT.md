@@ -307,3 +307,27 @@ The species screen uses a one-sided exact binomial tail under a 10% reference pr
 - Baseline at the handoff revision: 270 tests passed, one live test skipped. Revised suite: 284 passed, one credential-gated test skipped. TypeScript, both production builds, the synthetic Chrome smoke, Cloudflare staging (75 assets) and Wrangler dry run passed. Python regenerated all 36 place-period results and 28 repeat pairs exactly. The smoke and outbound-message recorder use synthetic upstream responses. No provider or production session was used.
 - The npm registry scan completed. The root production dependency tree reported 63 affected packages (1 critical, 53 high, 9 moderate), including transitive `loader-utils` through the build tooling. The Cloudflare tool tree reported 3 high (`ws`, Miniflare and Wrangler). These are advisory counts including dependency chains. Runtime reachability and compatible upgrades require separate triage before release. No lockfile changes were made. [loader-utils advisory](https://github.com/advisories/GHSA-76p3-8jx3-jpfq) · [ws advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
 - **Programme reviewer:** reconcile DHA-PPQ, ASAQ and PA schedules and product units, confirm AL age fallback and approve Ask notes. **Owner:** confirm the index visit, duplicate-line handling, presentation mode and anonymous audience. **Live verifier:** use scoped, read-only accounts to check in-scope and out-of-scope by-ID access, both sign-out paths, real numeric field formats, sample denominators and national Ask latency. Record only aggregate outcomes. Changes to the gateway and loader in this PR have **not been live-tested**.
+
+## Dependency advisories (11 December 2026)
+
+Before: 7 critical, 66 high (root, including development tools); 3 high in the Cloudflare tool tree. After: **0 critical, 0 high** in both. Root: 58 moderate, 4 low. Production tree only: 22 moderate, 0 high, 0 critical. Cloudflare tool tree: 0.
+
+- **Upgraded:** vitest 3 → 5 (removes tinypool and the vulnerable Vite used for tests; config renamed `vitest.config.mts`), Wrangler 4.169.1 → 4.173.1 (ws, Miniflare).
+- **Pinned to patched versions** (`overrides` in `package.json`), all in build or test tools: loader-utils 1.4.2 (styled-jsx, the cause of about 50 `@dhis2-ui/*` entries), cross-spawn 7.1.2, form-data 2.5.7, tmp 0.2.7, axios 0.36.0, tar 8.1.7, node-gettext 3.0.1, and Vite 6.4.6 inside `@dhis2/cli-app-scripts` (dev-server advisories; there is no patched 5.x). unzipper 0.12.5 and image-size 2.3.0 are pinned too, although neither reaches the browser: MARS imports ExcelJS's prebuilt browser file, and pptxgenjs marks image-size `browser: false`.
+- **Checked:** none of loader-utils, unzipper or image-size code is present in the deployed bundle. Typecheck, 286 tests, both builds, the browser smoke test (including two-account sign-out), staging and the Wrangler dry run pass on the new tree. `npm ci` works from the lockfiles.
+- **Accepted (moderate, no compatible fix):**
+  - `i18next` 10 under `@dhis2/d2-i18n`: the advisory needs attacker-supplied translation data, and MARS loads only its bundled translations.
+  - ExcelJS's archiver, glob and uuid: used only to write workbooks in the browser, with no attacker-controlled paths or buffers.
+  - `request`, `tough-cookie`, `got` and `qs` in the DHIS2 CLI: a download cache that MARS builds never call.
+- Revisit when DHIS2 releases `@dhis2/ui` or `@dhis2/cli-app-scripts` without styled-jsx 4 and i18next 10.
+
+## Account scope (11 December 2026)
+
+MARS builds its place list from the signed-in account's own org units (`loadUserScope`: data-view, else capture). It requests only those places and those under them. `test/account-scope.test.ts` covers facility, district, nested and multi-place accounts, and checks that a facility account never names another place. eRegisters authorises every read with the user's own session.
+
+**Live, read-only check with the Pader account:**
+- Its capture, data-view and tracker-search scopes are all Pader District.
+- Patient-record requests for three other districts and for the national level returned **403**: "Organisation unit is not part of your search scope".
+- Event analytics for another district returned **409**: "not allowed to view org unit".
+- Pader's own records loaded.
+- Org-unit **names** for the whole country are readable, as in standard DHIS2 metadata. Records are not.
