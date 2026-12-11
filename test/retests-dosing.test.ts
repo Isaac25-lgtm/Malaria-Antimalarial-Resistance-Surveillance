@@ -131,7 +131,8 @@ describe('gateway: visits by ID for the dose check', () => {
         vi.stubGlobal('fetch', vi.fn(async () => Response.json(upstream)))
         try {
             const env = { MARS_IDENTIFIED: '0', ASSETS: { fetch: async () => new Response('') } }
-            const ok = await worker.fetch(new Request(url({ events: ids.join(','), pageSize: '3' }), { headers: { cookie: 'JSESSIONID=x' } }), env)
+            const place = { orgUnit: 'D0000000001', orgUnitMode: 'DESCENDANTS' }
+            const ok = await worker.fetch(new Request(url({ events: ids.join(','), pageSize: '3', ...place }), { headers: { cookie: 'JSESSIONID=x' } }), env)
             expect(ok.status).toBe(200)
             const j = await ok.json()
             expect(j.events[0].dataValues.map((d: any) => d.dataElement)).toEqual(['scpPwoNsS27', 'zxJ9SDZtKUS'])
@@ -141,6 +142,9 @@ describe('gateway: visits by ID for the dose check', () => {
             expect((await worker.fetch(new Request(url({ events: many.join(',') })), env)).status).toBe(403)
             expect((await worker.fetch(new Request(url({ events: ids.join(','), fields: 'event,dataValues' })), env)).status).toBe(403)
             expect((await worker.fetch(new Request(url({ events: ids.join(','), orgUnit: 'Abcdefghij1' })), env)).status).toBe(403)
+            // without a named place, or with another mode, the request is refused before it reaches eRegisters
+            expect((await worker.fetch(new Request(url({ events: ids.join(','), pageSize: '3' })), env)).status).toBe(403)
+            expect((await worker.fetch(new Request(url({ events: ids.join(','), pageSize: '3', orgUnit: 'D0000000001', orgUnitMode: 'ACCESSIBLE' })), env)).status).toBe(403)
         } finally {
             vi.unstubAllGlobals()
         }

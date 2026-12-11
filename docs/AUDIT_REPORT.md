@@ -331,3 +331,8 @@ MARS builds its place list from the signed-in account's own org units (`loadUser
 - Event analytics for another district returned **409**: "not allowed to view org unit".
 - Pader's own records loaded.
 - Org-unit **names** for the whole country are readable, as in standard DHIS2 metadata. Records are not.
+
+## Dose route scope and duplicate lines (11 December 2026)
+
+- **By-ID dose route.** Each request now also names the account's own place (`orgUnit`, `orgUnitMode=DESCENDANTS`). That place is the top of the loaded place tree above the record's facility. The gateway refuses by-ID reads without both. eRegisters therefore checks the account's scope for that place on every dose read, the same check that refused other districts in the live Pader test (403). Records are batched by place. A record with no known place is not read.
+- **Duplicate dispensing lines.** Two identical antimalarial lines on one visit (same product, quantities, dose, times a day and days) leave the visit "not assessed: possible duplicate entry". Before, they were added together, so two half courses could pass as a full course. Different lines, such as a real split across strengths, are still added. Owner decision, 11 Dec 2026, following Round 5 question 2.
