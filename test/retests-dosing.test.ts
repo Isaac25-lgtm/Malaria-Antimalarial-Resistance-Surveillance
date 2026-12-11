@@ -41,7 +41,11 @@ describe('UCG 2023 schedules', () => {
         expect(scheduleMg('AL', 300)).toBeNull()
     })
     it('DHA-PPQ by weight', () => {
-        expect([5, 8, 11, 17, 25, 36, 60, 80].map((kg) => scheduleMg('DHA-PPQ', kg))).toEqual([60, 90, 120, 180, 240, 360, 480, 600])
+        // the lower of the programme sheet and the published UCG 2023 table (printed p. 171) at each weight
+        const kgs = [5, 8, 9.9, 10, 11, 17, 18, 20, 20.1, 25, 36, 40, 40.1, 60, 60.1, 80, 80.1]
+        expect(kgs.map((kg) => scheduleMg('DHA-PPQ', kg))).toEqual([60, 60, 60, 90, 120, 120, 120, 120, 180, 240, 240, 240, 360, 360, 480, 480, 600])
+        // Codex Round 5 example: 18 kg given 3 tablets of 40/320 (120 mg) follows the published table, so it is not under-dosed
+        expect(assessCourse([{ code: 'M04A03507A745E', qtyGiven: 3, qtyRx: 3, dose: 1, freq: 1, days: 3 }], 18)).toMatchObject({ status: 'full', wantMg: 120 })
         expect(scheduleMg('DHA-PPQ', 4)).toBeNull()
     })
     it('ASAQ and pyronaridine-artesunate by weight', () => {
