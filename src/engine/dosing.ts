@@ -84,7 +84,7 @@ export interface DoseRecord {
     days?: number | null
 }
 
-export type DoseReason = 'no visit linked' | 'no antimalarial' | 'not dispensed' | 'not an oral ACT' | 'more than one ACT' | 'quantity not in tablets' | 'no weight' | 'weight outside schedule' | 'details not loaded'
+export type DoseReason = 'no visit linked' | 'no antimalarial' | 'not dispensed' | 'possible duplicate entry' | 'not an oral ACT' | 'more than one ACT' | 'quantity not in tablets' | 'no weight' | 'weight outside schedule' | 'details not loaded'
 export type DoseResult =
     | { status: 'under' | 'full'; drug: DoseDrug; givenMg: number; wantMg: number; basis: 'weight' | 'age'; part: string }
     | { status: 'unassessed'; reason: DoseReason }
@@ -110,6 +110,10 @@ export function assessCourse(recorded: DoseRecord[], weightKg?: number | null, a
     // 0 given: not dispensed, so not part of the dose taken home
     const antimalarials = recorded.filter((m) => num(m.qtyGiven) !== 0)
     if (!antimalarials.length) return { status: 'unassessed', reason: 'not dispensed' }
+    // Identical lines (same product, quantities and dosing) are most often one course entered twice. Adding them could
+    // turn two half courses into a full one, so the visit is not assessed (owner, 11 Dec 2026).
+    const line = (m: DoseRecord) => [m.code, num(m.qtyGiven), num(m.qtyRx), num(m.dose), num(m.freq), num(m.days)].join('|')
+    if (new Set(antimalarials.map(line)).size < antimalarials.length) return { status: 'unassessed', reason: 'possible duplicate entry' }
     const products = antimalarials.map((m) => DOSE_PRODUCTS[m.code])
     if (products.some((p) => !p)) return { status: 'unassessed', reason: 'not an oral ACT' }
     const drug = products[0]!.drug
@@ -138,6 +142,7 @@ export const DOSE_REASON_TEXT: Record<DoseReason, string> = {
     'no visit linked': 'test not linked to a clinic visit',
     'no antimalarial': 'no antimalarial recorded',
     'not dispensed': 'antimalarial prescribed but 0 given (not dispensed)',
+    'possible duplicate entry': 'the same medicine entered twice on the visit (possible duplicate; check the register)',
     'not an oral ACT': 'injection, syrup or a medicine outside the UCG ACT tables',
     'more than one ACT': 'more than one ACT on the visit',
     'quantity not in tablets': 'dose, times a day and days do not confirm a tablet quantity',
@@ -162,6 +167,8 @@ export interface FirstVisitDoses {
     none: DoseGroup
     /** visit and medicine event IDs whose details are needed */
     ids: string[]
+    /** the facility of each of those IDs (the positive visit's facility) */
+    places: Record<string, string>
     /** each person's first positive visit and the result of the check */
     people: { p: string; result: Retest['result']; from: Retest['from']; dose: DoseResult }[]
 }
@@ -183,13 +190,16 @@ export function firstVisitDoses(
         const b = best.get(r.p)
         if (!b || rank[r.result] < rank[b.result] || (rank[r.result] === rank[b.result] && r.d < b.d)) best.set(r.p, r)
     }
-    const out: FirstVisitDoses = { pos: group(), neg: group(), none: group(), ids: [], people: [] }
+    const out: FirstVisitDoses = { pos: group(), neg: group(), none: group(), ids: [], places: {}, people: [] }
     for (const r of best.values()) {
         const g = out[r.result]
         g.people++
         const v = r.from.v
         const meds = v ? eng.medsByVisit.get(v) || [] : []
-        if (v) out.ids.push(v, ...meds.map((m) => m.id))
+        if (v) for (const id of [v, ...meds.map((m) => m.id)]) {
+            out.ids.push(id)
+            out.places[id] = r.from.ou
+        }
         let dose: DoseResult
         if (!v) dose = { status: 'unassessed', reason: 'no visit linked' }
         else {

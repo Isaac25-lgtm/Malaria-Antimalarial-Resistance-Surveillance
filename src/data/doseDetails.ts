@@ -30,15 +30,23 @@ export const visitDose = (id: string | null | undefined): VisitDose | undefined 
 export const medDose = (id: string): MedDose | undefined => MEDS.get(id)
 export const doseKnown = (id: string): boolean => VISITS.has(id) || MEDS.has(id)
 
-/** Read the visits and medicine records not yet known. `onProgress` gets the share done. */
-export async function loadDoseDetails(eng: DataEngineLike, ids: string[], onProgress?: (done: number) => void, signal?: AbortSignal): Promise<void> {
+/**
+ * Read the visits and medicine records not yet known. `placeOf` gives the account's own place (one of its org units)
+ * that holds each record: every request names it, so eRegisters checks the account's scope for that place. Records
+ * without a place are not read. `onProgress` gets the share done.
+ */
+export async function loadDoseDetails(eng: DataEngineLike, ids: string[], placeOf: (id: string) => string | undefined, onProgress?: (done: number) => void, signal?: AbortSignal): Promise<void> {
     const started = generation
-    const todo = [...new Set(ids)].filter((id) => id && !doseKnown(id))
-    const batches: string[][] = []
-    for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATCH))
+    const byPlace = new Map<string, string[]>()
+    for (const id of new Set(ids)) {
+        const place = id && !doseKnown(id) ? placeOf(id) : undefined
+        if (place) byPlace.set(place, [...(byPlace.get(place) || []), id])
+    }
+    const batches: { place: string; ids: string[] }[] = []
+    for (const [place, list] of byPlace) for (let i = 0; i < list.length; i += BATCH) batches.push({ place, ids: list.slice(i, i + BATCH) })
     let done = 0
-    const run = async (batch: string[]) => {
-        const r: any = await eng.query({ e: { resource: 'tracker/events', params: { program: PROGRAM, events: batch.join(','), fields: DOSE_VISIT_FIELDS, pageSize: batch.length } } }, { signal })
+    const run = async ({ place, ids: batch }: { place: string; ids: string[] }) => {
+        const r: any = await eng.query({ e: { resource: 'tracker/events', params: { program: PROGRAM, orgUnit: place, orgUnitMode: 'DESCENDANTS', events: batch.join(','), fields: DOSE_VISIT_FIELDS, pageSize: batch.length } } }, { signal })
         if (signal?.aborted || started !== generation) return
         for (const e of r?.e?.events || r?.e?.instances || []) {
             if (!e?.event || !batch.includes(e.event)) continue

@@ -10,7 +10,7 @@ import { useStore } from './store'
 
 /** The dose check for a place and period; loads the visit details it needs (progress 0–1, or null when done). */
 export function useFirstVisitDoses(uid: string, per: Period): { d: FirstVisitDoses | null; progress: number | null; failed: boolean } {
-    const { eng } = useStore()
+    const { eng, ds } = useStore()
     const engine = useDataEngine()
     const [version, setVersion] = useState(0)
     const [progress, setProgress] = useState<number | null>(null)
@@ -27,7 +27,13 @@ export function useFirstVisitDoses(uid: string, per: Period): { d: FirstVisitDos
         const ac = new AbortController()
         setFailed(false)
         setProgress(0)
-        loadDoseDetails(engine as any, d.ids, (x) => !ac.signal.aborted && setProgress(x), ac.signal)
+        // the account's own place above each record's facility (the top of the loaded place tree)
+        const rootOf = (ou: string | undefined) => {
+            let u = ou ? ds.units[ou] : undefined
+            while (u?.parent && u.parent !== '__mine__' && ds.units[u.parent]) u = ds.units[u.parent]
+            return u?.id
+        }
+        loadDoseDetails(engine as any, d.ids, (id) => rootOf(d.places[id]), (x) => !ac.signal.aborted && setProgress(x), ac.signal)
             .then(() => !ac.signal.aborted && (setProgress(null), setVersion((v) => v + 1)))
             .catch(() => !ac.signal.aborted && (setProgress(null), setFailed(true)))
         return () => ac.abort()

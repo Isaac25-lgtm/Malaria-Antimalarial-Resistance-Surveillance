@@ -97,8 +97,11 @@ function analyticsAllowed(params, events) {
 // projection keeps weight and age from visits, and dose, times a day and days from medicine records; nothing else.
 const DOSE_VISIT_FIELDS = 'event,programStage,dataValues[dataElement,value]'
 const DOSE_VALUES = { [STAGES.visit]: new Set([DETAIL.weight, DETAIL.age]), [STAGES.medicine]: new Set([DETAIL.dose, DETAIL.frequency, DETAIL.duration]) }
+// The request must also name the place (orgUnit, DESCENDANTS): eRegisters then refuses a place outside the account's
+// search scope (live, 11 Dec 2026: 403 for other districts), the same check as every district pull.
 function visitsByIdAllowed(params) {
-    for (const key of params.keys()) if (!['program', 'events', 'fields', 'pageSize'].includes(key) || params.getAll(key).length !== 1) return false
+    for (const key of params.keys()) if (!['program', 'events', 'fields', 'pageSize', 'orgUnit', 'orgUnitMode'].includes(key) || params.getAll(key).length !== 1) return false
+    if (!uid.test(params.get('orgUnit') || '') || params.get('orgUnitMode') !== 'DESCENDANTS') return false
     const ids = (params.get('events') || '').split(',')
     const size = params.get('pageSize')
     return params.get('program') === PROGRAM && params.get('fields') === DOSE_VISIT_FIELDS && ids.length >= 1 && ids.length <= 50 &&

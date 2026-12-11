@@ -51,8 +51,8 @@ it('distinguishes blank, zero and invalid quantities and weights', () => {
 it('permits a later refresh when a visit was omitted from an earlier completed batch', async () => {
     const query = vi.fn().mockResolvedValueOnce({e:{events:[]}}).mockResolvedValueOnce({e:{events:[
         {event:'A0000000001',programStage:STAGES.visit,dataValues:[{dataElement:DETAIL.weight,value:'25'}]}]}})
-    await loadDoseDetails({query},['A0000000001'])
-    await loadDoseDetails({query},['A0000000001'])
+    await loadDoseDetails({query},['A0000000001'],()=>'D0000000001')
+    await loadDoseDetails({query},['A0000000001'],()=>'D0000000001')
     expect(visitDose('A0000000001')?.weight).toBe(25)
 })
 
@@ -70,7 +70,13 @@ it('returns only requested dose events in expected stages and suppresses free te
     expect((await read()).status).toBe(403)
     expect(upstream).not.toHaveBeenCalled()
     params.set('pageSize','1')
+    // the place must be named too, so eRegisters checks the account's scope for it
+    expect((await read()).status).toBe(403)
+    params.set('orgUnit','D0000000001')
+    expect((await read()).status).toBe(403)
+    params.set('orgUnitMode','DESCENDANTS')
     expect(await (await read()).json()).toEqual({events:[{event:id,programStage:STAGES.visit,dataValues:[]}]})
+    expect(String((upstream.mock.calls as any[])[upstream.mock.calls.length - 1]?.[0])).toContain('orgUnit=D0000000001')
 })
 
 it('uses the eHMIS cookie path before the final two-cookie expiry even when local cleanup fails', async () => {
@@ -133,7 +139,10 @@ it('uses the immediately preceding positive and exposes the effect of duplicate 
     expect(firstVisitDoses(engine, 'D', per(['202608']), () => ({}), () => ({})).people[0].from.v).toBe('V2')
     const half = {...al, qtyGiven:12, qtyRx:12, dose:2}
     expect(assessCourse([half], 50).status).toBe('under')
-    expect(assessCourse([half, half], 50).status).toBe('full')
+    // identical lines are a possible duplicate entry: not assessed, never added into a full course (owner, 11 Dec 2026)
+    expect(assessCourse([half, half], 50)).toEqual({status:'unassessed', reason:'possible duplicate entry'})
+    // two different lines (a real split) are still added
+    expect(assessCourse([half, {...half, qtyGiven:12, qtyRx:12, dose:2, days:3, freq:2, code:'M04A03501A731E'}], 50).status).toBe('full')
 })
 
 it('uses the resolved-test denominator in Journeys and standard indicator names in reports', () => {
@@ -171,4 +180,15 @@ it('preserves the 301st facility in the channel comparison and retries a failed 
         expect((await loadPopulation(['B'],2026)).get('B')).toBe(200)
         expect((await loadPopulation(['A'],2026)).get('A')).toBe(100)
     } finally { clearWeekly() }
+})
+
+it('reads dose details only with the account\'s own place named, grouped by place, and skips records without one', async () => {
+    clearDoseDetails()
+    const query = vi.fn(async () => ({e:{events:[]}}))
+    const place: Record<string, string> = {B0000000001:'D0000000001', B0000000002:'D0000000002', B0000000003:'D0000000001'}
+    await loadDoseDetails({query},['B0000000001','B0000000002','B0000000003','B0000000004'],(id)=>place[id])
+    const calls = query.mock.calls.map((c:any)=>c[0].e.params)
+    expect(calls).toHaveLength(2)
+    expect(calls.every((p:any)=>p.orgUnitMode==='DESCENDANTS')).toBe(true)
+    expect(Object.fromEntries(calls.map((p:any)=>[p.orgUnit,p.events]))).toEqual({D0000000001:'B0000000001,B0000000003', D0000000002:'B0000000002'})
 })
