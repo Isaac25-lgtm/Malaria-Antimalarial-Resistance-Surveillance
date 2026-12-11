@@ -42,7 +42,7 @@ export function DataAudit() {
             />
             <div className="kpis">
                 <Kpi label="Types of data issue found" value={fint(found.length)} sub={`of ${fint(a.issues.length)} checks`} />
-                <Kpi label="Records affected" value={fint(records)} sub="records, tests or visits; one entry can have several issues" />
+                <Kpi label="Issue occurrences" value={fint(records)} sub="records, tests or visits; one entry can have several issues" />
                 <Kpi label="Facilities with flagged records" value={fint(facilities)} sub={`of ${fint(eng.facilities(u).length)} in ${ds.units[u]?.name}`} />
                 <Kpi label="Facilities with doubtful species" value={fint(a.speciesFlagged.size)} sub="too many non-falciparum slides to be chance (under 1 in 1,000)" tone={a.speciesFlagged.size ? 'B' : 'N'} />
             </div>
@@ -50,10 +50,10 @@ export function DataAudit() {
             <Panel title="How to use the data audit" name="How to use the data audit">
                 <ol className="howto">
                     <li><b>Choose the place and period</b> at the top. A district shows its facilities; a facility shows only its own records.</li>
-                    <li><b>Read the counts.</b> Each check below counts entries in eRegisters that are incomplete or cannot be right. Checks with a count are highlighted; a check with no count found nothing.</li>
+                    <li><b>Read the counts.</b> Flags identify possible entry problems. A record can trigger several checks. A scope-level warning can appear without a numeric count.</li>
                     <li><b>Open a check</b> to see exactly what is checked, why it may be wrong, how it changes the MARS figures, what to do, and the facilities with the most entries.</li>
                     <li><b>Start with the facilities at the top</b> of "Facilities with the most flagged records". Correct the entries in eRegisters at the facility, from the source registers (laboratory, OPD and dispensing).</li>
-                    <li><b>Check again next month.</b> Every count is recalculated from live records, so corrections show as soon as they are entered.</li>
+                    <li><b>Check again next month.</b> Reload after corrections. Figures from HMIS 105 depend on the next analytics refresh.</li>
                 </ol>
                 <p className="note">These are checks on data entry, not on care: a flag means "confirm at the facility", not that the entry is wrong. Patient-level checks need a district (or a place below one) because they use patient records.</p>
             </Panel>
@@ -61,7 +61,7 @@ export function DataAudit() {
             <Panel title="Facilities with the most flagged records" sub="all checks together · largest first · click a name to open it" name="Facilities with the most flagged records">
                 {byFacility.length ? (
                     <DataTable
-                        head={['Health facility', 'Flagged records', 'Checks with a count', 'Largest issue']}
+                        head={['Health facility', 'Issue occurrences', 'Checks with a count', 'Largest issue']}
                         num={[1, 2]}
                         rows={byFacility.slice(0, 20).map((f) => [<span className="click" onClick={() => select(f.ou)}>{name(f.ou)}</span>, fint(f.n), fint(f.kinds), f.top])}
                     />

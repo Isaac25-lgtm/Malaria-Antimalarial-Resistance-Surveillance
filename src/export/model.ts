@@ -105,17 +105,17 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
     const mon = months.map((x) => ({ x, t: eng.testing(unit, { id: x, label: x, months: [x] }), p: eng.patients(unit, { id: x, label: x, months: [x] }) }))
     m.tables.push({
         title: `Malaria testing by month — ${name}`,
-        head: ['Month', 'Malaria tests conducted', 'RDT', 'Microscopy', 'Positive', 'Positivity %', 'Positive again', 'Antimalarial recorded %'],
+        head: ['Month', 'Malaria tests conducted', 'RDT', 'Microscopy', 'Malaria tests positive', 'Test positivity rate (%)', 'Positive again', 'Antimalarial recorded %'],
         rows: mon.map((r) => [{ v: mlab(r.x) }, { v: r.t.tests }, { v: r.t.rdt }, { v: r.t.bs }, { v: r.t.pos }, { v: r.t.positivity }, { v: r.p ? r.p.suspectedPatients : null }, { v: r.p?.treatedPct ?? null }]),
     })
-    m.charts.push({ title: 'Malaria test positivity by month', kind: 'line', categories: mon.map((r) => mlab(r.x)), series: [{ name, values: mon.map((r) => r.t.positivity) }], unit: '%' })
-    m.charts.push({ title: 'Positive malaria tests by month', kind: 'bar', categories: mon.map((r) => mlab(r.x)), series: [{ name: 'Positive', values: mon.map((r) => r.t.pos) }], unit: '' })
+    m.charts.push({ title: 'Test positivity rate by month', kind: 'line', categories: mon.map((r) => mlab(r.x)), series: [{ name, values: mon.map((r) => r.t.positivity) }], unit: '%' })
+    m.charts.push({ title: 'Malaria tests positive by month', kind: 'bar', categories: mon.map((r) => mlab(r.x)), series: [{ name: 'Positive', values: mon.map((r) => r.t.pos) }], unit: '' })
     const subs = eng.subunits(unit)
     if (subs.length) {
         const rows = unitRows(eng, subs, per)
         m.tables.push({
             title: `By place — ${name}`,
-            head: ['Place', 'Malaria tests conducted', 'Positive', 'Positivity %', 'RDT share %', 'Positive again', 'Antimalarial recorded %', 'No result after 7 days'],
+            head: ['Place', 'Malaria tests conducted', 'Malaria tests positive', 'Test positivity rate (%)', 'RDT share %', 'Positive again', 'Antimalarial recorded %', 'Tests with no result after 7 days'],
             rows: rows.map((r) => [{ v: r.name }, { v: r.tests }, { v: r.pos }, { v: r.positivity }, { v: r.rdtShare }, { v: r.suspected }, { v: r.treatedPct }, { v: r.blankOld, band: r.blankOld ? 'B' : null }]),
         })
     }

@@ -9,6 +9,8 @@ import type { Med, Test } from '../engine/types'
 export const CACHE_MAX_AGE_DAYS = 14
 const DB = 'mars-cache'
 const STORE = 'kv'
+// Former records conflated a missing dispensing quantity with an invalid one.
+const RECORD_FORMAT = 2
 
 export interface DistrictCache {
     district: string
@@ -142,8 +144,8 @@ export class PatientCache {
     async read(district: string): Promise<DistrictCache | null> {
         return this.kv.exclusive(async () => {
             if (sharedComputer() || !(await this.isActive())) return null
-            const box = (await this.kv.get('d:' + district)) as { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer } | undefined
-            if (!box) return null
+            const box = (await this.kv.get('d:' + district)) as { format?: number; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer } | undefined
+            if (box?.format !== RECORD_FORMAT) return null
             try {
                 const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv }, await this.cryptoKey(), box.data)
                 const v = JSON.parse(new TextDecoder().decode(plain)) as DistrictCache
@@ -161,7 +163,7 @@ export class PatientCache {
             if (sharedComputer() || !(await this.isActive())) return
             const iv = crypto.getRandomValues(new Uint8Array(12))
             const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await this.cryptoKey(), new TextEncoder().encode(JSON.stringify(c)))
-            await this.kv.set('d:' + c.district, { iv, data })
+            await this.kv.set('d:' + c.district, { iv, data, format: RECORD_FORMAT })
             await this.markUsed()
         })
     }

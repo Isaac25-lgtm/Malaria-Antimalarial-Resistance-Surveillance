@@ -43,7 +43,7 @@ describe('Ask MARS outbound message', () => {
         it(`records no personal detail in the whole provider body (identified=${identified}), from any client-controlled field`, async () => {
             const bodies = recorder()
             const res = await ask({
-                question: `positivity at Atanga for ${PERSON} born ${DATE}, phone 0772123456`,
+                question: `positivity at Atanga for ${PERSON} born ${DATE}, phone 0772123456 May Rose`,
                 place: 'PaderDist01',
                 period: '202612',
                 facts: [
@@ -53,17 +53,18 @@ describe('Ask MARS outbound message', () => {
                     'Call 0772 123 456 or +256772123456.',
                     'Visit ID MARS-ABCD2345, record CMAB12345678CD.',
                     'Patient aged 34 from Lacor village.',
+                    'May Rose tested positive.',
                 ],
             }, identified)
             expect(res.status).toBe(200)
             const all = bodies.join('\n')
-            expect(all).not.toMatch(/Akello|1987|March|14 Mar|0772|772 123|\+256|MARS-ABCD|CMAB|aged|Lacor/)
+            expect(all).not.toMatch(/Akello|1987|March|14 Mar|0772|772 123|\+256|MARS-ABCD|CMAB|aged|Lacor|may rose/i)
             // the useful aggregate statement still goes, with the gateway's own place name and period label
             expect(all).toContain('[[fact:1]] Highest test positivity within Pader District in Dec 2026: Atanga HC III 45.2% of 1,204 tests')
             expect(all).toContain('Place: Pader District')
             expect(all).toContain('Period: Dec 2026')
-            expect(all).toContain('Question: positivity at atanga for …')
-            for (const k of [2, 3, 4, 5, 6]) expect(all).toContain(`[[fact:${k}]] (not available)`)
+            expect(all).toContain('Question: Summarise test positivity.')
+            for (const k of [2, 3, 4, 5, 6, 7]) expect(all).toContain(`[[fact:${k}]] (not available)`)
         })
     it('never sends a place name or period label the browser wrote', async () => {
         const bodies = recorder()

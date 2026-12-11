@@ -173,6 +173,7 @@ function WeightRecorded({ uid, per }: { uid: string; per: Period }) {
         >
             {progress != null && <p className="muted">Loading visit details {Math.round(progress * 100)}%…</p>}
             {failed && <p className="bad">Visit details could not be loaded.</p>}
+            {!n && progress == null && !failed && <p className="muted">No linked visit details are available for this sample.</p>}
             {n > 0 && (
                 <>
                     <p>

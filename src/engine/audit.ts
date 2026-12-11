@@ -133,7 +133,7 @@ export const AUDIT_RULES: Record<string, { rule: string; action: string }> = {
     },
     sameDay: {
         rule: 'One patient with two or more separate clinic visits with malaria tests on the same day.',
-        action: 'Merge or remove the duplicate visit so each attendance is entered once.',
+        action: 'Confirm both attendances against the register. Refer confirmed duplicates to the authorised records team.',
     },
     stock: {
         rule: 'HMIS 105 stock-out days greater than the days in the month, or negative stock values.',
@@ -271,7 +271,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
             'Repeats with a recorded non-falciparum species are placed at evidence level 4, so a mis-recorded species can push a strong signal to the bottom of the list.'),
         issue('slideNoSpecies', 'Laboratory', 'Positive slides with no species', slideNoSpecies, 'positive slides',
             'The result was entered as plain "Positive" instead of the species option.',
-            'The evidence level cannot use the species; slide-confirmed repeats from these slides reach level 2 at most.'),
+            'The earlier positive may supply a species for the repeat. Verify both slides before interpreting the evidence level.'),
         issue('blankOld', 'Laboratory', `Malaria tests with no result after ${BLANK_GRACE_DAYS} days`, blankOld, 'tests',
             'The test was recorded but its result never entered.', 'Left out of positivity (never counted as negative); a missed positive can hide a repeat.'),
         issue('indeterminate', 'Laboratory', 'Indeterminate results', indeterminate, 'tests',
@@ -296,7 +296,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
         issue('negativeVisit', 'Medicines', 'Antimalarials after a negative test only', negativeVisit, 'records',
             'An antimalarial on a visit whose malaria tests were all negative.', 'Not counted as treatment of a positive; worth checking for test or entry errors.'),
         issue('untreated', 'Visits and patients', 'Positive visits with no antimalarial recorded', untreated, 'positive visits',
-            'The medicine may not have been entered, or entered on another visit.', '"Positive visits with an antimalarial recorded" is lower than the true treatment rate; a repeat cannot be linked to a drug.'),
+            'The medicine may not have been entered, or entered on another visit.', '"Positive visits with an antimalarial recorded" can understate treatment if a medicine was given without a linked record; a repeat cannot be linked to a drug.'),
         issue('sameDay', 'Visits and patients', 'Separate visits by one patient on the same day', sameDay, 'patient-days',
             'Usually the same visit entered twice.', 'Never counted as a repeat; may inflate test counts.'),
         issue('stock', 'Stock', 'Impossible stock-out values', stock, 'values', 'More stock-out days than the month has.', 'Left out of stock figures.'),

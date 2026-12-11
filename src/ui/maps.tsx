@@ -22,8 +22,8 @@ type Pt = [number, number]
 export type MapMetric = 'positivity' | 'pos' | 'tests' | 'suspected' | 'upsurge'
 export const METRICS: Record<MapMetric, { label: string; unit: string; patient?: boolean }> = {
     upsurge: { label: 'Malaria upsurge status (normal channel)', unit: '' },
-    positivity: { label: 'Malaria test positivity', unit: '%' },
-    pos: { label: 'Positive malaria tests', unit: '' },
+    positivity: { label: 'Test positivity rate', unit: '%' },
+    pos: { label: 'Malaria tests positive', unit: '' },
     tests: { label: 'Malaria tests conducted', unit: '' },
     suspected: { label: 'Patients positive again (3–28 days)', unit: '', patient: true },
 }
@@ -118,7 +118,7 @@ export function MapView({ metric, per, H = 460, W = 640, showPoints = true, over
     // circles: positive tests, or patients positive again on the red / yellow / green map
     const fpos = new Map(facs.map((f) => [f, level === 'facility' ? vals.get(f) ?? null : rag ? metricValue(eng, f, per, 'suspected') : eng.testing(f, per).pos]))
     const maxPos = Math.max(1, ...[...fpos.values()].map((n) => n ?? 0))
-    const circleLabel = level === 'facility' ? METRICS[metric].label : rag ? 'Patients positive again' : 'Positive malaria tests'
+    const circleLabel = level === 'facility' ? METRICS[metric].label : rag ? 'Patients positive again' : 'Malaria tests positive'
     const m = METRICS[metric]
     const txt = (v: number | null) => (override ? override.text(v) : v == null ? 'no data' : m.unit === '%' ? `${fmt(v)}%` : fint(v))
     return (

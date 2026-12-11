@@ -18,7 +18,7 @@ const values = (e: RawEvent): Record<string, string | undefined> => {
     return out
 }
 const day = (s?: string): string | null => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null)
-const num = (s?: string): number | null => (s == null || s === '' || !Number.isFinite(+s) ? null : +s)
+const num = (s?: string): number | null => (s == null || String(s).trim() === '' || !Number.isFinite(+s) ? null : +s)
 
 /** A laboratory record becomes a Test only if its test type is a malaria test. */
 export function toTest(e: RawEvent): Test | null {
@@ -38,7 +38,10 @@ export function toMed(e: RawEvent): Med | null {
     const code = (dv[DE.medicine] || '').trim()
     const d = day(e.occurredAt)
     if (!ANTIMALARIALS[code] || !d || !e.trackedEntity || !e.orgUnit) return null
-    return { id: e.event, p: e.trackedEntity, ou: e.orgUnit, d, v: dv[DE.parent]?.trim() || null, code, qty: num(dv[DE.qtyGiven]), qtyRx: num(dv[DE.qtyPrescribed]) }
+    const given = dv[DE.qtyGiven]
+    const qty = num(given)
+    const invalidQty = qty == null && String(given ?? '').trim() !== ''
+    return { id: e.event, p: e.trackedEntity, ou: e.orgUnit, d, v: dv[DE.parent]?.trim() || null, code, qty, ...(invalidQty ? { invalidQtyGiven: true } : {}), qtyRx: num(dv[DE.qtyPrescribed]) }
 }
 
 export interface AnalyticsGrid {

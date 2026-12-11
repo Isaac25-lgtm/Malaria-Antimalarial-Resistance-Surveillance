@@ -40,7 +40,7 @@ describe('gateway /ai routes', async () => {
         const user = sent[0].messages[1].content as string
         expect(user).toMatch(/\[\[fact:1\]\] Tests in Kyotera District\.\n\[\[fact:2\]\] Positive tests\.\n\[\[fact:3\]\] Patients tested\./)
         expect(user).toContain('Period: Oct–Dec 2026')
-        expect(user).toContain('Question: why is … high in kyotera')
+        expect(user).toContain('Question: Explain available surveillance evidence.')
         expect(sent[0].messages[0].content).toMatch(/cannot confirm antimalarial resistance/)
         expect((await r.json()).answer).toEqual(['[[fact:1]]'])
     })

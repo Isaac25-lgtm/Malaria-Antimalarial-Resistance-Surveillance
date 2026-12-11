@@ -1,11 +1,5 @@
-// What of a typed question may leave the browser for DeepSeek (Round 4 follow-up, 10 Dec 2026; tightened in the
-// production sweep the same day). Redacting names after the fact cannot catch ordinary names, so the question is
-// rebuilt from an allowlist instead: everyday English words, malaria and dashboard terms, and the names of places the
-// account can see. Every other word becomes "…": any patient name, village, phone number or ID, every number and every
-// month name, so no date of birth or visit date can leave. The period a question names is resolved in the browser and
-// sent as a period code. The gateway applies this same filter again with place names it reads from eRegisters itself,
-// so the browser's copy is never trusted. Names of patients loaded for identified display are removed even when they
-// are also ordinary words or place names.
+// First-pass browser and gateway token filter. Ordinary words can be names. The Worker builds
+// the actual provider question from fixed intent and topic labels in providerProjection.ts.
 
 const ENGLISH = `a an the and or but if then than so because why what which who whose where when how is are was were be been
 being am do does did done doing have has had can could should would will shall may might must not no yes this that these

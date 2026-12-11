@@ -94,7 +94,7 @@ export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof us
                 <div className="fu-big">
                     <span className="fu-n">{fint(n)}</span>
                     <span className="fu-l">people retested {REPEAT.min}–{REPEAT.max} days after a positive <Info k="Retested within 3–28 days" /></span>
-                    <span className="fu-s">of {fint(p.positivePatients)} people who tested positive · {fint(p.retestVisits)} retest visits</span>
+                    <span className="fu-s">{fint(p.retestVisits)} retest visits</span>
                 </div>
                 <div className="fu-split">
                     <div className="fu-bar" role="img" aria-label={seg.map((x) => `${x.label} ${x.v}`).join(', ')}>
@@ -192,7 +192,7 @@ export function Overview() {
                     </div>
                 </Panel>
                 <Panel title="Test positivity rate by month" sub="%" name="Test positivity rate by month" details="testing">
-                    <LineChart pers={pers} series={[{ name: 'Test positivity rate', vals: monthly.map((x) => x.positivity) }]} selected={CUR.months} unit="%" aria="Malaria test positivity by month" h={230} />
+                    <LineChart pers={pers} series={[{ name: 'Test positivity rate', vals: monthly.map((x) => x.positivity) }]} selected={CUR.months} unit="%" aria="Test positivity rate by month" h={230} />
                 </Panel>
                 <Panel title="Places to look at" sub="most patients positive again" name="Places to look at" details="repeats">
                     {!p ? (

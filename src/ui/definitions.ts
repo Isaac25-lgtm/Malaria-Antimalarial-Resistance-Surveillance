@@ -13,27 +13,48 @@ const ER105 = 'HMIS 105 monthly report in eRegisters'
 const H033 = 'HMIS 033b weekly surveillance report in eHMIS'
 const POS = 'A malaria positive is a malaria test (RDT, microscopy or PCR) with a positive result ("Positive" or "Malaria: Positive – species").'
 
+const drugComparison = 'Eligible earlier positive visits with a subsequent repeat divided by eligible earlier visits on that drug. The earlier visit sets the place and month. Follow-up must have reached 28 days.'
 export const DEFS: Record<string, Definition> = {
+    'Tests by method and month': { what: 'Monthly malaria tests recorded as RDT or microscopy.', formula: 'Count records separately for each of the two methods. PCR is outside this chart.', source: ER_TEST },
+    'Testing by place': { what: 'Test counts and results for each place. Positivity uses positive and negative results. RDT share uses all malaria tests.', source: ER_TEST },
+    'Antimalarial recorded by month': { what: 'Monthly share of positive clinic visits with an antimalarial recorded, and the share with AL recorded.', source: ER },
+    'Antimalarials given': { what: 'Medicine records in the selection, grouped by antimalarial. One visit can contribute several records.', source: ER },
+    'Stock-out days': { what: 'Valid reported stock-out days for each commodity, added across selected months by facility.', source: ER105 },
+    'Days between positives': { what: 'Distribution of day gaps between the two visits in qualifying repeat-positive pairs.', source: ER },
+    'Evidence': { what: 'Repeat-positive pairs grouped by evidence tier. Microscopy at the return visit and the recorded species determine the order.', source: ER },
+    'Positive again by place': { what: 'Distinct people by the place of their return visit, including retests with a negative or unavailable result.', source: ER },
+    'Positive again by drug': { what: drugComparison, source: ER },
+    'Positive again by drug and month': { what: drugComparison, source: ER },
+    'Positive again by drug and place': { what: drugComparison, source: ER },
+    'Definitions': { what: 'Counting rules and interpretation notes for the selected report.', source: ER },
+    'Summary by place': { what: 'Testing, repeat-positive, treatment and data-quality indicators grouped by place for the selected period.', source: ER_TEST },
+    'Patients': { what: 'People available for journey review within the selection and active filter.', source: ER },
+    'Journey': { what: 'Recorded visits, malaria tests and medicines for the selected person. Repeat flags follow the engine visit dates.', source: ER },
+    'HMIS 105 comparison': { what: 'Compare positive malaria tests from patient records with monthly HMIS 105 EP01c confirmed cases. Reporting and refresh timing can differ.', source: ER + ' and ' + ER105 },
+    'Species by facility': { what: 'Species entries on positive slides. A facility is flagged when at least five rare-species slides are recorded and the exact binomial upper-tail probability is below 0.001 under a 10% reference proportion.', source: ER },
+    'Live checks': { what: 'Historical spot checks recorded on the date shown. These checks do not refresh with the selected period.', source: ER },
+    'Map ranking': { what: 'Places ranked by the current map measure, with unavailable values last.', source: ER_TEST + ' or ' + H033 },
+    'Data audit group': { what: 'Expand a check for its denominator, threshold, effect and suggested verification against facility source registers.', source: ER + ' and ' + ER105 },
     // ---------- follow-up after a positive (retests) ----------
     'Retested within 3–28 days': {
         what: `People who came back and had another malaria test ${REPEAT.min}–${REPEAT.max} days after a positive, whatever the result. This is the follow-up that "positive again" depends on: a repeat positive can only be found among people who were retested.`,
         formula: `A retest is a later clinic visit with any malaria test, ${REPEAT.min}–${REPEAT.max} days after the person's most recent earlier positive. People are counted once, at the facility and in the month of the retest, and classed by their best retest result: positive (the "positive again" figure), else negative, else no valid result. Positives in the last ${REPEAT.max} days can still be retested, so recent months can still rise.`,
         source: ER,
     },
-    'Under-dosed at the first positive visit': {
-        what: 'Retested people whose antimalarial course at the positive visit before the retest was smaller than the Uganda Clinical Guidelines 2023 schedule for their weight. Shown separately for people positive again and people negative at retest, so the two can be compared.',
-        formula: 'Course given (tablets × mg of the artemisinin part per tablet) below the UCG 2023 course for the recorded weight: AL 6, 12, 18 or 24 tablets of 20/120 mg (under 15, 15–24, 25–35, over 35 kg); DHA-PPQ 60–600 mg dihydroartemisinin in 8 weight bands; ASAQ and pyronaridine-artesunate by their tables. Where two UCG rows meet at one weight (AL 35 kg, ASAQ 18 and 36 kg), the lower course is used. Without a weight, AL only is checked by age (under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24), allowing one band lower, so only clear under-dosing counts. A course is assessed only when dose × times a day × days confirms the quantity is in tablets and all antimalarials on the visit are one oral ACT. Quantity given is used, or prescribed when nothing was entered as given. A quantity given of 0 means not dispensed (for example a stock-out): it is never counted as under-dosing, and a visit where nothing was dispensed is listed as not assessed.',
+    'Recorded course below the comparison schedule': {
+        what: 'People whose recorded ACT course falls below the configured comparison schedule. One earlier positive visit is selected per retested person, using the earliest retest with their best result.',
+        formula: 'Compare the recorded artemisinin-component mg with the programme weight bands. For AL only, missing weight permits an age comparison one band lower. The prescribing equation must match the prescribed or dispensed quantity. Use the dispensed quantity when recorded, or the prescription when blank. Zero dispensed contributes no course. Report people flagged out of those assessed within each retest outcome. Schedule sources and formulation units require clinical confirmation.',
         source: `${ER}: visit weight and age, medicine product, quantity, dose, times a day and days`,
     },
     'Weight recorded at positive visits': {
-        what: 'How often a weight was entered on the clinic visit of a positive malaria test, by facility. Weight is needed to check the antimalarial dose against the Uganda Clinical Guidelines 2023 schedule.',
+        what: 'How often a weight was entered on the clinic visit of a positive malaria test, by facility. Weight is needed to check the antimalarial dose against the configured programme schedule.',
         formula: `Positive visits with a weight above 0 kg ÷ positive visits checked × 100. The visits are those the dose check uses: for each person retested ${REPEAT.min}–${REPEAT.max} days after a positive, the positive visit before the retest, counted at the facility of that visit.`,
         source: `${ER}: visit weight`,
     },
     'How to read data quality': { what: 'A guide to this page: use of eRegisters, completeness, duplicates and following patients between facilities, with what to do about each.', source: ER },
     'How to use the data audit': { what: 'A guide to the data audit: how to read the counts, open a check, find the facilities and correct the entries.', source: ER },
-    'Facilities with the most flagged records': { what: 'Every flagged entry from all data audit checks, added up by facility, so the facilities with the most to correct come first.', formula: 'Sum over all checks of the entries flagged at the facility; "checks with a count" is how many different checks flagged it.', source: ER },
-    'eRegisters use by month': { what: 'For each facility and month: malaria tests recorded (dark), clinic visits but no malaria tests (light), or no activity visible (empty).', formula: 'A facility-month is active when at least one malaria test is recorded.', source: `${ER}; general visits from eRegisters analytics` },
+    'Facilities with the most flagged records': { what: 'Flag occurrences summed across checks at each facility. One entry can appear in several checks. Verify against source records before correcting it.', formula: 'Sum over all checks of the entries flagged at the facility; "checks with a count" is how many different checks flagged it.', source: ER },
+    'eRegisters use by month': { what: 'For each facility and month: malaria tests recorded (dark), clinic visits but no malaria tests (light), or no activity visible (empty).', formula: 'A facility-month shows testing when at least one test is recorded, or visits only when visit analytics show activity without a malaria test.', source: `${ER}; general visits from eRegisters analytics` },
     'Follow-up after a positive': {
         what: `What happened to people after a positive malaria test: how many came back and were tested again ${REPEAT.min}–${REPEAT.max} days later, and what that retest showed.`,
         formula: 'Retested = positive again + negative + no valid result. Positive again ÷ retested is the share of retested people who were still (or again) positive.',
@@ -87,7 +108,7 @@ export const DEFS: Record<string, Definition> = {
     'Microscopy (B/s) positivity rate': { what: 'Positivity of blood slides (B/s) only.', formula: 'B/s positive ÷ (B/s positive + B/s negative) × 100', source: ER_TEST },
     'Tests with no result after 7 days': { what: `Malaria tests with no result entered more than 7 days later: a data issue, never counted as negative.`, formula: 'tests with a blank result and a test date more than 7 days ago', source: ER },
     'People who tested positive': { what: 'Different patients with at least one positive malaria test in the period.', formula: 'distinct patients with a positive test; tests on the same clinic visit count as one positive visit', source: ER },
-    [`Positive again within ${REPEAT.min}–${REPEAT.max} days`]: {
+    [`People positive again within ${REPEAT.min}–${REPEAT.max} days`]: {
         what: `Patients who tested positive again ${REPEAT.min}–${REPEAT.max} days after an earlier positive (exploratory definition). This needs a look; it does not mean the medicine failed.`,
         formula: `people with two consecutive positive visits ${REPEAT.min}–${REPEAT.max} days apart ÷ people who tested positive × 100; counted where and when the second positive happened`,
         source: ER,
@@ -110,10 +131,22 @@ export const DEFS: Record<string, Definition> = {
     'Same-day repeat visits': { what: 'Separate clinic visits by one patient on the same day: usually a double entry. Never counted as a repeat.', source: ER },
     'People seen at more than one facility': { what: 'Patients with malaria tests at more than one facility in the period.', source: ER },
     'Impossible stock values': { what: 'HMIS 105 stock values that cannot be right (more stock-out days than the month has). They are left out of stock figures.', source: ER105 },
-    'Types of data issue found': { what: 'How many of the data audit checks found at least one entry.', source: ER },
-    'Records affected': { what: 'Entries flagged by any check; one entry can be flagged by several checks.', source: ER },
+    'Types of data issue found': { what: 'Count checks with a positive count or a scope-level warning without a numeric count.', source: ER },
+    'Issue occurrences': { what: 'Sum of numeric counts across the checks. One record can contribute to several counts.', source: ER },
     'Facilities with flagged records': { what: 'Facilities with at least one flagged entry.', source: ER },
-    'Facilities with doubtful species': { what: 'Facilities recording so many P. malariae, P. vivax or P. ovale slides that chance is very unlikely (P. falciparum causes more than 90% of malaria in Uganda).', formula: 'exact binomial test: chance under 1 in 1,000 even if 10% of infections were non-falciparum; at least 5 such slides', source: ER },
+    'Facilities with doubtful species': { what: 'Facilities recording so many P. malariae, P. vivax or P. ovale slides that chance is very unlikely (P. falciparum causes more than 90% of malaria in Uganda).', formula: 'exact binomial test: chance under 1 in 1,000 even if 10% of infections were non-falciparum; at least 5 rare-species slides, using positive slides with a recorded species as the denominator', source: ER },
 }
 
-export const defOf = (key: unknown): Definition | undefined => (typeof key === 'string' ? DEFS[key] : undefined)
+const mapDefinitions: Record<string, string> = {
+    'Map Malaria upsurge status (normal channel)': 'Places in upsurge',
+    'Map Test positivity rate': 'Test positivity rate',
+    'Map Malaria tests positive': 'Malaria tests positive',
+    'Map Malaria tests conducted': 'Malaria tests conducted',
+    'Map Patients positive again (3–28 days)': 'Patients positive again',
+}
+export function defOf(key: unknown): Definition | undefined {
+    if (typeof key !== 'string') return undefined
+    const label = /^Data audit (Laboratory|Medicines|Visits and patients|Stock)$/.test(key) ? 'Data audit group'
+        : Object.prototype.hasOwnProperty.call(mapDefinitions, key) ? mapDefinitions[key] : key
+    return Object.prototype.hasOwnProperty.call(DEFS, label) ? DEFS[label] : undefined
+}

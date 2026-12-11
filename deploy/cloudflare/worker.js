@@ -1,6 +1,7 @@
 import { isoWeeksInYear } from '../../src/engine/channel.ts'
+import { providerFact, providerQuestion } from '../../src/ai/providerProjection.ts'
 import { filterQuestion, placeWords } from '../../src/ai/questionFilter.ts'
-import { ANSWER_TAG, factAllowed, periodLabel } from '../../src/ai/outbound.ts'
+import { ANSWER_TAG, periodLabel } from '../../src/ai/outbound.ts'
 import { notesForPrompt } from '../../src/ai/askNotes.ts'
 // MARS - hosted build with a narrow, same-origin, READ-ONLY gateway to eRegisters (same design as the MNCAH dashboard).
 //
@@ -101,7 +102,7 @@ function visitsByIdAllowed(params) {
     const ids = (params.get('events') || '').split(',')
     const size = params.get('pageSize')
     return params.get('program') === PROGRAM && params.get('fields') === DOSE_VISIT_FIELDS && ids.length >= 1 && ids.length <= 50 &&
-        ids.every((x) => uid.test(x)) && new Set(ids).size === ids.length && (size == null || (/^\d+$/.test(size) && +size >= ids.length && +size <= 50))
+        ids.every((x) => uid.test(x)) && new Set(ids).size === ids.length && /^[1-9]\d?$/.test(size || '') && +size >= ids.length && +size <= 50
 }
 
 function eventsAllowed(params) {
@@ -151,10 +152,25 @@ const districtFields = {
 // journey keeps every recorded value. District pulls always keep only the fields MARS calculates with (size and cache).
 export function projectEvents(page, params, showAll = false) {
     const journey = params.has('trackedEntity')
-    const doseVisits = params.has('events')
+    if (params.has('events')) {
+        const requested = new Set(params.get('events').split(','))
+        const out = {}
+        for (const key of ['instances', 'events']) {
+            if (!Array.isArray(page[key])) continue
+            out[key] = page[key].filter(e => e && requested.has(e.event) && Object.hasOwn(DOSE_VALUES, e.programStage)
+                && (e.program === undefined || e.program === params.get('program'))).map(e => {
+                const fields = DOSE_VALUES[e.programStage]
+                const values = Array.isArray(e.dataValues) ? e.dataValues : []
+                const dataValues = values.filter(d => d && fields.has(d.dataElement)
+                    && (typeof d.value === 'number' || typeof d.value === 'string')
+                    && /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(d.value).trim()))
+                    .map(({ dataElement, value }) => ({ dataElement, value }))
+                return { event: e.event, programStage: e.programStage, dataValues }
+            })
+        }
+        return out
+    }
     const project = e => {
-        if (doseVisits)
-            return { event: e.event, programStage: e.programStage, dataValues: (e.dataValues ?? []).filter(d => DOSE_VALUES[e.programStage]?.has(d.dataElement)).map(({ dataElement, value }) => ({ dataElement, value })) }
         const event = { event: e.event }
         if (params.get('fields') === 'event') return event
         const stage = journey ? e.programStage : params.get('programStage')
@@ -379,9 +395,6 @@ export const redact = (q) =>
         .replace(/\b\d{6,}\b/g, '[removed]')
         .replace(/\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{11}\b/g, '[removed]')
 
-// place name and place words per org unit, read from eRegisters (names are not per-user secrets; access is still checked
-// on every question by reading the place with the user's own session)
-const PLACE_WORDS = new Map()
 async function trustedPlace(request, id) {
     const session = cookieValue(request.headers.get('cookie'), 'JSESSIONID')
     if (!session || !uid.test(String(id))) return null
@@ -391,15 +404,10 @@ async function trustedPlace(request, id) {
         if (r.status !== 200) return null
         const unit = await r.json()
         const names = [unit.name, ...(unit.ancestors || []).map((a) => a.name)]
-        const hit = PLACE_WORDS.get(id)
-        let below = hit && Date.now() - hit.at < 3600000 ? hit.names : null
-        if (!below) {
-            const d = await fetch(`${UPSTREAM}/api/organisationUnits?filter=path:like:${id}&fields=name&paging=false`, { headers, redirect: 'manual' })
-            below = d.status === 200 ? ((await d.json()).organisationUnits || []).map((u) => u.name) : []
-            if (PLACE_WORDS.size > 200) PLACE_WORDS.clear()
-            PLACE_WORDS.set(id, { names: below, at: Date.now() })
-        }
-        return { name: String(unit.name || ''), words: placeWords([...names, ...below].filter(Boolean).map(String)) }
+        const d = await fetch(UPSTREAM + '/api/organisationUnits?filter=path:like:' + id + '&fields=name&paging=false', { headers, redirect: 'manual' })
+        const below = d.status === 200 ? ((await d.json()).organisationUnits || []).map((u) => u.name) : []
+        const fullNames = new Set([...names, ...below].filter(n => typeof n === 'string' && n.length))
+        return { name: String(unit.name || ''), words: placeWords(fullNames), names: fullNames }
     } catch {
         return null
     }
@@ -486,7 +494,7 @@ YOU MAY ONLY RETURN REFERENCE TAGS. Do not write any sentence of your own.
 - A dashboard statement is chosen with its tag, for example [[fact:3]]. The dashboard shows the full statement.
 - An interpretation is chosen from these reviewed notes, by tag:
 ${notesForPrompt()}
-- The question has had unknown words, numbers and month names replaced by "…" for privacy. Answer what can be understood.
+- The question summarises the requested topics. Some statements are represented by their topic; selecting one displays its full dashboard wording.
 - Choose the statements that answer the question first, then at most two notes that help interpret them. If nothing answers the question, return [[note:insufficient]] and suggest a page.
 - MARS cannot confirm antimalarial resistance or treatment failure: for any question about resistance or drugs failing, include [[note:not_resistance]]. For clinical treatment questions, use [[note:guidance]].
 
@@ -526,15 +534,19 @@ async function handleAI(request, env, path) {
     if (!period) return ok({ error: 'unknown period' }, 400)
     // the question is filtered again here, with place words from eRegisters: nothing else of it can leave
     const question = filterQuestion(typeof body?.question === 'string' ? body.question : '', place.words)
-    if (!question.replace(/…/g, '').trim()) return ok({ error: 'question not in the allowed form' }, 400)
+    if (!question.replace(/…/g, '').trim() && body.question !== '…') return ok({ error: 'question not in the allowed form' }, 400)
     // numbering must match the browser's list, so a statement that fails the check is blanked, not removed
-    const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map((f) => String(f)).map((f) => (factAllowed(f, place.words) && !caseLike(f) ? f : '(not available)'))
-    const msg = [`Place: ${place.name}`, `Period: ${period}`, 'Dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${question}`].join(String.fromCharCode(10))
+    const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map(f => (typeof f === 'string' && !caseLike(f) && providerFact(f, place.name, period, place.names)) || '(not available)')
+    const msg = [`Place: ${place.name}`, `Period: ${period}`, 'Dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${providerQuestion(question)}`].join(String.fromCharCode(10))
     try {
         // newer DeepSeek models spend part of the budget before answering: 700 tokens cut answers off (live, 4 Dec 2026)
         const out = await deepseek(env, [{ role: 'system', content: ASK_SYSTEM }, { role: 'user', content: msg }], 2500)
         // tags only: model prose is never passed on
-        const answer = (Array.isArray(out?.answer) ? out.answer : []).map((x) => String(x).trim()).filter((x) => ANSWER_TAG.test(x)).slice(0, 8)
+        const answer = (Array.isArray(out?.answer) ? out.answer : []).map((x) => String(x).trim()).filter(x => {
+            if (!ANSWER_TAG.test(x)) return false
+            const n = x.match(/^\[\[fact:(\d+)\]\]$/)
+            return !n || (facts[Number(n[1]) - 1] && facts[Number(n[1]) - 1] !== '(not available)')
+        }).slice(0, 8)
         return ok({ answer, page: ASK_PAGES.includes(out?.page) ? out.page : null })
     } catch {
         return ok({ error: 'Assistant temporarily unavailable.' }, 502)

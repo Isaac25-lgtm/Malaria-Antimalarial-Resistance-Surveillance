@@ -55,7 +55,7 @@ export function Repeats() {
     const subs = eng.subunits(u)
     const byPlace = subs
         .map((id) => ({ id, p: eng.patients(id, CUR) }))
-        .filter((x) => x.p && (x.p.positivePatients > 0 || x.p.suspectedPatients > 0))
+        .filter((x) => x.p && (x.p.positivePatients > 0 || x.p.retestedPeople > 0))
         .sort((a, b) => (b.p!.suspectedPatients - a.p!.suspectedPatients) || (b.p!.positivePatients - a.p!.positivePatients))
     const filterCounts = testFilterCounts(pairs)
     const shownPairs = pairs.filter((r) => matchesTest(r, st.testFilter))
@@ -81,7 +81,7 @@ export function Repeats() {
                 <Caution />
             </PageHead>
             <div className="kpis">
-                <Kpi label="Retested within 3–28 days" value={fint(p.retestedPeople)} sub={`of ${fint(p.positivePatients)} people who tested positive: ${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
+                <Kpi label="Retested within 3–28 days" value={fint(p.retestedPeople)} sub={`${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
                 <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive`} />
                 <Kpi
                     label="Confirmed by a positive slide (B/s)"
