@@ -17,7 +17,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 
 **Where things are:**
 - Repository: `github.com/Isaac25-lgtm/Malaria-Antimalarial-Resistance-Surveillance`.
-- Live site: `https://mars-dashboard.omodingisaac123.workers.dev`. Worker version `42c18da5` was deployed from `main` at `662b723` on 11 December 2026.
+- Live site: `https://mars-dashboard.omodingisaac123.workers.dev`. Worker version `28cf5f00` was deployed from `main` at `3a6f046` on 11 December 2026.
 - **Branching:** branch from `docs/codex-handoff-5` (`main` plus this file) and name it `codex/round5`. Open a PR against `main`. Work only in your own checkout. Claude uses the worktree `../mars-identified`.
 
 ---
@@ -28,6 +28,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 |---|---|---|
 | #12 | Fixes for every sweep finding: 4 Critical/High and 6 Medium/Low (the commit message lists each one). Acceptance tests are in `test/production-sweep.test.ts`. | merged, live; **re-verify** |
 | #13 | A. Retest counts. B. Dose check at the first positive visit. C. A new gateway route by event ID. D. Explanations on the Data audit and Data quality pages. E. Indicator labels renamed. | merged, live; **not audited** |
+| #14 | Dose check fix: a quantity given of 0 (not dispensed, for example a stock-out) was counted as under-dosed. It is now left out of the course, and a visit where nothing was dispensed is "not assessed: not dispensed". | merged, live; **not audited** |
 
 **PR #12 in brief:**
 - **Ask MARS:**
@@ -37,12 +38,13 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 - **Invalid 033b counts** stay unavailable instead of becoming zero.
 - **Medium/Low fixes:** chart shading uses the engine's run weeks; the strip shows 0% and missing differently; the 300-place cap is removed; the population retry state is fixed; a trend needs two observed weeks; band colour follows the printed value.
 
-**Checks at `662b723`:**
+**Checks at `3a6f046`:**
 - Typecheck is clean.
-- Vitest: 268 passed, 1 credential-gated test skipped.
+- Vitest: 269 passed, 1 credential-gated test skipped.
 - Both builds pass. The browser smoke test passes.
 - `stage.py` staged 75 files, and the Wrangler dry run is OK.
 - The Python golden values match TypeScript on all 36 place/period combinations, including the new retest fields.
+- Claude re-ran all of the above on this branch (`main` at `3a6f046` plus this file) on 11 Dec 2026, just before handing over. Results: typecheck 0, 269 passed and 1 skipped, app build 0, golden match True, standalone build and browser smoke test passed, production standalone build 0, 75 files staged, Wrangler dry run OK.
 
 ## 2. Owner decisions (respect them; report problems)
 
@@ -66,6 +68,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
   - 15 years and over: 24 tablets.
 - "Under-dosed" means the mg given is below the schedule minus 0.01 mg.
 - The quantity used is the quantity given, or the quantity prescribed when nothing was entered as given.
+- A quantity given of 0 means not dispensed. It is never counted as under-dosing (owner, 11 Dec 2026, PR #14).
 
 **Unchanged from earlier rounds:**
 - Patient names are on while developing (`MARS_IDENTIFIED=1`). The owner will say "anonymise and deploy" before the Ministry presentation.
@@ -95,17 +98,19 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
   - The three parts must add up to the total everywhere.
 
 ### B. Dose check (`src/engine/dosing.ts`, `src/data/doseDetails.ts`, `src/ui/dose.tsx`)
-- **Schedules:** check `SCHEDULE` (line 42) and `DOSE_PRODUCTS` (22) against UCG 2023 and the eRegisters product names in `src/config/antimalarials.json`.
+- **Schedules:** check `SCHEDULE` (line 44) and `DOSE_PRODUCTS` (24) against UCG 2023 and the eRegisters product names in `src/config/antimalarials.json`.
   - Flag any oral ACT code that is missing.
   - Flag any code whose mg is wrong.
   - Note the string code `'Dihydroartemisinin piperaquine 20 160 mg'`, which is a legacy option code.
+- **Fixed in PR #14; please verify:** `assessCourse` (line 99) drops records with quantity given 0 before adding up the course. If all records are dropped, the visit is "not dispensed". `tabletQuantity` (86) still prefers the quantity given over the quantity prescribed. Check that:
+  - a blank quantity given still falls back to the quantity prescribed;
+  - "0" as a string is treated the same as 0;
+  - a visit with one strength not dispensed and another strength given is assessed on the given one only.
+  - `DE.notDispensedReason` is not part of the district pull, so 0 given is the only signal. Is that enough?
 - **Possible issues Claude noticed but did not resolve. Please decide and test them:**
-  1. `tabletQuantity` (84) prefers the quantity given whenever it is ≥ 0. A quantity given of **0** (not dispensed, for example a stock-out) therefore becomes 0 mg and counts as **under-dosed**.
-     - It should probably be "not dispensed", either unassessed or a separate count.
-     - `DE.notDispensedReason` exists in the medicine stage but is not used here.
-  2. `firstVisitDoses` (158) checks the positive visit that the person's best-result earliest retest follows. That is not always the person's first positive in the period. Is that what "first encounter" should mean? Raise it with the owner; don't change it.
-  3. Two records of the same drug on one visit are added together. A duplicate entry therefore hides under-dosing rather than creating it. Is that acceptable?
-  4. Event IDs that the gateway did not return go to `MISSING` and stay "details not loaded" for the whole session (cleared at sign-out).
+  1. `firstVisitDoses` (164) checks the positive visit that the person's best-result earliest retest follows. That is not always the person's first positive in the period. Is that what "first encounter" should mean? Raise it with the owner; don't change it.
+  2. Two records of the same drug on one visit are added together. A duplicate entry therefore hides under-dosing rather than creating it. Is that acceptable?
+  3. Event IDs that the gateway did not return go to `MISSING` and stay "details not loaded" for the whole session (cleared at sign-out).
 - **Rendering:** `UnderDoseLine` (`src/ui/dose.tsx:41`) shows the under-dosed count out of those assessed, by group, with the reasons for the rest.
   - Check that nothing on screen calls care wrong.
   - Check that the counts by weight and by age add up to the number assessed.
@@ -171,7 +176,7 @@ Re-run your sweep acceptance scenarios against `main`. These include the outboun
 
 ## 6. How to verify
 ```bash
-npm ci && npm run typecheck && npm test        # 268 passed, 1 skipped at 662b723
+npm ci && npm run typecheck && npm test        # 269 passed, 1 skipped at 3a6f046
 npm run build
 DHIS2_BASE_URL=http://127.0.0.1:8787 npx d2-app-scripts build --standalone && node test/browser-smoke.mjs
 python validation/mars_reference.py golden test/fixtures-synthetic/dataset.json golden.out.json   # should equal test/fixtures-synthetic/golden.json
@@ -182,7 +187,7 @@ Live checks only with credentials the owner gives you as environment variables. 
 ## Deliverables
 1. A **"Round 5"** section in `docs/AUDIT_REPORT.md`:
    - findings on A–F, each with severity, `file:line`, reproduction and fix;
-   - your view on the four dose-check questions in 3B;
+   - your view on the PR #14 fix and the three open dose-check questions in 3B;
    - a list of definition or label mismatches.
 2. Fixes with a failing test first and minimal changes. Do not change the owner's decisions in section 2; list them as questions instead.
 3. Typecheck, tests, both builds and the smoke test green. State which live checks ran.
