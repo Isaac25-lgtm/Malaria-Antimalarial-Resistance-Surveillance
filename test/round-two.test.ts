@@ -35,7 +35,7 @@ it('joins journey dates, facilities and flags to engine decisions including unpa
             { dataElement: DE.parent, value: t.v ?? '' }] }))
     const visits = buildVisits(events, eng, 'A')
     expect(visits.map(v => [v.d, v.ou, v.gap, v.sameDays])).toEqual([
-        ['2026-07-03', 'F1', null, []], ['2026-07-09', 'F1', null, ['2026-07-09']],
+        ['2026-07-03', 'F1', null, []], ['2026-07-09', 'F1', 6, ['2026-07-09']],
         ['2026-07-09', 'F1', null, ['2026-07-09']], ['2026-07-16', 'F1', 7, []],
     ])
 })

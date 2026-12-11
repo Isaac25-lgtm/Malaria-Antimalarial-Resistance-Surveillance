@@ -93,7 +93,7 @@ export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof us
             <div className="fu-body">
                 <div className="fu-big">
                     <span className="fu-n">{fint(n)}</span>
-                    <span className="fu-l">people retested {REPEAT.min}–{REPEAT.max} days after a positive <Info k="Retested within 7–28 days" /></span>
+                    <span className="fu-l">people retested {REPEAT.min}–{REPEAT.max} days after a positive <Info k="Retested within 3–28 days" /></span>
                     <span className="fu-s">of {fint(p.positivePatients)} people who tested positive · {fint(p.retestVisits)} retest visits</span>
                 </div>
                 <div className="fu-split">
@@ -165,7 +165,7 @@ export function Overview() {
                 <Kpi label="Malaria tests conducted" value={fint(t.tests)} sub={`${fmt(t.rdtShare)}% RDT · ${fint(t.bs)} microscopy`} page="testing" />
                 <Kpi label="Malaria tests positive" value={fint(t.pos)} sub={`${fmt(t.positivity)}% of tests with a result`} page="testing" />
                 <Kpi label="People who tested positive" value={p ? fint(p.positivePatients) : '—'} sub={p ? `${fint(p.encounters)} positive visits` : 'open a district'} page="journeys" />
-                <Kpi label="People positive again within 7–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" />
+                <Kpi label="People positive again within 3–28 days" value={p ? fint(p.suspectedPatients) : '—'} sub={p ? `${fmt(p.suspectedPct)}% of people who tested positive` : 'open a district'} page="repeats" />
                 <Kpi label="Positive visits with an antimalarial recorded" value={p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—'} sub={p ? `of positive visits · AL ${fmt(p.alPct)}%` : 'open a district'} page="treatment" />
                 <Kpi label="Facilities with AL stock-outs" value={s.reporters.al ? fint(s.out.al) : '—'} sub={s.reporters.al ? `of ${fint(s.reporters.al)} facilities with valid AL data` : 'AL stock-out figures unavailable'} page="treatment" />
             </div>
@@ -198,7 +198,7 @@ export function Overview() {
                     {!p ? (
                         <p className="muted">Open a district to see patient-level findings.</p>
                     ) : top.length === 0 ? (
-                        <p className="muted">No patient tested positive again within 7–28 days in this place and period.</p>
+                        <p className="muted">No patient tested positive again within 3–28 days in this place and period.</p>
                     ) : (
                         <table className="mini-tbl">
                             <thead>

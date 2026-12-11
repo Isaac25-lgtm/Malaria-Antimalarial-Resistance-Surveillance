@@ -15,15 +15,20 @@ const POS = 'A malaria positive is a malaria test (RDT, microscopy or PCR) with 
 
 export const DEFS: Record<string, Definition> = {
     // ---------- follow-up after a positive (retests) ----------
-    'Retested within 7–28 days': {
+    'Retested within 3–28 days': {
         what: `People who came back and had another malaria test ${REPEAT.min}–${REPEAT.max} days after a positive, whatever the result. This is the follow-up that "positive again" depends on: a repeat positive can only be found among people who were retested.`,
         formula: `A retest is a later clinic visit with any malaria test, ${REPEAT.min}–${REPEAT.max} days after the person's most recent earlier positive. People are counted once, at the facility and in the month of the retest, and classed by their best retest result: positive (the "positive again" figure), else negative, else no valid result. Positives in the last ${REPEAT.max} days can still be retested, so recent months can still rise.`,
         source: ER,
     },
     'Under-dosed at the first positive visit': {
         what: 'Retested people whose antimalarial course at the positive visit before the retest was smaller than the Uganda Clinical Guidelines 2023 schedule for their weight. Shown separately for people positive again and people negative at retest, so the two can be compared.',
-        formula: 'Course given (tablets × mg of the artemisinin part per tablet) below the UCG 2023 course for the recorded weight: AL 6, 12, 18 or 24 tablets of 20/120 mg (under 15, 15–24, 25–34, 35 kg and over); DHA-PPQ 60–600 mg dihydroartemisinin in 8 weight bands; ASAQ and pyronaridine-artesunate by their tables. Without a weight, AL only is checked by age (under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24), allowing one band lower, so only clear under-dosing counts. A course is assessed only when dose × times a day × days confirms the quantity is in tablets and all antimalarials on the visit are one oral ACT. Quantity given is used, or prescribed when nothing was entered as given. A quantity given of 0 means not dispensed (for example a stock-out): it is never counted as under-dosing, and a visit where nothing was dispensed is listed as not assessed.',
+        formula: 'Course given (tablets × mg of the artemisinin part per tablet) below the UCG 2023 course for the recorded weight: AL 6, 12, 18 or 24 tablets of 20/120 mg (under 15, 15–24, 25–35, over 35 kg); DHA-PPQ 60–600 mg dihydroartemisinin in 8 weight bands; ASAQ and pyronaridine-artesunate by their tables. Where two UCG rows meet at one weight (AL 35 kg, ASAQ 18 and 36 kg), the lower course is used. Without a weight, AL only is checked by age (under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24), allowing one band lower, so only clear under-dosing counts. A course is assessed only when dose × times a day × days confirms the quantity is in tablets and all antimalarials on the visit are one oral ACT. Quantity given is used, or prescribed when nothing was entered as given. A quantity given of 0 means not dispensed (for example a stock-out): it is never counted as under-dosing, and a visit where nothing was dispensed is listed as not assessed.',
         source: `${ER}: visit weight and age, medicine product, quantity, dose, times a day and days`,
+    },
+    'Weight recorded at positive visits': {
+        what: 'How often a weight was entered on the clinic visit of a positive malaria test, by facility. Weight is needed to check the antimalarial dose against the Uganda Clinical Guidelines 2023 schedule.',
+        formula: `Positive visits with a weight above 0 kg ÷ positive visits checked × 100. The visits are those the dose check uses: for each person retested ${REPEAT.min}–${REPEAT.max} days after a positive, the positive visit before the retest, counted at the facility of that visit.`,
+        source: `${ER}: visit weight`,
     },
     'How to read data quality': { what: 'A guide to this page: use of eRegisters, completeness, duplicates and following patients between facilities, with what to do about each.', source: ER },
     'How to use the data audit': { what: 'A guide to the data audit: how to read the counts, open a check, find the facilities and correct the entries.', source: ER },

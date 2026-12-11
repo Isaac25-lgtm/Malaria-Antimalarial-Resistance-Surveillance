@@ -4,9 +4,13 @@ import { PersonCell, usePeople } from '../people'
 import { dayLabel, mshort } from '../../engine/periods'
 import { DataTable } from '../charts'
 import { Kpi, PageHead } from '../common'
-import { fint } from '../format'
+import { fint, fmt } from '../format'
 import { Panel } from '../Layout'
 import { useStore } from '../store'
+import { useFirstVisitDoses } from '../dose'
+import { visitDose } from '../../data/doseDetails'
+import { REPEAT } from '../../engine/engine'
+import type { Period } from '../../engine/types'
 
 const STOCK_LABEL: Record<string, string> = { al_out: 'AL days out of stock', art_out: 'Artesunate days out of stock', rdt_out: 'RDT days out of stock' }
 
@@ -37,6 +41,7 @@ export function DataQuality() {
                     <li><b>Use first.</b> "Facilities using eRegisters" shows how many facilities recorded malaria tests last month. Figures from facilities not using eRegisters are missing, not zero.</li>
                     <li><b>Completeness.</b> Tests with no result after 7 days are left out of positivity and can hide a repeat positive. Each one should be completed from the laboratory register.</li>
                     <li><b>Duplicates.</b> Two visits by one patient on the same day are usually one visit entered twice; they inflate counts.</li>
+                    <li><b>Weight.</b> Without a weight, MARS cannot check most antimalarial doses against the schedule. Record the weight at every malaria visit.</li>
                     <li><b>Following patients.</b> If nobody is ever seen at more than one facility, returning patients are being registered as new people, and MARS cannot follow them.</li>
                     <li><b>Act.</b> Click a facility name to open it, correct the records at the facility, and check again: figures are recalculated from live records.</li>
                 </ol>
@@ -118,6 +123,7 @@ export function DataQuality() {
                     )}
                 </Panel>
             </div>
+            <WeightRecorded uid={u} per={CUR} />
             {stockBad.length > 0 && (
                 <Panel title="Impossible stock values (excluded)" sub="more days out of stock than the month has, or a negative quantity" name="Impossible stock values">
                     <DataTable head={['Health facility', 'Month', 'Item', 'Value entered']} num={[3]} rows={stockBad.map((x) => [ds.units[x.ou]?.name, mshort(x.m), STOCK_LABEL[x.key] || x.key, x.value])} />
@@ -138,5 +144,56 @@ export function DataQuality() {
                 </Panel>
             )}
         </div>
+    )
+}
+
+/** Weight recorded at the positive visits the dose check uses (retested people's positive visit before the retest). */
+function WeightRecorded({ uid, per }: { uid: string; per: Period }) {
+    const { ds, select } = useStore()
+    const { d, progress, failed } = useFirstVisitDoses(uid, per)
+    if (!d || !d.people.length) return null
+    const byFac = new Map<string, { n: number; w: number }>()
+    for (const x of d.people) {
+        const vd = x.from.v ? visitDose(x.from.v) : undefined
+        if (!vd) continue
+        const r = byFac.get(x.from.ou) || { n: 0, w: 0 }
+        r.n++
+        if (vd.weight != null && vd.weight > 0) r.w++
+        byFac.set(x.from.ou, r)
+    }
+    const rows = [...byFac].sort((a, b) => b[1].n - b[1].w - (a[1].n - a[1].w) || b[1].n - a[1].n)
+    const n = rows.reduce((a, [, r]) => a + r.n, 0)
+    const w = rows.reduce((a, [, r]) => a + r.w, 0)
+    const share = (a: number, b: number) => (b ? `${fmt((100 * a) / b)}%` : '—')
+    return (
+        <Panel
+            title="Weight recorded at positive visits"
+            sub={`positive visits of people retested within ${REPEAT.min}–${REPEAT.max} days (the visits checked for dosing), by facility`}
+            name="Weight recorded at positive visits"
+        >
+            {progress != null && <p className="muted">Loading visit details {Math.round(progress * 100)}%…</p>}
+            {failed && <p className="bad">Visit details could not be loaded.</p>}
+            {n > 0 && (
+                <>
+                    <p>
+                        <b>{fint(w)}</b> of <b>{fint(n)}</b> positive visits had a weight recorded ({share(w, n)}).
+                    </p>
+                    <DataTable
+                        head={['Health facility', 'Positive visits', 'Weight recorded', 'Without weight', '% with weight']}
+                        num={[1, 2, 3, 4]}
+                        rows={rows.map(([ou, r]) => [
+                            <span className="click" onClick={() => select(ou)}>{ds.units[ou]?.name ?? ou}</span>,
+                            r.n,
+                            r.w,
+                            r.n - r.w,
+                            share(r.w, r.n),
+                        ])}
+                    />
+                    <p className="note">
+                        <b>Why it matters:</b> antimalarial doses are set by weight. Without a weight, MARS cannot tell whether a patient received a full course (AL can be checked roughly by age; other ACTs cannot). <b>What to do:</b> weigh every patient with malaria and enter the weight on the clinic visit in eRegisters before prescribing.
+                    </p>
+                </>
+            )}
+        </Panel>
     )
 }

@@ -81,7 +81,7 @@ export function Repeats() {
                 <Caution />
             </PageHead>
             <div className="kpis">
-                <Kpi label="Retested within 7–28 days" value={fint(p.retestedPeople)} sub={`of ${fint(p.positivePatients)} people who tested positive: ${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
+                <Kpi label="Retested within 3–28 days" value={fint(p.retestedPeople)} sub={`of ${fint(p.positivePatients)} people who tested positive: ${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
                 <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive`} />
                 <Kpi
                     label="Confirmed by a positive slide (B/s)"
@@ -136,7 +136,7 @@ export function Repeats() {
                                 <tr>
                                     <th style={{ textAlign: 'left' }}>Place</th>
                                     <th>Positive again</th>
-                                    <th title="People tested again 7–28 days after a positive, whatever the result">Retested</th>
+                                    <th title="People tested again 3–28 days after a positive, whatever the result">Retested</th>
                                     <th>People positive</th>
                                     <th>%</th>
                                 </tr>

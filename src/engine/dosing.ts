@@ -40,14 +40,16 @@ export const DOSE_PRODUCTS: Record<string, { drug: DoseDrug; mg: number }> = {
     M04A03504A740E: { drug: 'PA', mg: 60 }, // pyronaridine 180 / artesunate 60 tablet
 }
 
-/** UCG 2023: [upper weight limit (kg, exclusive), full course in mg of the artemisinin part]. */
-export const SCHEDULE: Record<DoseDrug, { min: number; bands: [number, number][] }> = {
-    // AL 20/120: 2–14 kg 6 tablets, 15–24 kg 12, 25–34 kg 18, 35 kg and over 24
-    AL: { min: 2, bands: [[15, 6 * 20], [25, 12 * 20], [35, 18 * 20], [Infinity, 24 * 20]] },
+/** UCG 2023: [upper weight limit (kg), full course in mg of the artemisinin part, limit included?]. Where two UCG rows
+ *  meet at one weight (AL 25–34 / >35; ASAQ 9–18 / 18–36 / ≥36), that weight takes the lower course, so only clear
+ *  under-dosing counts (owner, 11 Dec 2026). */
+export const SCHEDULE: Record<DoseDrug, { min: number; bands: [number, number, boolean?][] }> = {
+    // AL 20/120: 2–14 kg 6 tablets, 15–24 kg 12, 25–34 kg 18, over 35 kg 24 (35 kg itself: 18)
+    AL: { min: 2, bands: [[15, 6 * 20], [25, 12 * 20], [35, 18 * 20, true], [Infinity, 24 * 20]] },
     // DHA-PPQ: 20/160 for 5–<8 kg 3 tablets, 8–<11 4½, 11–<17 6; 40/320 for 17–<25 4½, 25–<36 6, 36–<60 9, 60–<80 12, 80+ 15
     'DHA-PPQ': { min: 5, bands: [[8, 3 * 20], [11, 4.5 * 20], [17, 6 * 20], [25, 4.5 * 40], [36, 6 * 40], [60, 9 * 40], [80, 12 * 40], [Infinity, 15 * 40]] },
-    // ASAQ: 50/135 for 5–<9 kg 1½ tablets, 9–<18 kg 3; 100/270 for 18–<36 kg 3, 36 kg and over 6
-    ASAQ: { min: 5, bands: [[9, 1.5 * 50], [18, 3 * 50], [36, 3 * 100], [Infinity, 6 * 100]] },
+    // ASAQ: 50/135 for 5–<9 kg 1½ tablets, 9–18 kg 3; 100/270 for 18–36 kg 3, 36 kg and over 6 (18 and 36 kg: the lower)
+    ASAQ: { min: 5, bands: [[9, 1.5 * 50], [18, 3 * 50, true], [36, 3 * 100, true], [Infinity, 6 * 100]] },
     // pyronaridine-artesunate: 60/20 sachets 5–<8 kg 3, 8–<15 6, 15–<20 9; 180/60 tablets 20–<24 3, 24–<45 6, 45–<65 9, 65+ 12
     PA: { min: 5, bands: [[8, 3 * 20], [15, 6 * 20], [20, 9 * 20], [24, 3 * 60], [45, 6 * 60], [65, 9 * 60], [Infinity, 12 * 60]] },
 }
@@ -55,7 +57,7 @@ export const SCHEDULE: Record<DoseDrug, { min: number; bands: [number, number][]
 export function scheduleMg(drug: DoseDrug, kg: number): number | null {
     const s = SCHEDULE[drug]
     if (!Number.isFinite(kg) || kg < s.min || kg > 150) return null
-    return s.bands.find(([max]) => kg < max)![1]
+    return s.bands.find(([max, , incl]) => kg < max || (incl && kg === max))![1]
 }
 
 /** AL by age when no weight is recorded (WHO/UCG equivalents: under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24),
