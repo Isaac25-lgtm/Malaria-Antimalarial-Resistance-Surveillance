@@ -532,10 +532,10 @@ async function handleAI(request, env, path) {
     if (!place) return ok({ error: 'Sign in to eRegisters first.' }, 401)
     const period = periodLabel(String(body?.period ?? ''))
     if (!period) return ok({ error: 'unknown period' }, 400)
-    // the question is filtered again here, with place words from eRegisters: nothing else of it can leave
+    // The provider receives the fixed intent projection of the filtered question.
     const question = filterQuestion(typeof body?.question === 'string' ? body.question : '', place.words)
     if (!question.replace(/…/g, '').trim() && body.question !== '…') return ok({ error: 'question not in the allowed form' }, 400)
-    // numbering must match the browser's list, so a statement that fails the check is blanked, not removed
+    // Preserve slot numbers so provider references resolve to the correct local statement.
     const facts = (Array.isArray(body?.facts) ? body.facts : []).slice(0, 40).map(f => (typeof f === 'string' && !caseLike(f) && providerFact(f, place.name, period, place.names)) || '(not available)')
     const msg = [`Place: ${place.name}`, `Period: ${period}`, 'Dashboard statements:', ...facts.map((f, k) => `[[fact:${k + 1}]] ${f}`), '', `Question: ${providerQuestion(question)}`].join(String.fromCharCode(10))
     try {

@@ -1,7 +1,7 @@
-// Dose at the first positive visit, against the Uganda Clinical Guidelines 2023 schedules (owner, 10 Dec 2026).
-// Every course is compared in mg of its artemisinin part: artemether (AL), dihydroartemisinin (DHA-PPQ) or
-// artesunate (ASAQ and pyronaridine-artesunate). The weight bands below are the UCG 2023 tables, converted from tablets
-// of the stated strength to mg, so any strength the facility dispensed can be compared.
+// Compare the recorded course at the positive visit preceding the selected retest against the
+// configured programme bands. Round 5 found discrepancies with the published UCG 2023 tables.
+// Clinical and local product-unit reconciliation is tracked in docs/AUDIT_REPORT.md.
+// Courses use mg of artemether (AL), dihydroartemisinin (DHA-PPQ), or artesunate (ASAQ and PA).
 //
 // A course is assessed only when the record is unambiguous:
 //  - every antimalarial on the visit is an oral ACT tablet or sachet listed in DOSE_PRODUCTS, all of one drug;
@@ -9,7 +9,7 @@
 //    live Pader records, 4 Dec 2026);
 //  - a weight between 2 and 150 kg is recorded on the visit. Without a weight, AL alone is checked against age, allowing
 //    one weight band lower than the age suggests (many children are light for their age), so only clear under-dosing
-//    counts. DHA-PPQ, ASAQ and pyronaridine-artesunate have no age schedule in UCG and are not assessed without weight.
+//    counts. Only the AL comparison permits the programme age fallback.
 // The course compared is the quantity given, or the quantity prescribed when nothing was entered as given.
 // A quantity given of 0 means nothing was dispensed (for example a stock-out). That is not a dose, so it is never
 // counted as under-dosing: the record is left out, and a visit where nothing was dispensed is not assessed.
@@ -60,7 +60,7 @@ export function scheduleMg(drug: DoseDrug, kg: number): number | null {
     return s.bands.find(([max, , incl]) => kg < max || (incl && kg === max))![1]
 }
 
-/** AL by age when no weight is recorded (WHO/UCG equivalents: under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24),
+/** AL by age when no weight is recorded (configured age equivalents pending clinical confirmation: under 3 years 6 tablets, 3–8 12, 9–14 18, 15+ 24),
  *  less one band: the smallest course that could still be right for a light child. */
 const AL_AGE: [number, number][] = [[3, 6], [9, 12], [15, 18], [Infinity, 24]]
 export function alAgeMinimumMg(ageYears: number): number | null {
