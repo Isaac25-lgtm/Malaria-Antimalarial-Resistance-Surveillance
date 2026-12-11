@@ -82,6 +82,16 @@ describe('dose check', () => {
         expect(assessCourse([{ code: 'M04A03501A730E', qtyGiven: 24, qtyRx: 24 }], 40)).toEqual({ status: 'unassessed', reason: 'quantity not in tablets' })
         expect(assessCourse([al(24)], 200)).toEqual({ status: 'unassessed', reason: 'weight outside schedule' })
     })
+    it('treats 0 given as not dispensed, never as under-dosed', () => {
+        // nothing given (e.g. stock-out): not a dose given, so not assessed
+        expect(assessCourse([al(0)], 40)).toEqual({ status: 'unassessed', reason: 'not dispensed' })
+        expect(assessCourse([al(0)], null, 30)).toEqual({ status: 'unassessed', reason: 'not dispensed' })
+        // one strength out of stock, another given: only what was given counts (80/480 × 6 = 480 mg, full at 40 kg)
+        const al80 = { code: 'M04A03501A735E', qtyGiven: 6, qtyRx: 6, dose: 1, freq: 2, days: 3 }
+        expect(assessCourse([al(0), al80], 40)).toMatchObject({ status: 'full', givenMg: 480 })
+        // nothing entered as given: the prescribed quantity is used, as before
+        expect(assessCourse([{ ...al(24), qtyGiven: null }], 40)).toMatchObject({ status: 'full', givenMg: 480 })
+    })
     it('summarises first positive visits by retest result', () => {
         const tests = [
             test('A', '2026-08-01', 'pos', { v: 'VA1' }), test('A', '2026-08-15', 'pos', { v: 'VA2' }),

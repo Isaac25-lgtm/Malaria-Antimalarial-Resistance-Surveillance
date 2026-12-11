@@ -11,6 +11,8 @@
 //    one weight band lower than the age suggests (many children are light for their age), so only clear under-dosing
 //    counts. DHA-PPQ, ASAQ and pyronaridine-artesunate have no age schedule in UCG and are not assessed without weight.
 // The course compared is the quantity given, or the quantity prescribed when nothing was entered as given.
+// A quantity given of 0 means nothing was dispensed (for example a stock-out). That is not a dose, so it is never
+// counted as under-dosing: the record is left out, and a visit where nothing was dispensed is not assessed.
 import type { Engine, Retest } from './engine'
 import type { Period } from './types'
 
@@ -74,7 +76,7 @@ export interface DoseRecord {
     days?: number | null
 }
 
-export type DoseReason = 'no visit linked' | 'no antimalarial' | 'not an oral ACT' | 'more than one ACT' | 'quantity not in tablets' | 'no weight' | 'weight outside schedule' | 'details not loaded'
+export type DoseReason = 'no visit linked' | 'no antimalarial' | 'not dispensed' | 'not an oral ACT' | 'more than one ACT' | 'quantity not in tablets' | 'no weight' | 'weight outside schedule' | 'details not loaded'
 export type DoseResult =
     | { status: 'under' | 'full'; drug: DoseDrug; givenMg: number; wantMg: number; basis: 'weight' | 'age'; part: string }
     | { status: 'unassessed'; reason: DoseReason }
@@ -94,8 +96,11 @@ export function tabletQuantity(m: DoseRecord): number | null {
 }
 
 /** Is this course below the UCG 2023 schedule? `antimalarials` are every antimalarial record on the visit. */
-export function assessCourse(antimalarials: DoseRecord[], weightKg?: number | null, ageYears?: number | null): DoseResult {
-    if (!antimalarials.length) return { status: 'unassessed', reason: 'no antimalarial' }
+export function assessCourse(recorded: DoseRecord[], weightKg?: number | null, ageYears?: number | null): DoseResult {
+    if (!recorded.length) return { status: 'unassessed', reason: 'no antimalarial' }
+    // 0 given: not dispensed, so not part of the dose taken home
+    const antimalarials = recorded.filter((m) => num(m.qtyGiven) !== 0)
+    if (!antimalarials.length) return { status: 'unassessed', reason: 'not dispensed' }
     const products = antimalarials.map((m) => DOSE_PRODUCTS[m.code])
     if (products.some((p) => !p)) return { status: 'unassessed', reason: 'not an oral ACT' }
     const drug = products[0]!.drug
@@ -123,6 +128,7 @@ export function assessCourse(antimalarials: DoseRecord[], weightKg?: number | nu
 export const DOSE_REASON_TEXT: Record<DoseReason, string> = {
     'no visit linked': 'test not linked to a clinic visit',
     'no antimalarial': 'no antimalarial recorded',
+    'not dispensed': 'antimalarial prescribed but 0 given (not dispensed)',
     'not an oral ACT': 'injection, syrup or a medicine outside the UCG ACT tables',
     'more than one ACT': 'more than one ACT on the visit',
     'quantity not in tablets': 'dose, times a day and days do not confirm a tablet quantity',
