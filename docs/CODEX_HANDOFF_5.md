@@ -17,7 +17,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 
 **Where things are:**
 - Repository: `github.com/Isaac25-lgtm/Malaria-Antimalarial-Resistance-Surveillance`.
-- Live site: `https://mars-dashboard.omodingisaac123.workers.dev`. Worker version `28cf5f00` was deployed from `main` at `3a6f046` on 11 December 2026.
+- Live site: `https://mars-dashboard.omodingisaac123.workers.dev`. Worker version `df8f3bdd` was deployed from `main` at `282a306` on 11 December 2026.
 - **Branching:** branch from `docs/codex-handoff-5` (`main` plus this file) and name it `codex/round5`. Open a PR against `main`. Work only in your own checkout. Claude uses the worktree `../mars-identified`.
 
 ---
@@ -29,6 +29,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 | #12 | Fixes for every sweep finding: 4 Critical/High and 6 Medium/Low (the commit message lists each one). Acceptance tests are in `test/production-sweep.test.ts`. | merged, live; **re-verify** |
 | #13 | A. Retest counts. B. Dose check at the first positive visit. C. A new gateway route by event ID. D. Explanations on the Data audit and Data quality pages. E. Indicator labels renamed. | merged, live; **not audited** |
 | #14 | Dose check fix: a quantity given of 0 (not dispensed, for example a stock-out) was counted as under-dosed. It is now left out of the course, and a visit where nothing was dispensed is "not assessed: not dispensed". | merged, live; **not audited** |
+| #15 | **Window widened to 3–28 days** for positive again and retests (was 7–28). Dose check: where two UCG rows meet at one weight, the lower course is used. Data quality: new panel "Weight recorded at positive visits". | merged, live; **not audited** |
 
 **PR #12 in brief:**
 - **Ask MARS:**
@@ -38,18 +39,20 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 - **Invalid 033b counts** stay unavailable instead of becoming zero.
 - **Medium/Low fixes:** chart shading uses the engine's run weeks; the strip shows 0% and missing differently; the 300-place cap is removed; the population retry state is fixed; a trend needs two observed weeks; band colour follows the printed value.
 
-**Checks at `3a6f046`:**
+**Checks at `282a306`:**
 - Typecheck is clean.
-- Vitest: 269 passed, 1 credential-gated test skipped.
+- Vitest: 270 passed, 1 credential-gated test skipped.
 - Both builds pass. The browser smoke test passes.
 - `stage.py` staged 75 files, and the Wrangler dry run is OK.
-- The Python golden values match TypeScript on all 36 place/period combinations, including the new retest fields.
-- Claude re-ran all of the above on this branch (`main` at `3a6f046` plus this file) on 11 Dec 2026, just before handing over. Results: typecheck 0, 269 passed and 1 skipped, app build 0, golden match True, standalone build and browser smoke test passed, production standalone build 0, 75 files staged, Wrangler dry run OK.
+- The Python golden values match TypeScript on all 36 place/period combinations, including the retest fields. Python regenerated them on its own after the window change: the synthetic data now has 28 repeat pairs (18 under 7–28).
+- Claude re-ran all of the above on this branch (`main` at `282a306` plus this file) on 11 Dec 2026, just before handing over. Results: typecheck 0, 270 passed and 1 skipped, app build 0, golden match True (28 repeat pairs), standalone build and browser smoke test passed, production standalone build 0, 75 files staged, Wrangler dry run OK.
 
 ## 2. Owner decisions (respect them; report problems)
 
+**Window** (owner, 11 Dec 2026): **3–28 days**, widened from 7–28, for both "positive again" and retests. It is one constant, `REPEAT` in `src/engine/engine.ts:16`. Under 3 days is the same illness, still on treatment. Days 3–6 are now included, when parasites should already be clearing. An RDT can stay positive for weeks after cure, so early RDT repeats are weak evidence; the evidence order already ranks slide-confirmed repeats first.
+
 **Retest** (owner, 10 Dec 2026):
-- A retest is a later clinic visit with any malaria test, 7–28 days after the person's most recent earlier positive.
+- A retest is a later clinic visit with any malaria test, 3–28 days after the person's most recent earlier positive.
 - A positive retest is exactly the second half of an existing "positive again" pair.
 - For a visit that is not positive, the gap is measured from the latest positive on or before that day. The result is `neg` if any test was negative, otherwise `none`.
 - A retest is counted at the place and month where it happened.
@@ -61,6 +64,7 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
   - every antimalarial on the visit is an oral ACT in `DOSE_PRODUCTS`, all of one drug;
   - dose × times a day × days equals the quantity prescribed or given;
   - the weight is between 2 and 150 kg.
+- Where two UCG rows meet at one weight (AL 25–34 kg and ">35 kg", so 35 kg; ASAQ 9–18 / 18–36 / ≥36 kg, so 18 and 36 kg), the lower course is used, so only clear under-dosing counts (owner, 11 Dec 2026, PR #15). The UCG tables the owner shared give weights only, no ages.
 - Without a weight, only AL is checked, against age bands, allowing one band lower than the age suggests:
   - under 3 years: 6 tablets;
   - 3–8 years: 12 tablets;
@@ -78,13 +82,13 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
 
 ### A. Retests (`src/engine/engine.ts`)
 - Code to read:
-  - `Retest` (line 54) and `retestSummary` (147).
-  - The `allVisits` collection (263–295).
-  - Positive retests (341) and non-positive retests (346–355).
-  - `addRetest` / `retestsIn` (407–411) and `patients()` (460).
+  - `Retest` (line 55) and `retestSummary` (148).
+  - The `allVisits` collection (264–296).
+  - Positive retests (342) and non-positive retests (347–356).
+  - `addRetest` / `retestsIn` (408–412) and `patients()` (461).
 - Check the definition against section 2 with edge cases:
   - a negative visit and a positive visit on the same day at two facilities;
-  - a gap of exactly 7 and exactly 28 days;
+  - a gap of exactly 2, 3 and 28 days;
   - a later positive outside the window;
   - a retest in a different district from the first positive;
   - a period boundary (the retest falls in month M while the first positive falls in M−1);
@@ -98,17 +102,17 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
   - The three parts must add up to the total everywhere.
 
 ### B. Dose check (`src/engine/dosing.ts`, `src/data/doseDetails.ts`, `src/ui/dose.tsx`)
-- **Schedules:** check `SCHEDULE` (line 44) and `DOSE_PRODUCTS` (24) against UCG 2023 and the eRegisters product names in `src/config/antimalarials.json`.
+- **Schedules:** check `SCHEDULE` (line 46) and `DOSE_PRODUCTS` (24) against UCG 2023 and the eRegisters product names in `src/config/antimalarials.json`.
   - Flag any oral ACT code that is missing.
   - Flag any code whose mg is wrong.
   - Note the string code `'Dihydroartemisinin piperaquine 20 160 mg'`, which is a legacy option code.
-- **Fixed in PR #14; please verify:** `assessCourse` (line 99) drops records with quantity given 0 before adding up the course. If all records are dropped, the visit is "not dispensed". `tabletQuantity` (86) still prefers the quantity given over the quantity prescribed. Check that:
+- **Fixed in PR #14; please verify:** `assessCourse` (line 101) drops records with quantity given 0 before adding up the course. If all records are dropped, the visit is "not dispensed". `tabletQuantity` (88) still prefers the quantity given over the quantity prescribed. Check that:
   - a blank quantity given still falls back to the quantity prescribed;
   - "0" as a string is treated the same as 0;
   - a visit with one strength not dispensed and another strength given is assessed on the given one only.
   - `DE.notDispensedReason` is not part of the district pull, so 0 given is the only signal. Is that enough?
 - **Possible issues Claude noticed but did not resolve. Please decide and test them:**
-  1. `firstVisitDoses` (164) checks the positive visit that the person's best-result earliest retest follows. That is not always the person's first positive in the period. Is that what "first encounter" should mean? Raise it with the owner; don't change it.
+  1. `firstVisitDoses` (166) checks the positive visit that the person's best-result earliest retest follows. That is not always the person's first positive in the period. Is that what "first encounter" should mean? Raise it with the owner; don't change it.
   2. Two records of the same drug on one visit are added together. A duplicate entry therefore hides under-dosing rather than creating it. Is that acceptable?
   3. Event IDs that the gateway did not return go to `MISSING` and stay "details not loaded" for the whole session (cleared at sign-out).
 - **Rendering:** `UnderDoseLine` (`src/ui/dose.tsx:41`) shows the under-dosed count out of those assessed, by group, with the reasons for the rest.
@@ -139,6 +143,9 @@ Your production readiness sweep of `1caeb90` is fixed in PR #12, so please re-ch
   - each explanation matches what the code actually checks, including thresholds such as `SPECIES_CHECK.minSlides`;
   - the "effect on figures" text is true;
   - the "what to do" actions are things a facility can actually do in eRegisters.
+- **New in PR #15:** `WeightRecorded` at the end of `src/ui/pages/DataQuality.tsx`. It reports weight recorded by facility for the visits the dose check uses (one positive visit per retested person, at that visit's facility).
+  - It is a sample, not every positive visit, because weight is only fetched for those visits. Check that the panel and its definition say so clearly.
+  - Check that visits whose details are not loaded are left out rather than counted as "no weight".
 - Wording must stay "possible entry problem"; nothing should imply wrong care.
 
 ### E. Label renames and definitions
@@ -171,12 +178,13 @@ Re-run your sweep acceptance scenarios against `main`. These include the outboun
 ## 5. Still open (not for you to decide)
 - **Dependency advisory scan:** still unverified. The npm registry was unreachable in your sweep, and Dependabot is off. Please run it if you can reach the registry.
 - **`askNotes` wording:** the programme reviewer has not yet signed off on the Ask MARS notes.
-- **Age bands:** the AL age bands await a clinical reviewer's confirmation.
+- **Age bands:** the AL age bands are WHO's age equivalents (the UCG tables have no ages). They await a clinical reviewer's confirmation.
+- **"First encounter" (3B question 1):** Claude recommended keeping the positive visit just before the retest. For a run of positives, that is the first positive of the run. No owner decision is recorded yet; give your view.
 - **Patient names:** names must be turned off before the presentation. That is owner-triggered.
 
 ## 6. How to verify
 ```bash
-npm ci && npm run typecheck && npm test        # 269 passed, 1 skipped at 3a6f046
+npm ci && npm run typecheck && npm test        # 270 passed, 1 skipped at 282a306
 npm run build
 DHIS2_BASE_URL=http://127.0.0.1:8787 npx d2-app-scripts build --standalone && node test/browser-smoke.mjs
 python validation/mars_reference.py golden test/fixtures-synthetic/dataset.json golden.out.json   # should equal test/fixtures-synthetic/golden.json
