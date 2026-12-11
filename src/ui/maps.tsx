@@ -24,7 +24,7 @@ export const METRICS: Record<MapMetric, { label: string; unit: string; patient?:
     upsurge: { label: 'Malaria upsurge status (normal channel)', unit: '' },
     positivity: { label: 'Malaria test positivity', unit: '%' },
     pos: { label: 'Positive malaria tests', unit: '' },
-    tests: { label: 'Malaria tests', unit: '' },
+    tests: { label: 'Malaria tests conducted', unit: '' },
     suspected: { label: 'Patients positive again (7–28 days)', unit: '', patient: true },
 }
 const PALETTE = ['#e3eef4', '#b4d3e2', '#7fb1cc', '#4a88ad', '#1f5c82']

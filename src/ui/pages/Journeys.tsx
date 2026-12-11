@@ -9,6 +9,7 @@ import { loadPeople, personDetail, personLabel, personOf } from '../../data/peop
 import { anonId, type RawEvent } from '../../data/transform'
 import { evidence, repeatSlideNote, repeatSpecies, visitKey, type Engine, type Evidence } from '../../engine/engine'
 import { dataAudit, probableStrength } from '../../engine/audit'
+import { scheduleMg } from '../../engine/dosing'
 import { dayLabel, mlab } from '../../engine/periods'
 import { Caution, PageHead, TestFilterSelect } from '../common'
 import { fint, fmt } from '../format'
@@ -130,16 +131,15 @@ export function buildVisits(events: RawEvent[], eng: Engine, person: string, sho
         v.ageRecorded || v.weight || v.temp || v.symptoms.length || v.flags.length || v.outcome).sort((a, b) => a.d.localeCompare(b.d))
 }
 
-/** AL 20/120 mg tablets for a full course by weight (WHO weight bands: 6, 12, 18 or 24 tablets). */
+/** AL 20/120 mg tablets for a full course by weight (UCG 2023, src/engine/dosing.ts). */
 export function alTablets(weightKg: number): number | null {
-    if (!Number.isFinite(weightKg) || weightKg < 5) return null
-    return weightKg < 15 ? 6 : weightKg < 25 ? 12 : weightKg < 35 ? 18 : 24
+    const mg = Number.isFinite(weightKg) && weightKg >= 5 ? scheduleMg('AL', weightKg) : null
+    return mg == null ? null : mg / 20
 }
-/** DHA-PPQ: daily dihydroartemisinin (mg) by weight, once a day for 3 days (WHO weight bands). */
+/** DHA-PPQ: daily dihydroartemisinin (mg) by weight, once a day for 3 days (UCG 2023, src/engine/dosing.ts). */
 export function dhaDailyMg(weightKg: number): number | null {
-    if (!Number.isFinite(weightKg) || weightKg < 5) return null
-    const bands: [number, number][] = [[8, 20], [11, 30], [17, 40], [25, 60], [36, 80], [60, 120], [80, 160]]
-    return bands.find(([max]) => weightKg < max)?.[1] ?? 200
+    const mg = scheduleMg('DHA-PPQ', weightKg)
+    return mg == null ? null : mg / 3
 }
 /**
  * Full course for AL or DHA-PPQ tablets, in mg of the artemisinin part (artemether or dihydroartemisinin), compared

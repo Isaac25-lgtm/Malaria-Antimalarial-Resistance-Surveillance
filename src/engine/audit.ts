@@ -69,6 +69,82 @@ export interface SpeciesRow {
     flagged: boolean
 }
 
+/** For every check: the exact rule MARS applies, and what to do about a flagged record. */
+export const AUDIT_RULES: Record<string, { rule: string; action: string }> = {
+    species: {
+        rule: `Per facility: positive slides recorded as P. malariae, P. vivax or P. ovale (at least ${SPECIES_CHECK.minSlides}) tested against the chance of that many if 10% of infections were non-falciparum (exact binomial test); flagged below 1 in 1,000.`,
+        action: 'Ask the laboratory which species was seen on the slide and correct the result option in eRegisters. Retrain on the species list ("Plasmodium malariae" is not "malaria").',
+    },
+    slideNoSpecies: {
+        rule: 'Blood slide (B/s) results entered as plain "Positive" with no species option.',
+        action: 'Enter the species option seen on the slide ("Positive – P. falciparum" and so on) instead of plain "Positive".',
+    },
+    blankOld: {
+        rule: `Malaria tests with no result entered more than ${BLANK_GRACE_DAYS} days after the test date.`,
+        action: 'Find the result in the laboratory register and enter it on the same test record. Do not create a new test.',
+    },
+    indeterminate: {
+        rule: 'Malaria test results entered as "Indeterminate / repeat required".',
+        action: 'Check that the repeat test was done and recorded as its own test with a final result.',
+    },
+    otherResult: {
+        rule: 'Malaria tests whose result is not a malaria option (positive, a species, negative, indeterminate or blank).',
+        action: 'Correct the result to the malaria result seen in the laboratory register.',
+    },
+    unlinkedTests: {
+        rule: 'Malaria tests with no "Parent Event" (the clinic visit they belong to).',
+        action: 'Record laboratory requests from the clinic visit, so the test is attached to that visit.',
+    },
+    overCourse: {
+        rule: 'AL records whose quantity (given or prescribed) contains more artemether than 24 tablets of 20/120 mg (480 mg), the largest course for any weight.',
+        action: 'Check the dispensing unit (tablets, not packs) and the strength selected; correct the quantity or product.',
+    },
+    dhaMulti: {
+        rule: 'DHA-PPQ records with more than 600 mg dihydroartemisinin (15 tablets of 40/320 mg), the largest single course.',
+        action: 'Confirm whether this was post-discharge chemoprevention or a treatment course; correct the quantity if it was one course.',
+    },
+    givenOverRx: {
+        rule: 'Antimalarial records where the quantity given is larger than the quantity prescribed.',
+        action: 'Check the dispensing register and correct either quantity.',
+    },
+    noQty: {
+        rule: 'Antimalarial records with the quantity given left blank.',
+        action: 'Enter the quantity dispensed; if nothing was dispensed, record the reason (for example out of stock).',
+    },
+    oldCodes: {
+        rule: 'Antimalarial records using product codes that are no longer in the eRegisters medicine list.',
+        action: 'Use the current product in the list for new records.',
+    },
+    unlinkedMeds: {
+        rule: 'Antimalarial records with no "Parent Event" (the clinic visit they belong to).',
+        action: 'Dispense from the clinic visit so the medicine is attached to it.',
+    },
+    noTestVisit: {
+        rule: 'Antimalarial records on a clinic visit that has no malaria test.',
+        action: 'If a test was done, record it on the visit; if not, review testing before treatment.',
+    },
+    negativeVisit: {
+        rule: 'Antimalarial records on a clinic visit whose malaria tests were all negative.',
+        action: 'Check the test result and the medicine entry; treatment after a negative test should be reviewed.',
+    },
+    untreated: {
+        rule: 'Positive visits (a positive malaria test on the visit) with no antimalarial record on the same visit.',
+        action: 'Enter the antimalarial given on the same visit; if none was given, record why.',
+    },
+    sameDay: {
+        rule: 'One patient with two or more separate clinic visits with malaria tests on the same day.',
+        action: 'Merge or remove the duplicate visit so each attendance is entered once.',
+    },
+    stock: {
+        rule: 'HMIS 105 stock-out days greater than the days in the month, or negative stock values.',
+        action: 'Correct the HMIS 105 report for that month.',
+    },
+    multiFacility: {
+        rule: 'At least 500 people tested positive in the period and none had malaria tests at more than one facility.',
+        action: 'Search for returning patients by name and number before registering a new person.',
+    },
+}
+
 export interface AuditIssue {
     id: string
     group: 'Laboratory' | 'Medicines' | 'Visits and patients' | 'Stock'
@@ -80,6 +156,10 @@ export interface AuditIssue {
     byFacility: { ou: string; n: number }[]
     why: string
     effect: string
+    /** the exact check MARS runs */
+    rule: string
+    /** what the facility or district team should do */
+    action: string
 }
 
 const add = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) || 0) + n)
@@ -183,7 +263,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
 
     const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0)
     const issue = (id: string, group: AuditIssue['group'], title: string, m: Map<string, number>, unit: string, why: string, effect: string): AuditIssue => ({
-        id, group, title, n: total(m), unit, byFacility: sorted(m), why, effect,
+        id, group, title, n: total(m), unit, byFacility: sorted(m), why, effect, ...AUDIT_RULES[id],
     })
     const issues: AuditIssue[] = [
         issue('species', 'Laboratory', 'Species entries that look wrong', flaggedSlides, 'positive slides',
@@ -216,7 +296,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
         issue('negativeVisit', 'Medicines', 'Antimalarials after a negative test only', negativeVisit, 'records',
             'An antimalarial on a visit whose malaria tests were all negative.', 'Not counted as treatment of a positive; worth checking for test or entry errors.'),
         issue('untreated', 'Visits and patients', 'Positive visits with no antimalarial recorded', untreated, 'positive visits',
-            'The medicine may not have been entered, or entered on another visit.', '"Antimalarial recorded" is lower than the true treatment rate; a repeat cannot be linked to a drug.'),
+            'The medicine may not have been entered, or entered on another visit.', '"Positive visits with an antimalarial recorded" is lower than the true treatment rate; a repeat cannot be linked to a drug.'),
         issue('sameDay', 'Visits and patients', 'Separate visits by one patient on the same day', sameDay, 'patient-days',
             'Usually the same visit entered twice.', 'Never counted as a repeat; may inflate test counts.'),
         issue('stock', 'Stock', 'Impossible stock-out values', stock, 'values', 'More stock-out days than the month has.', 'Left out of stock figures.'),
@@ -227,6 +307,7 @@ export function dataAudit(eng: Engine, uid: string, per: Period): DataAudit | nu
             id: 'multiFacility', group: 'Visits and patients', title: 'No patient seen at more than one facility', n: null, unit: '', byFacility: [],
             why: 'Patients who move between facilities appear to be registered again as new people instead of being found by search.',
             effect: 'A repeat at a second facility cannot be linked to the first positive.',
+            ...AUDIT_RULES.multiFacility,
         })
     return { issues, species, speciesFlagged }
 }

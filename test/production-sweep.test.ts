@@ -262,3 +262,8 @@ describe('chart, comparison and incidence display', () => {
         expect(incidenceBand(null)).toBeNull()
     })
 })
+
+it('the Worker module exports only functions and handlers (workerd refuses anything else at start-up)', async () => {
+    const mod = await import('../deploy/cloudflare/worker.js')
+    for (const [name, value] of Object.entries(mod)) expect(typeof value === 'function' || (name === 'default' && typeof value === 'object'), name).toBe(true)
+})
