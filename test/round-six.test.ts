@@ -130,3 +130,16 @@ it('distinguishes shivering from HIV and keeps the screening abbreviation', () =
     expect(withoutSensitive([symptom])).toEqual([symptom])
     expect(withoutSensitive([{dataElement:DE.testType,value:'HIV1/2'}])).toEqual([])
 })
+
+it('shows malaria in pregnancy as malaria while names are off, and says the history is incomplete', async () => {
+    const dx = (value: string) => [{ dataElement: DE.diagnosis, value }]
+    expect(withoutSensitive(dx('Malaria in Pregnancy'))).toEqual(dx('Malaria'))
+    expect(withoutSensitive(dx('Malaria,Malaria in Pregnancy,Pneumonia'))).toEqual(dx('Malaria,Pneumonia'))
+    expect(withoutSensitive([{ dataElement: DETAIL.dischargeDx, value: 'Malaria in Pregnancy,Known HIV' }])).toEqual([{ dataElement: DETAIL.dischargeDx, value: 'Malaria' }])
+    const { projectEvents } = await import('../deploy/cloudflare/worker.js')
+    const page = { events: [{ event: 'V1', programStage: STAGES.visit, orgUnit: 'F1', occurredAt: '2026-08-01', dataValues: dx('Malaria in Pregnancy') }] }
+    const params = new URLSearchParams({ trackedEntity: person })
+    expect(JSON.stringify(projectEvents(page, params))).not.toContain('Pregnancy')
+    expect(JSON.stringify(projectEvents(page, params, true))).toContain('Malaria in Pregnancy')
+    expect(readFileSync('src/ui/pages/Journeys.tsx', 'utf8')).toContain('sensitive conditions, tests and medicines are left out')
+})

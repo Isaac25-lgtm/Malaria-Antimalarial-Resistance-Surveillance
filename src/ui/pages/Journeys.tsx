@@ -396,7 +396,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                     )
                 })}
             </ol>
-            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Names are hidden. Dates, facilities and clinical details may still identify someone. Recorded diagnoses reflect the source register. MARS cannot confirm treatment failure.'}</p>
+            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Names are hidden, and sensitive conditions, tests and medicines are left out. Dates, facilities and clinical details may still identify someone. Recorded diagnoses reflect the source register. MARS cannot confirm treatment failure.'}</p>
         </Panel>
     )
 }

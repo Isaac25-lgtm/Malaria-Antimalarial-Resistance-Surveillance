@@ -3,7 +3,7 @@
 // the diagnosis, symptom, ward, test and medicine are dropped, not just the result. The gateway applies this before
 // anything reaches the browser; the app applies it again when it builds the history.
 // The static medicine list covers known codes. Other non-antimalarials require a resolved
-// option name before release. The proposed additions still need owner and clinical review.
+// option name before release. The owner accepted the wider list on 14 Dec 2026; clinical review is open.
 import { ANTIMALARIALS, DE, DETAIL, HIDDEN_RESULTS } from './eregisters'
 import codes from './sensitive-medicines.json'
 
@@ -48,6 +48,9 @@ interface Value {
     value?: string | number | null
 }
 
+/** Shown under a plainer name, so the malaria stays and the pregnancy does not (owner, 14 Dec 2026). */
+const GENERAL: Record<string, string> = { 'Malaria in Pregnancy': 'Malaria' }
+
 /** One event's values without the sensitive ones. A sensitive test or medicine keeps only its link to the visit. */
 export function withoutSensitive<T extends Value>(values: T[], names: ReadonlyMap<string, string> = NO_NAMES): T[] {
     const text = (id: string) => values.filter((v) => v.dataElement === id).map((v) => String(v.value ?? '').trim())
@@ -64,7 +67,7 @@ export function withoutSensitive<T extends Value>(values: T[], names: ReadonlyMa
             return SENSITIVE_TERMS.test(String(v.value)) ? [] : [v]
         }
         const all = String(v.value).split(',')
-        const kept = all.filter((x) => !SENSITIVE_TERMS.test(x))
-        return kept.length === all.length ? [v] : kept.length ? [{ ...v, value: kept.join(',') }] : []
+        const kept = [...new Set(all.filter((x) => !SENSITIVE_TERMS.test(x)).map((x) => GENERAL[x.trim()] ?? x))].join(',')
+        return kept === String(v.value) ? [v] : kept ? [{ ...v, value: kept }] : []
     })
 }

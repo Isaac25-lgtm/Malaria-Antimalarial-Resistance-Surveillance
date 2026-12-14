@@ -389,3 +389,13 @@ Keep the current categories pending owner and clinical review. Treat the followi
 - The presentation branch includes the candidate exclusions above for review. The previous substring rule also suppressed “Shivering” because it contains the letters HIV. The regression retains that symptom, still suppresses HIV1/2 and preserves the comma-bearing ENT ward. Unresolved medicine labels are omitted even when the metadata lookup fails. An unavailable lookup can therefore shorten the displayed history. The added gateway lookup is read-only and uses the same eRegisters session.
 - Synthetic tests cover a two-root history, omitted out-of-tree rows, a detached dose branch, missing sites, different visit and medicine facilities, 50-item batching, all six dispensing fields and the reason denominator. The Python reference regenerated all 36 place-period results and 28 pairs exactly.
 - No live credentials were provided. Authenticated history scope, the full current option lists, Ask, Office downloads and prior identified tabs were not independently exercised on production. Before merging, verify the new scoped history query with an authorized account, confirm option-name resolution, and compare aggregate counts for legitimate cross-facility histories. Record only totals and status codes. The new filter is a proposal for owner review. The clinical schedule questions and programme review of Ask notes remain open. No deployment or change of display mode was performed.
+
+### Live verification and owner decision (14 December 2026, after the audit)
+
+Run by Claude from this branch in a local gateway against eRegisters, read-only, with the Pader account.
+
+- **Scoped histories:** 120 patients, 629 events with and without the place, none lost. Three other districts returned 403. A request without a place returned 403.
+- **Medicine names:** resolved. 319 of 323 medicine entries still show. 12 of the 3,020 live codes contain characters the lookup does not accept, so they stay hidden; none is an antimalarial.
+- **Pages and downloads:** nine pages with no script errors, no person-record requests and no record links. Word, PowerPoint and Excel carried MARS IDs only.
+- **Not covered:** Ask MARS with DeepSeek (the key exists only on the live site) and a second account.
+- **Owner decisions:** the wider exclusion list is accepted. "Malaria in Pregnancy" shows as "Malaria" in histories while names are off. Exact dates stay for now. Aggregate pages are recommended for the presentation.
