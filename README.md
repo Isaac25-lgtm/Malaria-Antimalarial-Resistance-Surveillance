@@ -57,7 +57,7 @@ worth following up.
 | --- | --- |
 | **Overview** | Opens with **weekly malaria surveillance** for any place the eHMIS account can see (its own place and year pickers): the **malaria normal channel** (weekly confirmed cases from HMIS 033b against the same week in the 5 previous years), the districts or facilities in upsurge, the latest week's 033b figures, a **map of weekly incidence per 1,000 by district** and a **table of incidence over the last 5 weeks**. Scrolling down, the **MARS** section introduces resistance surveillance: patients positive again, their journeys, treatment and the data audit. Every figure and section has an ⓘ with its definition, formula and source. |
 | **Testing** | How many RDTs and blood slides (B/s), what share positive, by month and by facility? |
-| **Positive again** | Who tested positive again 7–28 days after an earlier positive, where, by which test, and was an antimalarial recorded the first time? Patients are listed **strongest evidence first** (below), with species, and can be filtered to **microscopy (B/s) clients**, B/s at the repeat visit, or RDT only. A second section compares repeats **by the drug given at the earlier positive** (AL, DHA-PPQ), by place and by month. |
+| **Positive again** | Who tested positive again 3–28 days after an earlier positive, where, by which test, and was an antimalarial recorded the first time? Patients are listed **strongest evidence first** (below), with species, and can be filtered to **microscopy (B/s) clients**, B/s at the repeat visit, or RDT only. A second section compares repeats **by the drug given at the earlier positive** (AL, DHA-PPQ), by place and by month. |
 | **Patient journeys** | A deep dive on each such patient: every visit, diagnosis, symptom, test, medicine (dose, prescribed, given) and admission, in date order; whether the antimalarial dose was a full course for the patient's weight; and what was happening at the facility at the time (stock-outs, positivity, other repeats) |
 | **Treatment & stock** | Was an antimalarial recorded for positive patients? Which ones? Was less given than prescribed? Which facilities ran out of AL or RDTs? |
 | **Map** | Where are the repeat positives (red = most, yellow = fewer, green = none) and where is positivity high, by sub-county or district? |
@@ -67,7 +67,10 @@ worth following up.
 | **Ask MARS** | Plain-language questions about the figures, answered from the dashboard with a link to the right page |
 
 Every patient appears under an anonymous ID (`MARS-XXXXXXXX`). Names appear only
-if identified display is switched on, which is meant for Ministry hosting.
+if identified display is switched on, which is meant for Ministry hosting. With names
+off, the link to the eRegisters record is removed and HIV, sexual and reproductive health,
+hepatitis, TB, mental health, epilepsy, substance use and violence entries are left out of
+patient histories before they reach the browser.
 
 ---
 

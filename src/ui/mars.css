@@ -88,6 +88,10 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .ev-tbl th:last-child,.ev-tbl td:last-child{width:70px}
 .ev-tbl td:first-child,.ev-tbl .ev-why{white-space:normal;overflow-wrap:anywhere}
 
+/* names off: a drawn, blurred bar where a name or personal detail would be (no text behind it) */
+.hidden-name{display:inline-block;width:96px;height:.8em;vertical-align:middle;border-radius:4px;filter:blur(2.5px);background:linear-gradient(90deg,#7c8da1 0 42%,transparent 42% 48%,#93a3b5 48%)}
+.j-list .hidden-name{margin-right:6px}
+
 /* identified display: names with sex, age and village; every person detail in the deep dive */
 .person{display:inline-flex;flex-direction:column;line-height:1.3}
 .person .t-meta{font-weight:400}

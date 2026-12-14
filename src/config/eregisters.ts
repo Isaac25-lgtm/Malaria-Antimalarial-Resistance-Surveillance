@@ -102,8 +102,8 @@ export const DETAIL = {
     frequency: 'drR97X1jrUl',
     duration: 'thCWPmyamn2',
 } as const
-/** Laboratory tests whose results are not shown in the deep dive (unrelated to malaria and sensitive). */
-export const HIDDEN_RESULTS = /hiv|human immunodeficiency|syphili|treponem|hepatitis|hb[sce]?ag|anti[- ]?hb|hbv|hcv|viral[- ]?load|cd[- ]?4|vdrl|tpha|rpr|gonorrh|gonococc|chlamydi|hpv|papilloma/i
+/** Sensitive laboratory tests, left out of a history while names are off. The wider list is in privacy.ts. */
+export const HIDDEN_RESULTS = /hiv|human immunodeficiency|syphili|treponem|hepatitis|hb[sce]?ag|anti[- ]?hb|hbv|hcv|viral[- ]?load|cd[- ]?[348]|vdrl|tpha|rpr|gonorrh|gonococc|chlamydi|hpv|papilloma/i
 
 /** Person attributes, requested ONLY when identified display is switched on. Verified on live records, 4 Dec 2026. */
 export const PERSON_ATTRIBUTES = {

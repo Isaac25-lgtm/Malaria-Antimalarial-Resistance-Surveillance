@@ -336,3 +336,13 @@ MARS builds its place list from the signed-in account's own org units (`loadUser
 
 - **By-ID dose route.** Each request now also names the account's own place (`orgUnit`, `orgUnitMode=DESCENDANTS`). That place is the top of the loaded place tree above the record's facility. The gateway refuses by-ID reads without both. eRegisters therefore checks the account's scope for that place on every dose read, the same check that refused other districts in the live Pader test (403). Records are batched by place. A record with no known place is not read.
 - **Duplicate dispensing lines.** Two identical antimalarial lines on one visit (same product, quantities, dose, times a day and days) leave the visit "not assessed: possible duplicate entry". Before, they were added together, so two half courses could pass as a full course. Different lines, such as a real split across strengths, are still added. Owner decision, 11 Dec 2026, following Round 5 question 2.
+
+## Names off for the presentation (14 December 2026)
+
+The owner asked for personal details to be blurred before the 15 December presentation. `MARS_IDENTIFIED` is now `"0"`.
+
+- **Names.** The gateway refuses every person record (403), so names, phone numbers and villages never reach the browser. Lists and histories show a blurred bar next to the anonymous ID. The bar is drawn: there is no text behind it to recover.
+- **Link to the named record.** "Open in eRegisters" appeared in both modes and opened the named record. It is now offered only when names are on.
+- **Sensitive history.** Only the results of sensitive tests were withheld before. HIV, sexual and reproductive health, hepatitis, TB and leprosy, mental health, epilepsy, substance use and violence entries are now left out entirely: diagnosis, symptom, ward, test and medicine (`src/config/privacy.ts`). The gateway applies this and the app applies it again. Checked against the complete live option lists for those fields. Figures are unchanged.
+- **Still shown.** Anonymous ID, facility, dates, age, weight and the remaining clinical history. This is pseudonymous data: someone who knows a patient's visit dates could still recognise them.
+- **Limits.** A non-malaria medicine can hint at a condition the list does not cover. Downloads made while names were on still contain names.
