@@ -91,7 +91,7 @@ export function ExportMenu() {
                     {item('docx', 'Word report', 'W', '#2B579A', 'findings, tables and this page\'s charts')}
                     {item('pptx', 'PowerPoint presentation', 'P', '#C43E1C', 'editable slides with native tables and charts')}
                     {item('xlsx', 'Excel workbook', 'X', '#217346', 'formatted tables + README')}
-                    <div className="em-note">{identified ? 'Patients are named in downloads: handle them as confidential.' : 'Patients appear only as anonymous IDs.'} Panels with a ⬇ button can be saved as pictures.</div>
+                    <div className="em-note">{identified ? 'Patients are named in downloads: handle them as confidential.' : 'Reports use MARS IDs. Exact dates and facilities may identify patients. Keep reports confidential.'} Panels with a ⬇ button can be saved as pictures.</div>
                     {err && <div className="em-note" style={{ color: '#b3261e' }}>{err}</div>}
                 </div>
             )}

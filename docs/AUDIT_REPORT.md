@@ -346,3 +346,56 @@ The owner asked for personal details to be blurred before the 15 December presen
 - **Sensitive history.** Only the results of sensitive tests were withheld before. HIV, sexual and reproductive health, hepatitis, TB and leprosy, mental health, epilepsy, substance use and violence entries are now left out entirely: diagnosis, symptom, ward, test and medicine (`src/config/privacy.ts`). The gateway applies this and the app applies it again. Checked against the complete live option lists for those fields. Figures are unchanged.
 - **Still shown.** Anonymous ID, facility, dates, age, weight and the remaining clinical history. This is pseudonymous data: someone who knows a patient's visit dates could still recognise them.
 - **Limits.** A non-malaria medicine can hint at a condition the list does not cover. Downloads made while names were on still contain names.
+
+## Round 6
+
+**14 December 2026 — presentation decision.** Use aggregate views with small cells reviewed and a synthetic patient for any walkthrough. Keep names off. Sign out of every previously identified session, close old tabs and use a fresh browser profile. Keep old downloads, network tools and notifications off the projected screen. The public configuration returned `identified: false`. This review started from `d458a9b`, application code `b8fcae7`. References below point to the starting revision.
+
+### A. Presentation and scope
+
+| Priority | Reproduction and impact | Correction or decision |
+| --- | --- | --- |
+| High | Open a repeat or generate a report with one synthetic repeat. A stable MARS ID, exact days, facility and clinical context can identify someone familiar to the audience. The timeline adds age, weight and admission details. Panel images reproduce visible content. The export menu and Word introduction imply anonymity. `src/export/model.ts:127`, `src/export/ExportMenu.tsx:94`, `src/export/docx.ts:17`, `src/ui/pages/Journeys.tsx:331`. | Warn about linkability and confidential handling. Owner decision on month-only dates, broader geography, age bands, suppression of rare combinations and aggregate-only downloads. Leave dates and counts intact for this audit. |
+| High | A tab opened before the switch can retain patient details already loaded. Configuration is read at startup, and a deployment cannot retract downloaded files or previously painted screens. `src/App.tsx:85`, `src/data/people.ts:78`, `src/ui/people.tsx:13`. | Use a fresh session. A newly opened names-off view gates names, name search, attributes, record links and export labels. The encrypted cache stores linkable test and dispensing records, not journey attributes. Browser storage, the network inspector and an unlocked account are outside the audience boundary. |
+| High, authorization unverified | The history query lacks the place required by the dose query. A mock accepts an unscoped request. No evidence here establishes cross-account access on the upstream. Raw upstream errors could also appear on screen. `deploy/cloudflare/worker.js:118`, `src/data/loader.ts:424`, `src/ui/pages/Journeys.tsx:283`. | Require explicit descendant scope, combine authorized roots, verify returned facilities against the loaded tree and give a generic failure message. Keep distinct cross-district visits within scope. Check real Tracker behavior before release. |
+| Medium | A known patient ID can be matched to the deterministic unsalted MARS ID. The tracker reference travels in a request URL. Navigation hashes contain page names. `src/data/transform.ts` (anonId), `src/ui/store.tsx:137`, `src/data/loader.ts:425`. | Keep the approved stable ID for internal linkage. A per-presentation alias would reduce linkage across presentations. Ask echoes what the presenter types locally. Use only aggregate questions, including in search boxes. |
+
+### B. Sensitive history
+
+**High.** At `src/config/privacy.ts:47`, a new medicine code survives the static list. At `src/ui/pages/Journeys.tsx:118`, a failed name lookup displays the code. A sensitive result under an innocuous test heading can also survive. Resolve non-antimalarial options before gateway release, omit unresolved drugs and filter sensitive result text at both layers. Keep recognized antimalarials. The live catalogue was unavailable for independent enumeration. Tests of selected options cannot certify completeness.
+
+**High, owner decision.** “Malaria in Pregnancy” reveals pregnancy and is explicitly protected by the malaria rule (`src/config/eregisters.ts:28`, `test/privacy.test.ts:36`). Preserve the record and consider displaying “Malaria” for a presentation. A redacted event can still leave flags, date, facility, observations or a gap in a timeline (`src/ui/pages/Journeys.tsx:133`). Those clues can suggest omitted context but cannot establish a diagnosis. Use synthetic histories.
+
+Keep the current categories pending owner and clinical review. Treat the following as privacy choices. A medicine alone cannot establish the condition for which it was prescribed.
+
+- Suppress benzhexol, benztropine, clonazepam, zolpidem, flunitrazepam and tetrabenazine in presentation histories because of possible neurological or psychiatric inference. Include oxytocin, carboprost, dinoprostone and progesterone products for reproductive privacy.
+- Linezolid, fluconazole and co-trimoxazole have multiple uses. Their presence must never be described as proof of TB or HIV. For the presentation I favour excluding all three given the available contextual clues. Keep the clinical record intact upstream.
+- Include pregnancy complications and cervical and urogenital cancers under reproductive privacy. Include mpox and monkeypox for stigma and rarity. Review these additions before merging. Avoid substring matches that suppress unrelated terms. Preserve the complete “Ear, Nose and Throat (ENT)” ward and malaria options.
+- A stronger future presentation mode would show only approved malaria fields. A growing exclusion list cannot cover every new option, free-text spelling or combination of observations.
+
+### C. PR #19
+
+**Medium.** A medicine linked to a visit at a different facility inherits the visit's place in `src/engine/dosing.ts:199`. Use each medicine's own facility. The dose loader groups distinct IDs by place in batches of 50 and skips unresolved facilities. Selecting roots must avoid a synthetic combined parent and orphaned branches. `src/ui/dose.tsx:29`, `src/data/doseDetails.ts:37`. The gateway validates the place and mode, while eRegisters authorizes the actual read.
+
+**Duplicate dispensing.** The check at `src/engine/dosing.ts:115` compares the product, both quantities, dose, frequency and days after excluding explicit zero. Different valid lines can contribute together. Other eligibility rules still apply. Check each field separately and reconcile each group's assessed and unassessed counts.
+
+### D. Recorded diagnoses
+
+**Low.** `src/ui/pages/Journeys.tsx:93` fills a three-entry malaria subset with no display or calculation consumer. The full diagnosis list appears directly at line 342. Severe malaria and the four suspected treatment-failure options remain visible. Attribute diagnosis wording explicitly to eRegisters so that a clinician's suspicion cannot be mistaken for a MARS conclusion. No change to repeat criteria or evidence order.
+
+### Verification and handoff
+
+- The synthetic Office test generates a Word document, PowerPoint deck and Excel workbook, unpacks each file and checks its XML and relationships. Each contains the expected MARS alias. No raw synthetic patient identifier or tracked-entity link appeared. The report author is the signed-in user. The journey panel disables image export, and Word excludes private panels. Other panel images can include visible cells. Use a synthetic example for any individual-level material.
+- The presentation branch includes the candidate exclusions above for review. The previous substring rule also suppressed “Shivering” because it contains the letters HIV. The regression retains that symptom, still suppresses HIV1/2 and preserves the comma-bearing ENT ward. Unresolved medicine labels are omitted even when the metadata lookup fails. An unavailable lookup can therefore shorten the displayed history. The added gateway lookup is read-only and uses the same eRegisters session.
+- Synthetic tests cover a two-root history, omitted out-of-tree rows, a detached dose branch, missing sites, different visit and medicine facilities, 50-item batching, all six dispensing fields and the reason denominator. The Python reference regenerated all 36 place-period results and 28 pairs exactly.
+- No live credentials were provided. Authenticated history scope, the full current option lists, Ask, Office downloads and prior identified tabs were not independently exercised on production. Before merging, verify the new scoped history query with an authorized account, confirm option-name resolution, and compare aggregate counts for legitimate cross-facility histories. Record only totals and status codes. The new filter is a proposal for owner review. The clinical schedule questions and programme review of Ask notes remain open. No deployment or change of display mode was performed.
+
+### Live verification and owner decision (14 December 2026, after the audit)
+
+Run by Claude from this branch in a local gateway against eRegisters, read-only, with the Pader account.
+
+- **Scoped histories:** 120 patients, 629 events with and without the place, none lost. Three other districts returned 403. A request without a place returned 403.
+- **Medicine names:** resolved. 319 of 323 medicine entries still show. 12 of the 3,020 live codes contain characters the lookup does not accept, so they stay hidden; none is an antimalarial.
+- **Pages and downloads:** nine pages with no script errors, no person-record requests and no record links. Word, PowerPoint and Excel carried MARS IDs only.
+- **Not covered:** Ask MARS with DeepSeek (the key exists only on the live site) and a second account.
+- **Owner decisions:** the wider exclusion list is accepted. "Malaria in Pregnancy" shows as "Malaria" in histories while names are off. Exact dates stay for now. Aggregate pages are recommended for the presentation.

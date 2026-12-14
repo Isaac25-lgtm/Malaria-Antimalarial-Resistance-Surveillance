@@ -196,9 +196,13 @@ export function firstVisitDoses(
         g.people++
         const v = r.from.v
         const meds = v ? eng.medsByVisit.get(v) || [] : []
-        if (v) for (const id of [v, ...meds.map((m) => m.id)]) {
-            out.ids.push(id)
-            out.places[id] = r.from.ou
+        if (v) {
+            out.ids.push(v)
+            out.places[v] = r.from.ou
+            for (const medicine of meds) {
+                out.ids.push(medicine.id)
+                out.places[medicine.id] = medicine.ou
+            }
         }
         let dose: DoseResult
         if (!v) dose = { status: 'unassessed', reason: 'no visit linked' }

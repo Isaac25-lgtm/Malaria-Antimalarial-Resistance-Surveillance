@@ -66,7 +66,7 @@ export interface Visit {
 const SHOWN = new Set<string>([...Object.values(DE), ...Object.values(DETAIL)].filter((x) => x !== DETAIL.nutrition))
 
 export function buildVisits(recorded: RawEvent[], eng: Engine, person: string, showAll = false): Visit[] {
-    const events = showAll ? recorded : recorded.map((e) => ({ ...e, dataValues: withoutSensitive(e.dataValues || []) }))
+    const events = showAll ? recorded : recorded.map((e) => ({ ...e, dataValues: withoutSensitive(e.dataValues || [], medNames) }))
     const by = new Map<string, Visit>()
     const encounters = new Map(eng.encounters.filter(e => e.p === person).map(e => [e.key, e]))
     const gaps = new Map(eng.repeats.filter(r => r.p === person).map(r => [r.second.key, r.gap]))
@@ -272,7 +272,7 @@ export function RecordLink({ person, orgUnit, identified }: { person: string; or
 
 function Timeline({ person, identified }: { person: string; identified: boolean }) {
     const engine = useDataEngine()
-    const { ds, eng } = useStore()
+    const { ds, eng, scope } = useStore()
     const [events, setEvents] = useState<(RawEvent & { programStage?: string })[] | null>(null)
     const [, setPeopleVersion] = useState(0)
     const [err, setErr] = useState('')
@@ -280,7 +280,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
         const ac = new AbortController()
         setEvents(null)
         setErr('')
-        loadJourney(engine as any, person, ac.signal)
+        loadJourney(engine as any, person, scope.roots.map(root => root.id), ds.units, ac.signal)
             .then(async (evs) => {
                 const codes = [...new Set(evs.flatMap((e) => (e.dataValues || []).filter((x) => x.dataElement === DE.medicine).map((x) => String(x.value || '').trim())))].filter((c) => c && !medNames.has(c))
                 if (codes.length) {
@@ -288,18 +288,18 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                         const r = await (engine as any).query({ o: { resource: 'options', params: { filter: [`optionSet.id:eq:${MEDICINE_OPTION_SET}`, `code:in:[${codes.join(',')}]`], fields: 'code,name', paging: false } } }, { signal: ac.signal })
                         for (const o of r.o.options || []) medNames.set(o.code, o.name)
                     } catch {
-                        /* names stay as product codes */
+                        /* Anonymous histories omit unresolved medicines. */
                     }
                 }
                 if (!ac.signal.aborted) setEvents(evs)
             })
-            .catch((e) => !ac.signal.aborted && setErr(e?.message || 'The journey could not be loaded.'))
+            .catch(() => !ac.signal.aborted && setErr('The journey could not be loaded for the assigned places.'))
         if (identified && !personOf(person))
             loadPeople(engine as any, [person], ds.today, ac.signal)
                 .then((n) => n && !ac.signal.aborted && setPeopleVersion((v) => v + 1))
                 .catch(() => {})
         return () => ac.abort()
-    }, [person, engine, identified, ds.today])
+    }, [person, engine, identified, ds.today, ds.units, scope.roots])
     const visits = useMemo(() => events ? buildVisits(events, eng, person, identified) : [], [events, eng, person, identified])
     useEffect(() => {
         if (!identified || elementNames.size) return
@@ -339,7 +339,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                                     </div>
                                 )}
                                 {v.symptoms.length > 0 && <div className="t-other">Signs and symptoms: {v.symptoms.join(', ')}</div>}
-                                {v.dx.length > 0 && <div>Diagnosis: {v.dx.join(', ')}</div>}
+                                {v.dx.length > 0 && <div>Diagnosis recorded in eRegisters: {v.dx.join(', ')}</div>}
                                 {v.tests.map((t, i) => (
                                     <div key={i} className={t.r === 'pos' ? 't-pos' : ''}>
                                         {t.m === 'rdt' ? 'RDT' : t.m === 'bs' ? 'Microscopy (B/s)' : 'PCR'}: <b>{RES[t.r]}</b>
@@ -370,7 +370,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                                         {v.admission.admitted ? ` on ${dayLabel(v.admission.admitted)}` : ''}
                                         {v.admission.discharged ? `, discharged ${dayLabel(v.admission.discharged)}` : ''}
                                         {v.admission.status ? ` · ${v.admission.status.replace(/^[A-Z] - /, '')}` : ''}
-                                        {v.admission.dx.length ? ` · discharge diagnosis: ${v.admission.dx.join(', ')}` : ''}
+                                        {v.admission.dx.length ? ` · discharge diagnosis recorded in eRegisters: ${v.admission.dx.join(', ')}` : ''}
                                         {v.admission.transfusion === 'Yes' ? ' · needed a blood transfusion' : ''}
                                     </div>
                                 )}
@@ -396,7 +396,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                     )
                 })}
             </ol>
-            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Names and sensitive conditions, tests and medicines are left out of this history.'}</p>
+            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Names are hidden, and sensitive conditions, tests and medicines are left out. Dates, facilities and clinical details may still identify someone. Recorded diagnoses reflect the source register. MARS cannot confirm treatment failure.'}</p>
         </Panel>
     )
 }

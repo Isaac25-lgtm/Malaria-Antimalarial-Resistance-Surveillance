@@ -137,7 +137,7 @@ it('requires upstream totals and retrieves all pages of a patient journey', asyn
         const offset = (Number(params?.page ?? 1) - 1) * limit
         return { r: { pager: { total: rows.length, pageCount: Math.ceil(rows.length / limit) }, instances: rows.slice(offset, offset + limit) } }
     } }
-    expect(await loadJourney(eng, 'synthetic')).toHaveLength(rows.length)
+    expect(await loadJourney(eng, 'synthetic', ['F1'], makeDataset(UNITS, []).units)).toHaveLength(rows.length)
 })
 
 it('counts stock reporting independently for each commodity', async () => {

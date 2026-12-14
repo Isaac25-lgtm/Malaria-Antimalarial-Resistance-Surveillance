@@ -2,15 +2,17 @@
 // HIV, sexual and reproductive health, hepatitis, TB and leprosy, mental health, epilepsy, substance use and violence:
 // the diagnosis, symptom, ward, test and medicine are dropped, not just the result. The gateway applies this before
 // anything reaches the browser; the app applies it again when it builds the history.
-// Checked against the full live option lists on 14 Dec 2026 (476 diagnoses, 129 symptoms, 21 wards, 131 tests and
-// 3,020 medicines). Medicines are recorded as codes, so their codes are listed in sensitive-medicines.json; the name
-// pattern below produced that list and also catches a medicine added to eRegisters later.
-import { DE, DETAIL, HIDDEN_RESULTS } from './eregisters'
+// The static medicine list covers known codes. Other non-antimalarials require a resolved
+// option name before release. The owner accepted the wider list on 14 Dec 2026; clinical review is open.
+import { ANTIMALARIALS, DE, DETAIL, HIDDEN_RESULTS } from './eregisters'
 import codes from './sensitive-medicines.json'
 
 const pattern = (...parts: string[]) => new RegExp([HIDDEN_RESULTS.source, ...parts].join('|'), 'i')
 
 export const SENSITIVE_TERMS = pattern(
+    String.raw`domestic violence|intimate partner|assault|\brape\b|sexual abuse|mpox|monkey\s*pox`,
+    String.raw`(?:cervi(?:cal|x)|urogenital|genitourinary|prostate|ovarian|vulva|uterine).*(?:cancer|carcinoma|malignan)|(?:cancer|carcinoma|malignan).*(?:cervix|urogenital|genitourinary|prostate|ovar|vulva|uterus)`,
+    String.raw`^(?!\s*malaria in pregnancy\s*$).*(?:pregnan|obstetric|antenatal|postpartum|eclampsia|miscarriage|ectopic gestation)`,
     String.raw`kaposi|crypt+oc+oc+al|india ink|(oral|vaginal) candid|sexual|urethral|genital ulcer|penile`,
     String.raw`vaginal discharge|\bhvs\b|bartholin|pelvic inflam|herpes|erectile|gender|abortion`,
     String.raw`obstetric fistula|missed periods|pregnancy test|child abuse|suicid|self[- ]?harm|overdose`,
@@ -22,6 +24,8 @@ export const SENSITIVE_TERMS = pattern(
     String.raw`truenat|plus life|\bmdr\b|rifampicin|drug susceptib|lepro|slit skin`,
 )
 export const SENSITIVE_MEDICINE_NAMES = pattern(
+    String.raw`benzhexol|trihexyphenidyl|benztropine|benzatropine|clonazepam|zolpidem|flunitrazepam|tetrabenazine`,
+    String.raw`linezolid|fluconazole|co[- ]?trimoxazole|sulfamethoxazole|sulphamethoxazole|oxytocin|carboprost|dinoprostone|progesterone`,
     String.raw`abacavir|lamivudin|zidovudin|stavudin|tenofovir|efaviren|nevirapin|dolutegrav|bictegrav|lopinav`,
     String.raw`ritonav|atazanav|darunav|emtricit|raltegrav|etravir|rilpivir|cabotegrav|dapivir|lenacapav`,
     String.raw`entecav|sofosbuv|daclatasv|velpatasv|ribavirin|c(i|y)clovir|flucytosin|amphotericin|rifampi`,
@@ -37,21 +41,33 @@ export const SENSITIVE_MEDICINE_NAMES = pattern(
 )
 export const SENSITIVE_MEDICINES: ReadonlySet<string> = new Set(codes)
 
+const NO_NAMES = new Map<string, string>()
 const LISTS = new Set<string>([DE.diagnosis, DETAIL.dischargeDx, DETAIL.symptoms, DETAIL.ward])
 interface Value {
     dataElement: string
     value?: string | number | null
 }
 
+/** Shown under a plainer name, so the malaria stays and the pregnancy does not (owner, 14 Dec 2026). */
+const GENERAL: Record<string, string> = { 'Malaria in Pregnancy': 'Malaria' }
+
 /** One event's values without the sensitive ones. A sensitive test or medicine keeps only its link to the visit. */
-export function withoutSensitive<T extends Value>(values: T[]): T[] {
+export function withoutSensitive<T extends Value>(values: T[], names: ReadonlyMap<string, string> = NO_NAMES): T[] {
     const text = (id: string) => values.filter((v) => v.dataElement === id).map((v) => String(v.value ?? '').trim())
-    if (text(DE.testType).some((t) => SENSITIVE_TERMS.test(t)) || text(DE.medicine).some((c) => SENSITIVE_MEDICINES.has(c)))
+    if (text(DE.testType).some((t) => SENSITIVE_TERMS.test(t)) || text(DE.medicine).some(code => {
+        if (Object.prototype.hasOwnProperty.call(ANTIMALARIALS, code)) return false
+        const name = names.get(code)?.trim()
+        return SENSITIVE_MEDICINES.has(code) || !name || SENSITIVE_MEDICINE_NAMES.test(name)
+    }))
         return values.filter((v) => v.dataElement === DE.parent)
     return values.flatMap((v) => {
-        if (!LISTS.has(v.dataElement) || v.value == null) return [v]
+        if (v.value == null) return [v]
+        if (!LISTS.has(v.dataElement)) {
+            if (v.dataElement === DE.parent || v.dataElement === DE.medicine) return [v]
+            return SENSITIVE_TERMS.test(String(v.value)) ? [] : [v]
+        }
         const all = String(v.value).split(',')
-        const kept = all.filter((x) => !SENSITIVE_TERMS.test(x))
-        return kept.length === all.length ? [v] : kept.length ? [{ ...v, value: kept.join(',') }] : []
+        const kept = [...new Set(all.filter((x) => !SENSITIVE_TERMS.test(x)).map((x) => GENERAL[x.trim()] ?? x))].join(',')
+        return kept === String(v.value) ? [v] : kept ? [{ ...v, value: kept }] : []
     })
 }

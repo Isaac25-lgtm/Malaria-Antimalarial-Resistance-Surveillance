@@ -52,7 +52,7 @@ describe('the gateway', async () => {
     afterEach(() => vi.unstubAllGlobals())
     const journey = async (on: string) => {
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pager: { total: history.length }, instances: history })))
-        const params = new URLSearchParams({ program: 'ueBhWkWll5v', trackedEntity: 'Synthetic01', fields: 'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' })
+        const params = new URLSearchParams({ orgUnit: 'District001', orgUnitMode: 'DESCENDANTS', program: 'ueBhWkWll5v', trackedEntity: 'Synthetic01', fields: 'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' })
         const r = await worker.fetch(new Request('https://mars.example/api/tracker/events?' + params), { MARS_IDENTIFIED: on })
         expect(r.status).toBe(200)
         return r.text()

@@ -420,9 +420,30 @@ export async function loadShapes(eng: DataEngineLike, district: string, signal?:
     return out
 }
 
-/** All events of one person (patient journey), on demand. Event envelopes only: no names or contact details. */
-export async function loadJourney(eng: DataEngineLike, person: string, signal?: AbortSignal): Promise<RawEvent[]> {
-    const r = await pullEvents(eng, { program: PROGRAM, trackedEntity: person, fields: 'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' }, signal)
-    if (!r.complete) throw new Error('The complete patient journey could not be verified. Reopen the patient to retry.')
-    return r.rows
+export function assignedRoot(units: Dataset['units'], roots: readonly string[], ou: string | undefined): string | undefined {
+    let unit = ou ? units[ou] : undefined
+    while (unit && unit.id !== '__mine__') {
+        if (roots.includes(unit.id)) return unit.id
+        const parent = unit.parent ? units[unit.parent] : undefined
+        if (!parent || parent.level >= unit.level) return undefined
+        unit = parent
+    }
+    return undefined
+}
+
+// Read one assigned subtree at a time. A missing page invalidates the combined history.
+export async function loadJourney(eng: DataEngineLike, person: string, roots: string[], units: Dataset['units'], signal?: AbortSignal): Promise<RawEvent[]> {
+    const rows = new Map<string, RawEvent>()
+    for (const orgUnit of new Set(roots)) {
+        if (!units[orgUnit] || orgUnit === '__mine__') throw new Error('Journey scope unavailable')
+        const result = await pullEvents(eng, {
+            program: PROGRAM, trackedEntity: person, orgUnit, orgUnitMode: 'DESCENDANTS',
+            fields: 'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]',
+        }, signal)
+        if (!result.complete) throw new Error('The complete patient journey could not be verified. Reopen the patient to retry.')
+        for (const event of result.rows) {
+            if (assignedRoot(units, [orgUnit], event.orgUnit)) rows.set(event.event, event)
+        }
+    }
+    return [...rows.values()]
 }

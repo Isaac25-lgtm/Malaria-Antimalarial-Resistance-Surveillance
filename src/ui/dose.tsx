@@ -1,6 +1,7 @@
 // Under-dosing at the first positive visit, for the Overview and Positive again pages (owner, 10 Dec 2026).
 import { useDataEngine } from '@dhis2/app-runtime'
 import { useEffect, useMemo, useState } from 'react'
+import { assignedRoot } from '../data/loader'
 import { loadDoseDetails, medDose, visitDose } from '../data/doseDetails'
 import { DOSE_REASON_TEXT, firstVisitDoses, type DoseGroup, type DoseReason, type FirstVisitDoses } from '../engine/dosing'
 import type { Period } from '../engine/types'
@@ -10,7 +11,7 @@ import { useStore } from './store'
 
 /** The dose check for a place and period; loads the visit details it needs (progress 0–1, or null when done). */
 export function useFirstVisitDoses(uid: string, per: Period): { d: FirstVisitDoses | null; progress: number | null; failed: boolean } {
-    const { eng, ds } = useStore()
+    const { eng, ds, scope } = useStore()
     const engine = useDataEngine()
     const [version, setVersion] = useState(0)
     const [progress, setProgress] = useState<number | null>(null)
@@ -27,18 +28,13 @@ export function useFirstVisitDoses(uid: string, per: Period): { d: FirstVisitDos
         const ac = new AbortController()
         setFailed(false)
         setProgress(0)
-        // the account's own place above each record's facility (the top of the loaded place tree)
-        const rootOf = (ou: string | undefined) => {
-            let u = ou ? ds.units[ou] : undefined
-            while (u?.parent && u.parent !== '__mine__' && ds.units[u.parent]) u = ds.units[u.parent]
-            return u?.id
-        }
-        loadDoseDetails(engine as any, d.ids, (id) => rootOf(d.places[id]), (x) => !ac.signal.aborted && setProgress(x), ac.signal)
+        const roots = scope.roots.map(root => root.id)
+        loadDoseDetails(engine as any, d.ids, id => assignedRoot(ds.units, roots, d.places[id]), (x) => !ac.signal.aborted && setProgress(x), ac.signal)
             .then(() => !ac.signal.aborted && (setProgress(null), setVersion((v) => v + 1)))
             .catch(() => !ac.signal.aborted && (setProgress(null), setFailed(true)))
         return () => ac.abort()
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key])
+    }, [key, ds.units, scope.roots])
     return { d, progress, failed }
 }
 
