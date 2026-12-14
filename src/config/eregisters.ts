@@ -103,7 +103,7 @@ export const DETAIL = {
     duration: 'thCWPmyamn2',
 } as const
 /** Sensitive laboratory tests, left out of a history while names are off. The wider list is in privacy.ts. */
-export const HIDDEN_RESULTS = /hiv|human immunodeficiency|syphili|treponem|hepatitis|hb[sce]?ag|anti[- ]?hb|hbv|hcv|viral[- ]?load|cd[- ]?[348]|vdrl|tpha|rpr|gonorrh|gonococc|chlamydi|hpv|papilloma/i
+export const HIDDEN_RESULTS = /hiv(?!er(?:ing|s|ed)?\b)|human immunodeficiency|syphili|treponem|hepatitis|hb[sce]?ag|anti[- ]?hb|hbv|hcv|viral[- ]?load|cd[- ]?[348]|vdrl|tpha|rpr|gonorrh|gonococc|chlamydi|hpv|papilloma/i
 
 /** Person attributes, requested ONLY when identified display is switched on. Verified on live records, 4 Dec 2026. */
 export const PERSON_ATTRIBUTES = {

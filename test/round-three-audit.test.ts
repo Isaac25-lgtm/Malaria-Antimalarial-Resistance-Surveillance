@@ -30,11 +30,11 @@ it('retains an admission without a diagnosis and follows an explicit link to an 
     const v = buildVisits([
         { event: 'V', orgUnit: 'F1', occurredAt: '2026-07-01', programStage: STAGES.visit, dataValues: dv({ [DETAIL.ward]: 'Synthetic ward', [DETAIL.age]: '10.005' }) },
         { event: 'L', orgUnit: 'F1', occurredAt: '2026-07-02', programStage: STAGES.lab, dataValues: dv({ [DE.testType]: 'Malaria Test RDT' }) },
-        { event: 'M', orgUnit: 'F2', occurredAt: '2026-07-03', programStage: STAGES.medicine, dataValues: dv({ [DE.parent]: 'L', [DE.medicine]: 'sample' }) },
+        { event: 'M', orgUnit: 'F2', occurredAt: '2026-07-03', programStage: STAGES.medicine, dataValues: dv({ [DE.parent]: 'L', [DE.medicine]: 'M04A03501A730E' }) },
     ], eng, 'A')
     expect(v.map(x => x.key)).toEqual(['V','test:L'])
     expect(v[0].ageRecorded).toBe('10.005')
-    expect(v[1]).toMatchObject({ ou: 'F1', d: '2026-07-02', meds: [{ code: 'sample' }] })
+    expect(v[1]).toMatchObject({ ou: 'F1', d: '2026-07-02', meds: [{ code: 'M04A03501A730E' }] })
 })
 it('withholds dose interpretation for unspecified dispensing units and unverified extreme weights', () => {
     const name = ANTIMALARIALS.M04A03501A730E
@@ -117,7 +117,7 @@ it.each([
     ]
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pager:{total:3},instances:values })))
     try {
-        const params = new URLSearchParams({ program:'ueBhWkWll5v', trackedEntity:'Synthetic01', fields:'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' })
+        const params = new URLSearchParams({ orgUnit: 'District001', orgUnitMode: 'DESCENDANTS', program:'ueBhWkWll5v', trackedEntity:'Synthetic01', fields:'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' })
         const response = await worker.fetch(new Request('https://mars.example/api/tracker/events?' + params), { MARS_IDENTIFIED:identified })
         expect(response.status).toBe(200)
         const body = await response.text()

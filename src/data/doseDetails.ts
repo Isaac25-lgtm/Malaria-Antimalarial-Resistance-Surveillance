@@ -40,7 +40,10 @@ export async function loadDoseDetails(eng: DataEngineLike, ids: string[], placeO
     const byPlace = new Map<string, string[]>()
     for (const id of new Set(ids)) {
         const place = id && !doseKnown(id) ? placeOf(id) : undefined
-        if (place) byPlace.set(place, [...(byPlace.get(place) || []), id])
+        if (!place) continue
+        const group = byPlace.get(place)
+        if (group) group.push(id)
+        else byPlace.set(place, [id])
     }
     const batches: { place: string; ids: string[] }[] = []
     for (const [place, list] of byPlace) for (let i = 0; i < list.length; i += BATCH) batches.push({ place, ids: list.slice(i, i + BATCH) })

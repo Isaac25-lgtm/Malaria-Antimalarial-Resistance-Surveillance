@@ -15,8 +15,8 @@ import { notesForPrompt } from '../../src/ai/askNotes.ts'
 //           is switched on (MARS_IDENTIFIED=1). Then one person, or up to 50 listed people with exact parameters
 //           (their attributes only), may be read. Events never carry names.
 // Blocked:  every other write (data values, events, enrollments, metadata, users, ...): 403.
-import { ANTIMALARIALS, DE, DETAIL, HMIS105, MALARIA_TESTS, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
-import { withoutSensitive } from '../../src/config/privacy.ts'
+import { ANTIMALARIALS, DE, DETAIL, HMIS105, MALARIA_TESTS, MEDICINE_OPTION_SET, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
+import { SENSITIVE_MEDICINES, withoutSensitive } from '../../src/config/privacy.ts'
 import { EHMIS_ITEMS, EHMIS_ORIGIN, POPULATION } from '../../src/config/ehmis.ts'
 
 const UPSTREAM = 'https://eregisters.health.go.ug'
@@ -115,7 +115,8 @@ function eventsAllowed(params) {
     for (const key of params.keys()) if (!allowed.has(key) || params.getAll(key).length !== 1) return false
     if (params.get('program') !== PROGRAM || !eventFields.has(params.get('fields'))) return false
     const person = params.get('trackedEntity')
-    if (person) return uid.test(person) && !params.has('programStage') && !params.has('filter')
+    if (params.has('trackedEntity')) return uid.test(person || '') && !params.has('programStage') && !params.has('filter')
+        && uid.test(params.get('orgUnit') || '') && params.get('orgUnitMode') === 'DESCENDANTS'
     const stage = params.get('programStage')
     const filter = params.get('filter') || ''
     return uid.test(params.get('orgUnit') || '') && params.get('orgUnitMode') === 'DESCENDANTS' &&
@@ -154,7 +155,7 @@ const districtFields = {
 // Apply the projection before the response enters browser memory. Anonymous display: a journey keeps only the fields
 // MARS shows, without sensitive conditions, tests and medicines (privacy.ts). Identified display (owner, 4 Dec 2026: "dont strip anything"): a
 // journey keeps every recorded value. District pulls always keep only the fields MARS calculates with (size and cache).
-export function projectEvents(page, params, showAll = false) {
+export function projectEvents(page, params, showAll = false, medicineNames = new Map()) {
     const journey = params.has('trackedEntity')
     if (params.has('events')) {
         const requested = new Set(params.get('events').split(','))
@@ -179,7 +180,7 @@ export function projectEvents(page, params, showAll = false) {
         if (params.get('fields') === 'event') return event
         const stage = journey ? e.programStage : params.get('programStage')
         const fields = (journey ? journeyFields : districtFields)[stage]
-        const values = journey && !showAll ? withoutSensitive(e.dataValues ?? []) : e.dataValues ?? []
+        const values = journey && !showAll ? withoutSensitive(e.dataValues ?? [], medicineNames) : e.dataValues ?? []
         const types = values.filter(d => d.dataElement === DE.testType)
         const type = types.length === 1 ? String(types[0].value || '').trim() : ''
         return { ...event, ...(journey ? { programStage: stage } : { trackedEntity: e.trackedEntity }),
@@ -195,6 +196,37 @@ export function projectEvents(page, params, showAll = false) {
     }
     for (const key of ['instances','events']) if (Array.isArray(page[key])) out[key] = page[key].map(project)
     return out
+}
+
+// Resolve unfamiliar products against the option set before releasing any linked codes.
+// Only catalogue codes are included in this lookup. Failed batches remain hidden.
+async function journeyMedicines(page, headers) {
+    const codes = new Set()
+    for (const event of [...(page.events || []), ...(page.instances || [])]) {
+        for (const field of event.dataValues || []) {
+            if (field.dataElement !== DE.medicine) continue
+            const code = String(field.value ?? '').trim()
+            if (/^[A-Za-z0-9_-]{1,64}$/.test(code) && !Object.hasOwn(ANTIMALARIALS, code) && !SENSITIVE_MEDICINES.has(code)) codes.add(code)
+        }
+    }
+    const names = new Map()
+    const list = [...codes]
+    for (let i = 0; i < list.length; i += 50) {
+        const batch = list.slice(i, i + 50)
+        const query = new URLSearchParams({ fields: 'code,name', paging: 'false' })
+        query.append('filter', 'optionSet.id:eq:' + MEDICINE_OPTION_SET)
+        query.append('filter', 'code:in:[' + batch.join(',') + ']')
+        try {
+            const response = await fetch(UPSTREAM + '/api/options?' + query, { headers, redirect: 'manual' })
+            if (!response.ok) continue
+            for (const option of (await response.json()).options || []) {
+                if (batch.includes(option.code) && typeof option.name === 'string') names.set(option.code, option.name)
+            }
+        } catch {
+            // A missing product label must never fall back to a raw code.
+        }
+    }
+    return names
 }
 
 async function proxy(request, env) {
@@ -240,7 +272,9 @@ async function proxy(request, env) {
     out.set('cache-control', 'no-store')
     out.set('x-robots-tag', 'noindex, nofollow')
     if (method === 'GET' && EVENTS.test(path) && upstream.status === 200) {
-        const page = projectEvents(await upstream.json(), url.searchParams, identified(env))
+        const raw = await upstream.json()
+        const names = !identified(env) && url.searchParams.has('trackedEntity') ? await journeyMedicines(raw, headers) : undefined
+        const page = projectEvents(raw, url.searchParams, identified(env), names)
         for (const key of ['content-length', 'content-encoding', 'etag']) out.delete(key)
         out.set('content-type', 'application/json')
         return new Response(JSON.stringify(page), { status: 200, headers: out })

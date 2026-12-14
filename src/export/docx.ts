@@ -14,7 +14,7 @@ export async function buildDocx(m: SectionModel, images: { title: string; png: A
     children.push(new Paragraph({ children: [new TextRun({ text: 'Ministry of Health · Uganda', bold: true, color: 'B8892E', size: 22 })] }))
     children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: m.title, bold: true, color: NAVY, size: 44 })] }))
     children.push(new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: `${m.unit} · ${m.period}${m.comparison ? ` · compared with ${m.comparison}` : ''}`, size: 24, color: '3A4A5C' })] }))
-    children.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: `Source: eRegisters (DHIS2), read live with the author's eRegisters permissions. ${m.identified ? 'Patients are named: handle this report as confidential.' : 'Patients appear only as anonymous IDs.'} Generated ${m.generatedAt} by ${m.generatedBy}.`, size: 18, italics: true, color: '5B6B7D' })] }))
+    children.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: `Source: eRegisters (DHIS2), read live with the author's eRegisters permissions. ${m.identified ? 'Patients are named: handle this report as confidential.' : 'Reports use MARS IDs. Exact dates and facilities may identify patients. Keep reports confidential.'} Generated ${m.generatedAt} by ${m.generatedBy}.`, size: 18, italics: true, color: '5B6B7D' })] }))
     if (m.kpis.length) {
         children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: 'Key indicators', color: NAVY })] }))
         const cols = 4
