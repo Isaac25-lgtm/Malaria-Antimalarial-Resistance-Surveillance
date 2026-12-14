@@ -1,9 +1,11 @@
 // Patient journeys: every visit, malaria test and medicine of a patient who tested positive again, in date order.
 // Anonymous IDs unless identified display is switched on and eRegisters allows the signed-in account to see people.
-// Identified: names and every person detail are shown, and nothing in the journey is hidden.
+// Identified: names and every person detail are shown, and nothing in the journey is hidden. Otherwise sensitive
+// conditions, tests and medicines are left out (src/config/privacy.ts).
 import { useDataEngine } from '@dhis2/app-runtime'
 import { useEffect, useMemo, useState } from 'react'
-import { ANTIMALARIALS, classifyResult, DE, DETAIL, HIDDEN_RESULTS, MALARIA_DIAGNOSES, MALARIA_TESTS, MEDICINE_OPTION_SET, patientLink, PROGRAM, STAGES } from '../../config/eregisters'
+import { ANTIMALARIALS, classifyResult, DE, DETAIL, MALARIA_DIAGNOSES, MALARIA_TESTS, MEDICINE_OPTION_SET, patientLink, PROGRAM, STAGES } from '../../config/eregisters'
+import { SENSITIVE_MEDICINE_NAMES, withoutSensitive } from '../../config/privacy'
 import { loadJourney } from '../../data/loader'
 import { loadPeople, personDetail, personLabel, personOf } from '../../data/people'
 import { anonId, type RawEvent } from '../../data/transform'
@@ -15,7 +17,7 @@ import { Caution, PageHead, TestFilterSelect } from '../common'
 import { fint, fmt } from '../format'
 import { matchesTest, SUSPECTED_DEF, testFilterCounts, type TestFilter } from '../insights'
 import { NeedsDistrict, Panel } from '../Layout'
-import { usePeople } from '../people'
+import { HiddenDetails, HiddenName, usePeople } from '../people'
 import { useStore } from '../store'
 import { EvidenceTag, methods, speciesLabel } from './Repeats'
 
@@ -39,8 +41,8 @@ export interface Visit {
     d: string
     ou: string
     tests: { m: string; r: string; sp?: string; rejected?: boolean }[]
-    /** laboratory tests other than malaria; result null where it is not shown */
-    other: { name: string; result: string | null }[]
+    /** laboratory tests other than malaria */
+    other: { name: string; result: string }[]
     meds: VisitMed[]
     gap: number | null
     sameDays: string[]
@@ -63,7 +65,8 @@ export interface Visit {
 /** Data elements MARS already shows in its own words; anything else recorded goes to "All other recorded details". */
 const SHOWN = new Set<string>([...Object.values(DE), ...Object.values(DETAIL)].filter((x) => x !== DETAIL.nutrition))
 
-export function buildVisits(events: RawEvent[], eng: Engine, person: string, showAll = false): Visit[] {
+export function buildVisits(recorded: RawEvent[], eng: Engine, person: string, showAll = false): Visit[] {
+    const events = showAll ? recorded : recorded.map((e) => ({ ...e, dataValues: withoutSensitive(e.dataValues || []) }))
     const by = new Map<string, Visit>()
     const encounters = new Map(eng.encounters.filter(e => e.p === person).map(e => [e.key, e]))
     const gaps = new Map(eng.repeats.filter(r => r.p === person).map(r => [r.second.key, r.gap]))
@@ -109,10 +112,10 @@ export function buildVisits(events: RawEvent[], eng: Engine, person: string, sho
             if (m) {
                 const r = classifyResult(dv[DE.result])
                 v.tests.push({ m, r: r.r, sp: r.species, rejected: dv[DETAIL.specimenRejected] === 'Yes' || undefined })
-            } else if (type) v.other.push({ name: type, result: !showAll && HIDDEN_RESULTS.test(type) ? null : dv[DE.result] || 'no result recorded' })
+            } else if (type) v.other.push({ name: type, result: dv[DE.result] || 'no result recorded' })
         } else if (e.programStage === STAGES.medicine) {
             const code = (dv[DE.medicine] || '').trim()
-            if (code)
+            if (code && (showAll || !SENSITIVE_MEDICINE_NAMES.test(medNames.get(code) || '')))
                 v.meds.push({
                     code, name: medNames.get(code) || code, am: !!ANTIMALARIALS[code], qty: dv[DE.qtyGiven], qtyRx: dv[DE.qtyPrescribed],
                     dose: dv[DETAIL.dose], freq: dv[DETAIL.frequency], days: dv[DETAIL.duration], reason: dv[DE.notDispensedReason],
@@ -238,6 +241,7 @@ export function Journeys() {
                         {shown.slice(0, 300).map((x) => (
                             <li key={x.p} className={x.p === sel ? 'on' : ''} onClick={() => set({ journey: x.p })}>
                                 <b>
+                                    {!on && <HiddenName />}
                                     {personLabel(x.p, on)} <EvidenceTag tier={x.ev} />
                                 </b>
                                 {on && personDetail(x.p) && <span>{personDetail(x.p)}</span>}
@@ -253,6 +257,16 @@ export function Journeys() {
                 {sel ? <Timeline key={sel} person={sel} identified={on} /> : <Panel title="Journey" name="Journey"><p className="muted">Choose a patient.</p></Panel>}
             </div>
         </div>
+    )
+}
+
+/** Opens the patient's own record, which carries the name, so it is offered only when names are on. */
+export function RecordLink({ person, orgUnit, identified }: { person: string; orgUnit: string; identified: boolean }) {
+    if (!identified) return null
+    return (
+        <a className="det no-export" href={patientLink(person, orgUnit)} target="_blank" rel="noopener noreferrer">
+            Open in eRegisters ↗
+        </a>
     )
 }
 
@@ -298,15 +312,11 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
     return (
         <Panel
             title={who?.name ? `${who.name}${who.phone ? ` · ${who.phone}` : ''}` : anonId(person)}
-            sub={who?.name ? anonId(person) : identified ? '' : 'anonymous ID'}
+            sub={who?.name ? anonId(person) : identified ? '' : 'Personal details are hidden'}
             definitionKey="Journey"
             name={`Journey ${anonId(person)}`}
             imageExport={false}
-            extra={
-                <a className="det no-export" href={patientLink(person, firstOu)} target="_blank" rel="noopener noreferrer">
-                    Open in eRegisters ↗
-                </a>
-            }
+            extra={<RecordLink person={person} orgUnit={firstOu} identified={identified} />}
         >
             {err && <p className="muted">{err}</p>}
             {!events && !err && <p className="muted">Loading this patient's visits…</p>}
@@ -339,7 +349,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                                 ))}
                                 {v.other.length > 0 && (
                                     <div className="t-other">
-                                        Other tests: {v.other.map((o) => (o.result == null ? o.name : `${o.name}: ${o.result}`)).join(' · ')}
+                                        Other tests: {v.other.map((o) => `${o.name}: ${o.result}`).join(' · ')}
                                     </div>
                                 )}
                                 {v.meds.length > 0 && (
@@ -386,7 +396,7 @@ function Timeline({ person, identified }: { person: string; identified: boolean 
                     )
                 })}
             </ol>
-            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Results from recognized sensitive test categories are withheld.'}</p>
+            <p className="note">Highlighted medicines are antimalarials; point at a medicine to see its dose. A recorded medicine shows what was entered, not that it was taken.{identified ? '' : ' Names and sensitive conditions, tests and medicines are left out of this history.'}</p>
         </Panel>
     )
 }
@@ -495,6 +505,7 @@ function DeepDive({ person, visits, identified }: { person: string; visits: Visi
             </div>
             <div className="dd-card">
                 <h4>About the patient</h4>
+                {!identified && <HiddenDetails />}
                 {identified && personOf(person) && (
                     <dl className="dd-attrs">
                         {personOf(person)!.all.map((a, i) => (

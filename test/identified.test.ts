@@ -74,14 +74,14 @@ describe('people', () => {
     })
 })
 
-it('with identified display on, the journey hides nothing; off, sensitive results stay hidden', () => {
+it('with identified display on, the journey hides nothing; off, sensitive tests are left out', () => {
     const eng = new Engine(makeDataset(UNITS, [test('A', '2026-08-01', 'pos', { v: 'V1' })]))
     const ev = (event: string, stage: string, dv: Record<string, string>) => ({ event, orgUnit: 'F1', occurredAt: '2026-08-01', programStage: stage, dataValues: Object.entries(dv).map(([dataElement, value]) => ({ dataElement, value })) })
     const events = [
         ev('V1', STAGES.visit, { [DE.diagnosis]: 'Malaria' }),
         ev('L2', STAGES.lab, { [DE.parent]: 'V1', [DE.testType]: 'HIV Rapid Test', [DE.result]: 'Negative' }),
     ]
-    expect(buildVisits(events, eng, 'A')[0].other).toEqual([{ name: 'HIV Rapid Test', result: null }])
+    expect(buildVisits(events, eng, 'A')[0].other).toEqual([])
     expect(buildVisits(events, eng, 'A', true)[0].other).toEqual([{ name: 'HIV Rapid Test', result: 'Negative' }])
 })
 

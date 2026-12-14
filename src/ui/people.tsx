@@ -31,9 +31,33 @@ export function usePeople(ids: string[]): boolean {
     return on
 }
 
+/** Names off: a blurred bar where the name would be. It is drawn, not blurred text: the name never left eRegisters. */
+export const HiddenName = ({ label = 'Name hidden' }: { label?: string }) => <span className="hidden-name" role="img" aria-label={label} title={label} />
+
+/** Names off: the personal details eRegisters holds, each shown as a blurred bar. */
+export const HiddenDetails = () => (
+    <dl className="dd-attrs">
+        {['Name', 'Phone', 'Village', 'Date of birth'].map((x) => (
+            <div key={x}>
+                <dt>{x}</dt>
+                <dd>
+                    <HiddenName label={`${x} hidden`} />
+                </dd>
+            </div>
+        ))}
+    </dl>
+)
+
 /** A patient in a table or list: the name with sex, age and village when identified, otherwise the anonymous ID. */
 export function PersonCell({ p, on }: { p: string; on: boolean }) {
     const x = on ? personOf(p) : undefined
+    if (!on)
+        return (
+            <span className="person">
+                <HiddenName />
+                <b>{anonId(p)}</b>
+            </span>
+        )
     if (!x?.name) return <b>{anonId(p)}</b>
     const detail = personDetail(p)
     return (

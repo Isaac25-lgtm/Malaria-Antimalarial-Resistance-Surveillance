@@ -21,7 +21,7 @@ it('minimizes the normal synthetic journey envelope before it is returned', asyn
     const page = { pager: { total: 1, pageCount: 1 }, instances: [{ event: 'sample', orgUnit: 'F1', programStage: STAGES.lab,
         attributes: [{ value: 'synthetic-attribute' }], dataValues: values }] }
     const projected = projectEvents(page, new URLSearchParams({ trackedEntity: 'Synthetic01', fields: 'event,programStage,orgUnit,occurredAt,dataValues[dataElement,value]' }))
-    expect(projected.instances[0].dataValues).toEqual(dv({ [DE.testType]: 'HCV antibody' }))
+    expect(projected.instances[0].dataValues).toEqual([])
     expect(projected.instances[0]).not.toHaveProperty('attributes')
     expect(projected.pager.total).toBe(1)
 })
@@ -103,7 +103,7 @@ it('looks up the map count without calculating unrelated clinical measures for e
     expect(summary).not.toHaveBeenCalled()
 })
 
-// Anonymous display: the gateway trims a journey to the fields MARS shows and withholds sensitive results.
+// Anonymous display: the gateway trims a journey to the fields MARS shows and leaves out sensitive tests.
 // Identified display (owner, 4 Dec 2026: "dont strip anything"): every recorded value reaches the browser.
 it.each([
     ['0', false],

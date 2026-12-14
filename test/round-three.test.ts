@@ -32,7 +32,7 @@ it('the Overview alert counts people, slide-confirmed repeats and where they are
     expect(journeyPeople(eng.repeats, 'all').map((x) => x.p)).toEqual(['A', 'B'])
 })
 
-it('the deep dive keeps every diagnosis, other tests, dosing and admissions, and hides sensitive results', () => {
+it('the deep dive keeps every diagnosis, other tests, dosing and admissions, and leaves sensitive tests out', () => {
     const tests = [test('A', '2026-08-01', 'pos', { v: 'V1' })]
     const eng = new Engine(makeDataset(UNITS, tests))
     const dv = (o: Record<string, string>) => Object.entries(o).map(([dataElement, value]) => ({ dataElement, value }))
@@ -40,13 +40,13 @@ it('the deep dive keeps every diagnosis, other tests, dosing and admissions, and
         { event: 'V1', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.visit, dataValues: dv({ [DE.diagnosis]: 'Malaria,Severe Anaemia', [DETAIL.age]: '4.003', [DETAIL.weight]: '14', [DETAIL.ward]: 'General Ward', [DETAIL.admitted]: '2026-08-01', [DETAIL.transfusion]: 'Yes', [DETAIL.referralIn]: 'Yes' }) },
         { event: 'L1', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.lab, dataValues: dv({ [DE.parent]: 'V1', [DE.testType]: 'Malaria Test RDT', [DE.result]: 'Positive' }) },
         { event: 'L2', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.lab, dataValues: dv({ [DE.parent]: 'V1', [DE.testType]: 'HIV Rapid Test', [DE.result]: 'Positive' }) },
-        { event: 'L3', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.lab, dataValues: dv({ [DE.parent]: 'V1', [DE.testType]: 'Pregnancy test', [DE.result]: 'Negative' }) },
+        { event: 'L3', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.lab, dataValues: dv({ [DE.parent]: 'V1', [DE.testType]: 'Typhoid test', [DE.result]: 'Negative' }) },
         { event: 'M1', orgUnit: 'F1', occurredAt: '2026-08-01', programStage: STAGES.medicine, dataValues: dv({ [DE.parent]: 'V1', [DE.medicine]: 'M04A03501A730E', [DE.qtyGiven]: '6', [DE.qtyPrescribed]: '12', [DETAIL.dose]: '1', [DETAIL.frequency]: '2', [DETAIL.duration]: '3', [DE.notDispensedReason]: 'Out of Stock' }) },
     ]
     const [v] = buildVisits(events, eng, 'A')
     expect(v.dx).toEqual(['Malaria', 'Severe Anaemia'])
     expect([v.age, v.weight, v.flags]).toEqual([4, '14', ['Referred in']])
-    expect(v.other).toEqual([{ name: 'HIV Rapid Test', result: null }, { name: 'Pregnancy test', result: 'Negative' }])
+    expect(v.other).toEqual([{ name: 'Typhoid test', result: 'Negative' }])
     expect(v.meds[0]).toMatchObject({ qty: '6', qtyRx: '12', freq: '2', days: '3', reason: 'Out of Stock', am: true })
     expect(v.admission).toMatchObject({ ward: 'General Ward', transfusion: 'Yes' })
 })

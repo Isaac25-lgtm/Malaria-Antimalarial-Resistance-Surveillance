@@ -15,7 +15,8 @@ import { notesForPrompt } from '../../src/ai/askNotes.ts'
 //           is switched on (MARS_IDENTIFIED=1). Then one person, or up to 50 listed people with exact parameters
 //           (their attributes only), may be read. Events never carry names.
 // Blocked:  every other write (data values, events, enrollments, metadata, users, ...): 403.
-import { ANTIMALARIALS, DE, DETAIL, HIDDEN_RESULTS, HMIS105, MALARIA_TESTS, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
+import { ANTIMALARIALS, DE, DETAIL, HMIS105, MALARIA_TESTS, PROGRAM, STAGES, STOCK } from '../../src/config/eregisters.ts'
+import { withoutSensitive } from '../../src/config/privacy.ts'
 import { EHMIS_ITEMS, EHMIS_ORIGIN, POPULATION } from '../../src/config/ehmis.ts'
 
 const UPSTREAM = 'https://eregisters.health.go.ug'
@@ -151,7 +152,7 @@ const districtFields = {
 }
 
 // Apply the projection before the response enters browser memory. Anonymous display: a journey keeps only the fields
-// MARS shows and sensitive results are withheld. Identified display (owner, 4 Dec 2026: "dont strip anything"): a
+// MARS shows, without sensitive conditions, tests and medicines (privacy.ts). Identified display (owner, 4 Dec 2026: "dont strip anything"): a
 // journey keeps every recorded value. District pulls always keep only the fields MARS calculates with (size and cache).
 export function projectEvents(page, params, showAll = false) {
     const journey = params.has('trackedEntity')
@@ -178,13 +179,12 @@ export function projectEvents(page, params, showAll = false) {
         if (params.get('fields') === 'event') return event
         const stage = journey ? e.programStage : params.get('programStage')
         const fields = (journey ? journeyFields : districtFields)[stage]
-        const values = e.dataValues ?? []
+        const values = journey && !showAll ? withoutSensitive(e.dataValues ?? []) : e.dataValues ?? []
         const types = values.filter(d => d.dataElement === DE.testType)
         const type = types.length === 1 ? String(types[0].value || '').trim() : ''
-        const visibleResult = type && (showAll || !HIDDEN_RESULTS.test(type))
         return { ...event, ...(journey ? { programStage: stage } : { trackedEntity: e.trackedEntity }),
             orgUnit: e.orgUnit, occurredAt: e.occurredAt,
-            dataValues: values.filter(d => (journey && showAll) || (fields?.has(d.dataElement) && (d.dataElement !== DE.result || visibleResult)))
+            dataValues: values.filter(d => (journey && showAll) || (fields?.has(d.dataElement) && (d.dataElement !== DE.result || type)))
                 .map(({ dataElement, value }) => ({ dataElement, value })),
         }
     }
