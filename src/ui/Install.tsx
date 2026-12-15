@@ -41,7 +41,7 @@ export function InstallPrompt() {
     if (hidden || standalone()) return null
     return (
         <div className="install-bar no-export" role="region" aria-label="Install the app">
-            <img src="./android-chrome-192x192.png" alt="" width={36} height={36} style={{ borderRadius: 8, background: '#fff' }} />
+            <img src="./android-chrome-192x192.png" alt="" width={42} height={42} />
             <div className="ib-text">
                 <b>Install the MARS app</b>
                 <span>{help ? howTo() : 'Open it from your home screen like any other app.'}</span>

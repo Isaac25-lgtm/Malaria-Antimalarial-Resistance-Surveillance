@@ -192,9 +192,20 @@ export interface WeekTotals {
 const weekCache = new Map<string, WeekTotals>()
 
 /** All 033b malaria items for one week, summed facility by facility; a value above FACILITY_WEEK_CAPS is left out. */
-export async function loadWeekTotals(place: string, isFacility: boolean, wk: string): Promise<WeekTotals> {
-    const hit = weekCache.get(place + '|' + wk)
-    if (hit) return hit
+const weekPending = new Map<string, Promise<WeekTotals>>()
+export function loadWeekTotals(place: string, isFacility: boolean, wk: string): Promise<WeekTotals> {
+    const key = place + '|' + wk
+    const hit = weekCache.get(key)
+    if (hit) return Promise.resolve(hit)
+    // the start-up prefetch and the panel ask for the same week: share one download
+    let job = weekPending.get(key)
+    if (!job) {
+        job = fetchWeekTotals(place, isFacility, wk).finally(() => weekPending.delete(key))
+        weekPending.set(key, job)
+    }
+    return job
+}
+async function fetchWeekTotals(place: string, isFacility: boolean, wk: string): Promise<WeekTotals> {
     const byId = new Map<string, keyof typeof W033B>(Object.entries(W033B).map(([k, v]) => [v, k as keyof typeof W033B]))
     const q = new URLSearchParams([
         ['dimension', `dx:${Object.values(W033B).join(';')}`],

@@ -48,13 +48,15 @@ for name in ("manifest.json", "manifest.webapp"):
         m["start_url"] = "/"
         m["scope"] = "/"
         m["display"] = "standalone"
-        m["theme_color"] = "#123630"
-        m["background_color"] = "#123630"
+        # title bar matches the dashboard's green bar; the splash is a soft light card with the emblem (owner, 15 Dec 2026)
+        m["name"] = "MARS · Malaria surveillance"
+        m["theme_color"] = "#12332f"
+        m["background_color"] = "#faf8f1"
         m["icons"] = [
             {"src": "android-chrome-192x192.png", "type": "image/png", "sizes": "192x192", "purpose": "any"},
             {"src": "android-chrome-384x384.png", "type": "image/png", "sizes": "384x384", "purpose": "any"},
             {"src": "android-chrome-512x512.png", "type": "image/png", "sizes": "512x512", "purpose": "any"},
-            {"src": "android-chrome-512x512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable"},
+            {"src": "android-chrome-maskable-512x512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable"},
             {"src": "apple-touch-icon.png", "type": "image/png", "sizes": "180x180"},
         ]
     mp.write_text(json.dumps(m, indent=2), encoding="utf-8")
@@ -63,8 +65,8 @@ idx = PUB / "index.html"
 html = idx.read_text(encoding="utf-8")
 if 'name="theme-color"' in html:
     import re
-    html = re.sub(r'<meta name="theme-color" content="[^"]*"', '<meta name="theme-color" content="#123630"', html)
+    html = re.sub(r'<meta name="theme-color" content="[^"]*"', '<meta name="theme-color" content="#12332f"', html)
 else:
-    html = html.replace("</head>", '<meta name="theme-color" content="#123630"></head>', 1)
+    html = html.replace("</head>", '<meta name="theme-color" content="#12332f"></head>', 1)
 idx.write_text(html, encoding="utf-8")
 print(f"staged {sum(1 for _ in PUB.rglob('*'))} files into {PUB}")

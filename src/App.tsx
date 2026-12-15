@@ -3,7 +3,7 @@ import { clearWeekly } from './data/weekly'
 import { AUTH_CHANNEL } from './data/signout'
 import { clearDoseDetails } from './data/doseDetails'
 import { useDataEngine } from '@dhis2/app-runtime'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { indexedKV, PatientCache, sharedComputer, wipeCache } from './data/cache'
 import { loadDataset, loadUserScope, type LoadResult, type UserScope } from './data/loader'
 import { ExportMenu } from './export/ExportMenu'
@@ -24,11 +24,13 @@ import { Treatment } from './ui/pages/Treatment'
 import { StoreProvider, useStore, type AppConfig } from './ui/store'
 import { TipProvider } from './ui/Tip'
 import { WelcomePopup } from './ui/Welcome'
+import { prefetchOverview } from './ui/channel'
+import { kampalaDay } from './engine/periods'
 import './ui/dashboard.css'
 import './ui/app.css'
 import './ui/mars.css'
 
-const Ask = lazy(() => import('./ui/Ask'))
+// Ask MARS is off (owner, 15 Dec 2026): the chat is no longer shown; its code and tests stay for a later decision.
 
 if (typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', 'light')
 if (typeof document !== 'undefined') document.documentElement.style.setProperty('--frame-img', `url("${new URL('./frame.jpg', document.baseURI).href}")`)
@@ -89,6 +91,8 @@ const App = () => {
                     setStage({ kind: 'error', message: 'Your eRegisters account is not assigned to any organisation unit for data analysis. Ask your eRegisters administrator to assign one.' })
                     return
                 }
+                // eHMIS figures for the Overview download while the eRegisters records load (best effort)
+                prefetchOverview(kampalaDay(), scope.roots.length === 1 ? scope.roots[0] : undefined).catch(() => {})
                 const shared = sharedComputer()
                 const kv = shared ? null : indexedKV()
                 if (!kv) await wipeCache().catch(() => {})
@@ -194,9 +198,6 @@ function Shell() {
                     <Footer />
                 </div>
             </div>
-            <Suspense fallback={null}>
-                <Ask />
-            </Suspense>
         </div>
     )
 }

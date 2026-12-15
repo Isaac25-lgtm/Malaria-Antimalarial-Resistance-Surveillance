@@ -278,6 +278,27 @@ function districtOf(id: string): string | null {
 }
 
 /**
+ * Starts the eHMIS downloads the Overview needs while the eRegisters records load, so the normal channel, the weekly
+ * reports and the incidence map are ready when the dashboard opens (owner, 15 Dec 2026). It asks for exactly what the
+ * panels ask for, through the same caches, so a panel opened early simply waits for the same download.
+ */
+export async function prefetchOverview(today: string, fallback?: { id: string; level: number }): Promise<void> {
+    if (!(await ehmisSignedIn())) return
+    const roots = await loadEhmisPlaces()
+    const place = roots.find((r) => ehmisPlace(r)?.level === 1) ?? fallback?.id
+    if (!place) return
+    const lvl = levelOf(place, fallback?.id === place ? fallback.level : undefined)
+    const year = isoWeekOf(today).year
+    const weekly = loadChannelSeries([place], today).then((s) => {
+        const wk = channelFor(s.get(place), year, lvl).status.latest
+        return wk ? loadWeekTotals(place, lvl >= 6, wk.period) : null
+    })
+    const { root, ids } = incidenceDistricts(place, lvl)
+    const incidence = ids.length ? loadChannelSeries(ids, today, { root, level: 3 }).then(() => loadPopulation(ids, year)) : null
+    await Promise.allSettled([weekly, incidence])
+}
+
+/**
  * The normal channel's own place and year (any place the eHMIS account can see). It starts at the whole country when
  * the eHMIS account can see it (owner, 15 Dec 2026), otherwise at the dashboard's place. `setPlace(null)` follows the
  * dashboard's place.
