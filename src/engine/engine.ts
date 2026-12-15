@@ -2,8 +2,8 @@
 // so they cannot disagree. Rules (agreed 2 Dec 2026):
 //  - a malaria positive needs a malaria test type AND a positive result (see config/eregisters.ts classifyResult);
 //  - tests recorded under the same clinic visit (RDT and slide together) are ONE encounter;
-//  - "suspected" = positive again 3–28 days after the previous positive encounter (exploratory, not an approved method;
-//    widened from 7–28 days by the owner on 11 Dec 2026);
+//  - "suspected" = positive again 1–28 days after the previous positive encounter (exploratory, not an approved method;
+//    widened from 7–28 days to 3–28 by the owner on 11 Dec 2026, and to every return from the next day, 1–28, on 15 Dec 2026);
 //    a repeat is counted where and when the second positive happened;
 //  - two or more separate visits with malaria tests by one patient on the same day are a data issue, never a repeat;
 //  - positivity = positive / (positive + negative); blank results are not counted as negative;
@@ -13,7 +13,7 @@ import { isAL, medicineGroup } from '../config/eregisters'
 import { daysBetween, monthOf } from './periods'
 import type { Dataset, Encounter, Med, Period, RepeatPair, SameDayIssue, StockKey, Test } from './types'
 
-export const REPEAT = { min: 3, max: 28 } as const
+export const REPEAT = { min: 1, max: 28 } as const
 export const BLANK_GRACE_DAYS = 7
 export const r1 = (v: number): number => Math.round(v * 10 + (v >= 0 ? 1e-9 : -1e-9)) / 10
 export const pct = (a: number, b: number): number | null => (b > 0 ? r1((100 * a) / b) : null)
@@ -37,7 +37,7 @@ export interface PatientSummary {
     alPct: number | null
     sameDay: number
     multiFacility: number
-    /** people tested again 3–28 days after a positive, whatever the result (counted where and when the retest happened) */
+    /** people tested again 1–28 days after a positive, whatever the result (counted where and when the retest happened) */
     retestedPeople: number
     /** retest visits (a person can be retested more than once) */
     retestVisits: number
@@ -45,10 +45,18 @@ export interface PatientSummary {
     retestedNegative: number
     /** retested people whose retests have no valid result (no positive, no negative) */
     retestedNoResult: number
+    /** retested people with a blood slide (B/s) at one or more of their retests */
+    slideRetested: number
+    /** retested people with a positive blood slide at one or more of their retests */
+    slidePositive: number
+    /** slidePositive ÷ retestedPeople × 100 */
+    slidePositivePct: number | null
+    /** slidePositive ÷ slideRetested × 100 */
+    slidePositiveOfSlidePct: number | null
 }
 
 /**
- * A retest (owner, 10 Dec 2026): a later clinic visit with any malaria test, 3–28 days after the person's most recent
+ * A retest (owner, 10 Dec 2026): a later clinic visit with any malaria test, 1–28 days after the person's most recent
  * earlier positive. A positive retest is exactly the second half of a "positive again" pair, so retested people =
  * positive again + negative + no valid result. Counted where and when the retest happened, like "positive again".
  */
@@ -58,6 +66,10 @@ export interface Retest {
     d: string
     gap: number
     result: 'pos' | 'neg' | 'none'
+    /** a blood slide (B/s) was taken at this retest visit, whatever its result */
+    slide: boolean
+    /** the slide at this retest visit was positive */
+    slidePos: boolean
     /** the earlier positive this retest follows (the "first encounter" for the dose check) */
     from: Encounter
 }
@@ -124,7 +136,7 @@ export interface DrugOutcome {
     label: string
     /** positive visits with this drug whose 28-day follow-up has ended */
     visits: number
-    /** of those, visits followed by another positive 3–28 days later */
+    /** of those, visits followed by another positive 1–28 days later */
     repeats: number
     pct: number | null
 }
@@ -144,15 +156,61 @@ function positiveEncounter(key: string, positives: Test[], allMethods: Set<Test[
     }
 }
 
-/** Retested people split by their best retest result: positive, else negative, else no valid result. */
-export function retestSummary(rs: Retest[]): Pick<PatientSummary, 'retestedPeople' | 'retestVisits' | 'retestedNegative' | 'retestedNoResult'> {
+type RetestFigures = 'retestedPeople' | 'retestVisits' | 'retestedNegative' | 'retestedNoResult' | 'slideRetested' | 'slidePositive' | 'slidePositivePct' | 'slidePositiveOfSlidePct'
+/**
+ * Retested people split by their best retest result: positive, else negative, else no valid result. Slide figures
+ * (programme feedback, 15 Dec 2026) count people too: retested with a blood slide at any retest, and positive by slide
+ * at any retest, as shares of all people retested and of those retested by slide.
+ */
+export function retestSummary(rs: Retest[]): Pick<PatientSummary, RetestFigures> {
     const best = new Map<string, 'pos' | 'neg' | 'none'>()
+    const slide = new Set<string>()
+    const slidePos = new Set<string>()
     for (const r of rs) {
         const b = best.get(r.p)
         if (r.result === 'pos' || !b || (b === 'none' && r.result === 'neg')) best.set(r.p, b === 'pos' ? 'pos' : r.result)
+        if (r.slide) slide.add(r.p)
+        if (r.slidePos) slidePos.add(r.p)
     }
     const vals = [...best.values()]
-    return { retestedPeople: best.size, retestVisits: rs.length, retestedNegative: vals.filter((v) => v === 'neg').length, retestedNoResult: vals.filter((v) => v === 'none').length }
+    return {
+        retestedPeople: best.size, retestVisits: rs.length, retestedNegative: vals.filter((v) => v === 'neg').length, retestedNoResult: vals.filter((v) => v === 'none').length,
+        slideRetested: slide.size, slidePositive: slidePos.size, slidePositivePct: pct(slidePos.size, best.size), slidePositiveOfSlidePct: pct(slidePos.size, slide.size),
+    }
+}
+
+// ---------- the antimalarial recorded at the return visit (programme feedback, 15 Dec 2026) ----------
+// For each "positive again" pair, compare the medicine groups recorded on the return visit with those recorded on the
+// earlier positive visit. "Changed" means at least one medicine group not recorded the first time; "same" means only
+// groups recorded the first time. A missing record is "none recorded", never "not treated".
+export type ReturnTreatment = 'changed' | 'same' | 'firstNone' | 'none'
+export const RETURN_TREATMENT: { id: ReturnTreatment; label: string }[] = [
+    { id: 'changed', label: 'A different antimalarial from the first time (or one added)' },
+    { id: 'same', label: 'The same antimalarial as the first time' },
+    { id: 'firstNone', label: 'An antimalarial, but none was recorded the first time' },
+    { id: 'none', label: 'No antimalarial recorded at the return visit' },
+]
+export function returnTreatment(r: Pick<RepeatPair, 'first' | 'second'>): ReturnTreatment {
+    if (!r.second.antimalarial) return 'none'
+    if (!r.first.antimalarial) return 'firstNone'
+    return r.second.meds.every((m) => r.first.meds.includes(m)) ? 'same' : 'changed'
+}
+export interface ReturnTreatmentSummary {
+    /** repeat pairs */
+    total: number
+    /** pairs with an antimalarial recorded at the return visit */
+    treated: number
+    rows: { id: ReturnTreatment; label: string; n: number; pct: number | null }[]
+    /** drug group at the earlier positive -> drug group at the return visit -> pairs */
+    transitions: Record<DrugGroup, Record<DrugGroup, number>>
+}
+export function returnTreatmentSummary(pairs: Pick<RepeatPair, 'first' | 'second'>[]): ReturnTreatmentSummary {
+    const rows = RETURN_TREATMENT.map(({ id, label }) => ({ id, label, n: pairs.filter((r) => returnTreatment(r) === id).length, pct: null as number | null }))
+    for (const r of rows) r.pct = pct(r.n, pairs.length)
+    const ids = DRUG_GROUPS.map((g) => g.id)
+    const transitions = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.map((b) => [b, 0]))])) as ReturnTreatmentSummary['transitions']
+    for (const r of pairs) transitions[drugGroup(r.first)][drugGroup(r.second)]++
+    return { total: pairs.length, treated: pairs.filter((r) => r.second.antimalarial).length, rows, transitions }
 }
 
 // Buckets contain source positions. Preserve the original order and always return a fresh array
@@ -194,7 +252,7 @@ export class Engine {
     private medsByMonth: FacilityMonthIndex<Med>
     private multiByFacility = new Map<string, Set<string>>()
     readonly medsByVisit = new Map<string, Med[]>()
-    /** keys of positive encounters followed by another positive 3–28 days later */
+    /** keys of positive encounters followed by another positive 1–28 days later */
     private followed = new Set<string>()
 
     constructor(ds: Dataset) {
@@ -339,12 +397,12 @@ export class Engine {
                     this.repeatsByMonth.add(es[i].ou, monthOf(es[i].d), this.repeats.length)
                     this.repeats.push({ p, first: es[i - 1], second: es[i], gap })
                     this.followed.add(es[i - 1].key)
-                    this.addRetest({ p, ou: es[i].ou, d: es[i].d, gap, result: 'pos', from: es[i - 1] })
+                    this.addRetest({ p, ou: es[i].ou, d: es[i].d, gap, result: 'pos', slide: es[i].allMethods.includes('bs'), slidePos: es[i].methods.includes('bs'), from: es[i - 1] })
                 }
             }
         }
         // retests that were not positive: gap from the latest positive on or before the visit day
-        for (const vis of allVisits.values()) {
+        for (const [k, vis] of allVisits) {
             if (vis.pos) continue
             const es = byPerson.get(vis.p)
             if (!es) continue
@@ -352,7 +410,8 @@ export class Engine {
             for (const e of es) if (e.d <= vis.d) last = e
             if (!last) continue
             const gap = daysBetween(last.d, vis.d)
-            if (gap >= REPEAT.min && gap <= REPEAT.max) this.addRetest({ p: vis.p, ou: vis.ou, d: vis.d, gap, result: vis.neg ? 'neg' : 'none', from: last })
+            if (gap >= REPEAT.min && gap <= REPEAT.max)
+                this.addRetest({ p: vis.p, ou: vis.ou, d: vis.d, gap, result: vis.neg ? 'neg' : 'none', slide: !!methodsByVisit.get(k)?.has('bs'), slidePos: false, from: last })
         }
         for (const [pd, visits] of byPersonDay) {
             if (visits.size < 2) continue

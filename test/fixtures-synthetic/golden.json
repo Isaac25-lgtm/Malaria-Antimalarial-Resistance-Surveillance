@@ -1,21 +1,21 @@
 {
- "pairs": 28,
+ "pairs": 35,
  "results": {
   "D1|202607": {
-   "al": 20,
-   "blankOld": 8,
-   "bs": 19,
+   "al": 19,
+   "blankOld": 4,
+   "bs": 15,
    "drugs": {
     "al": [
-     20,
+     19,
      4
     ],
     "dha": [
-     13,
+     9,
      1
     ],
     "none": [
-     18,
+     10,
      1
     ],
     "other": [
@@ -23,275 +23,479 @@
      0
     ]
    },
-   "encounters": 51,
+   "encounters": 38,
    "evidence": {
     "1": 0,
     "2": 0,
     "3": 0,
-    "4": 0,
-    "5": 3
+    "4": 2,
+    "5": 2
    },
    "neg": 51,
    "pending": 0,
-   "pos": 61,
-   "positivePatients": 44,
-   "positivity": 54.5,
-   "rdt": 101,
+   "pos": 48,
+   "positivePatients": 33,
+   "positivity": 48.5,
+   "rdt": 90,
    "retestVisits": 9,
-   "retestedNegative": 5,
-   "retestedNoResult": 1,
-   "retestedPeople": 9,
+   "retestedNegative": 3,
+   "retestedNoResult": 0,
+   "retestedPeople": 7,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 3,
+    "same": 1
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 3,
-   "suspectedPatients": 3,
-   "tests": 122,
-   "treated": 33
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 4,
+   "suspectedPatients": 4,
+   "tests": 107,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 0,
+     "none": 2,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 28
   },
   "D1|202608": {
-   "al": 23,
-   "blankOld": 8,
-   "bs": 17,
-   "drugs": {
-    "al": [
-     23,
-     2
-    ],
-    "dha": [
-     13,
-     0
-    ],
-    "none": [
-     18,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 54,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 4
-   },
-   "neg": 62,
-   "pending": 0,
-   "pos": 61,
-   "positivePatients": 50,
-   "positivity": 49.6,
-   "rdt": 122,
-   "retestVisits": 20,
-   "retestedNegative": 8,
-   "retestedNoResult": 7,
-   "retestedPeople": 20,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 5,
-   "suspectedPatients": 5,
-   "tests": 140,
-   "treated": 36
-  },
-  "D1|202609": {
    "al": 26,
-   "blankOld": 9,
-   "bs": 23,
+   "blankOld": 7,
+   "bs": 21,
    "drugs": {
     "al": [
      26,
      3
     ],
     "dha": [
-     21,
-     1
+     15,
+     2
     ],
     "none": [
-     18,
-     3
+     15,
+     1
     ],
     "other": [
      0,
      0
     ]
    },
-   "encounters": 65,
+   "encounters": 56,
    "evidence": {
-    "1": 0,
+    "1": 1,
     "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 2
-   },
-   "neg": 90,
-   "pending": 0,
-   "pos": 72,
-   "positivePatients": 57,
-   "positivity": 44.4,
-   "rdt": 155,
-   "retestVisits": 13,
-   "retestedNegative": 9,
-   "retestedNoResult": 1,
-   "retestedPeople": 13,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 3,
-   "suspectedPatients": 3,
-   "tests": 180,
-   "treated": 47
-  },
-  "D1|202610": {
-   "al": 28,
-   "blankOld": 14,
-   "bs": 15,
-   "drugs": {
-    "al": [
-     28,
-     5
-    ],
-    "dha": [
-     9,
-     0
-    ],
-    "none": [
-     23,
-     3
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 60,
-   "evidence": {
-    "1": 0,
-    "2": 1,
-    "3": 1,
-    "4": 0,
-    "5": 9
-   },
-   "neg": 82,
-   "pending": 0,
-   "pos": 64,
-   "positivePatients": 50,
-   "positivity": 43.8,
-   "rdt": 143,
-   "retestVisits": 30,
-   "retestedNegative": 14,
-   "retestedNoResult": 1,
-   "retestedPeople": 25,
-   "slideAtRepeat": 2,
-   "suspectedPairs": 11,
-   "suspectedPatients": 10,
-   "tests": 161,
-   "treated": 37
-  },
-  "D1|202611": {
-   "al": 32,
-   "blankOld": 9,
-   "bs": 18,
-   "drugs": {
-    "al": [
-     3,
-     0
-    ],
-    "dha": [
-     2,
-     1
-    ],
-    "none": [
-     3,
-     1
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 62,
-   "evidence": {
-    "1": 2,
-    "2": 1,
     "3": 0,
     "4": 0,
     "5": 3
    },
-   "neg": 82,
-   "pending": 54,
-   "pos": 69,
-   "positivePatients": 54,
-   "positivity": 45.7,
-   "rdt": 146,
+   "neg": 77,
+   "pending": 0,
+   "pos": 63,
+   "positivePatients": 52,
+   "positivity": 45.0,
+   "rdt": 137,
    "retestVisits": 11,
-   "retestedNegative": 5,
-   "retestedNoResult": 0,
-   "retestedPeople": 11,
-   "slideAtRepeat": 3,
-   "suspectedPairs": 6,
-   "suspectedPatients": 6,
-   "tests": 167,
-   "treated": 46
+   "retestedNegative": 6,
+   "retestedNoResult": 1,
+   "retestedPeople": 10,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 1,
+    "none": 0,
+    "same": 2
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 2,
+   "suspectedPairs": 4,
+   "suspectedPatients": 3,
+   "tests": 158,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 41
   },
-  "D1|all": {
-   "al": 129,
-   "blankOld": 48,
-   "bs": 92,
+  "D1|202609": {
+   "al": 24,
+   "blankOld": 10,
+   "bs": 15,
    "drugs": {
     "al": [
-     100,
-     14
+     24,
+     2
     ],
     "dha": [
-     58,
-     3
+     15,
+     4
     ],
     "none": [
-     80,
-     8
+     27,
+     4
     ],
     "other": [
      0,
      0
     ]
    },
-   "encounters": 292,
+   "encounters": 66,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 13
+   },
+   "neg": 72,
+   "pending": 0,
+   "pos": 74,
+   "positivePatients": 53,
+   "positivity": 50.7,
+   "rdt": 146,
+   "retestVisits": 22,
+   "retestedNegative": 6,
+   "retestedNoResult": 2,
+   "retestedPeople": 20,
+   "returnTreatment": {
+    "changed": 2,
+    "firstNone": 1,
+    "none": 6,
+    "same": 4
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 2,
+   "suspectedPairs": 13,
+   "suspectedPatients": 12,
+   "tests": 165,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 0,
+     "none": 2,
+     "other": 0
+    },
+    "dha": {
+     "al": 2,
+     "dha": 2,
+     "none": 2,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 2,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 39
+  },
+  "D1|202610": {
+   "al": 36,
+   "blankOld": 13,
+   "bs": 17,
+   "drugs": {
+    "al": [
+     36,
+     8
+    ],
+    "dha": [
+     12,
+     1
+    ],
+    "none": [
+     18,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 66,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 5
+   },
+   "neg": 94,
+   "pending": 0,
+   "pos": 76,
+   "positivePatients": 55,
+   "positivity": 44.7,
+   "rdt": 168,
+   "retestVisits": 22,
+   "retestedNegative": 10,
+   "retestedNoResult": 5,
+   "retestedPeople": 21,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 1,
+    "none": 1,
+    "same": 3
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 1,
+   "suspectedPairs": 6,
+   "suspectedPatients": 6,
+   "tests": 189,
+   "transitions": {
+    "al": {
+     "al": 3,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 48
+  },
+  "D1|202611": {
+   "al": 26,
+   "blankOld": 3,
+   "bs": 12,
+   "drugs": {
+    "al": [
+     2,
+     0
+    ],
+    "dha": [
+     4,
+     0
+    ],
+    "none": [
+     2,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 47,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 6
+   },
+   "neg": 78,
+   "pending": 39,
+   "pos": 50,
+   "positivePatients": 41,
+   "positivity": 39.1,
+   "rdt": 124,
+   "retestVisits": 17,
+   "retestedNegative": 7,
+   "retestedNoResult": 1,
+   "retestedPeople": 16,
+   "returnTreatment": {
+    "changed": 2,
+    "firstNone": 1,
+    "none": 1,
+    "same": 4
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 2,
+   "suspectedPairs": 8,
+   "suspectedPatients": 8,
+   "tests": 138,
+   "transitions": {
+    "al": {
+     "al": 4,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 33
+  },
+  "D1|all": {
+   "al": 131,
+   "blankOld": 37,
+   "bs": 80,
+   "drugs": {
+    "al": [
+     107,
+     17
+    ],
+    "dha": [
+     55,
+     8
+    ],
+    "none": [
+     72,
+     7
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 273,
    "evidence": {
     "1": 2,
-    "2": 2,
-    "3": 1,
-    "4": 2,
-    "5": 21
+    "2": 0,
+    "3": 0,
+    "4": 4,
+    "5": 29
    },
-   "neg": 367,
-   "pending": 54,
-   "pos": 327,
-   "positivePatients": 224,
-   "positivity": 47.1,
-   "rdt": 667,
-   "retestVisits": 83,
-   "retestedNegative": 40,
-   "retestedNoResult": 7,
-   "retestedPeople": 74,
-   "slideAtRepeat": 7,
-   "suspectedPairs": 28,
-   "suspectedPatients": 27,
-   "tests": 770,
-   "treated": 199
+   "neg": 372,
+   "pending": 39,
+   "pos": 311,
+   "positivePatients": 211,
+   "positivity": 45.5,
+   "rdt": 665,
+   "retestVisits": 81,
+   "retestedNegative": 30,
+   "retestedNoResult": 9,
+   "retestedPeople": 72,
+   "returnTreatment": {
+    "changed": 6,
+    "firstNone": 4,
+    "none": 11,
+    "same": 14
+   },
+   "slideAtRepeat": 2,
+   "slidePositive": 2,
+   "slideRetested": 7,
+   "suspectedPairs": 35,
+   "suspectedPatients": 33,
+   "tests": 757,
+   "transitions": {
+    "al": {
+     "al": 11,
+     "dha": 3,
+     "none": 5,
+     "other": 0
+    },
+    "dha": {
+     "al": 3,
+     "dha": 3,
+     "none": 2,
+     "other": 0
+    },
+    "none": {
+     "al": 3,
+     "dha": 1,
+     "none": 4,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 189
   },
   "F00|202607": {
    "al": 0,
    "blankOld": 0,
-   "bs": 2,
+   "bs": 3,
    "drugs": {
     "al": [
      0,
      0
     ],
     "dha": [
-     0,
+     2,
      0
     ],
     "none": [
-     2,
+     1,
      1
     ],
     "other": [
@@ -299,7 +503,7 @@
      0
     ]
    },
-   "encounters": 2,
+   "encounters": 3,
    "evidence": {
     "1": 0,
     "2": 0,
@@ -307,72 +511,60 @@
     "4": 0,
     "5": 0
    },
-   "neg": 4,
+   "neg": 8,
    "pending": 0,
-   "pos": 3,
-   "positivePatients": 2,
-   "positivity": 42.9,
-   "rdt": 5,
+   "pos": 5,
+   "positivePatients": 3,
+   "positivity": 38.5,
+   "rdt": 11,
    "retestVisits": 0,
    "retestedNegative": 0,
    "retestedNoResult": 0,
    "retestedPeople": 0,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 0
+   },
    "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
    "suspectedPairs": 0,
    "suspectedPatients": 0,
-   "tests": 7,
-   "treated": 0
+   "tests": 14,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 2
   },
   "F00|202608": {
-   "al": 0,
-   "blankOld": 1,
-   "bs": 2,
-   "drugs": {
-    "al": [
-     0,
-     0
-    ],
-    "dha": [
-     1,
-     0
-    ],
-    "none": [
-     0,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 1,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 0
-   },
-   "neg": 2,
-   "pending": 0,
-   "pos": 2,
-   "positivePatients": 1,
-   "positivity": 50.0,
-   "rdt": 7,
-   "retestVisits": 3,
-   "retestedNegative": 0,
-   "retestedNoResult": 2,
-   "retestedPeople": 3,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 1,
-   "suspectedPatients": 1,
-   "tests": 9,
-   "treated": 1
-  },
-  "F00|202609": {
    "al": 2,
-   "blankOld": 1,
-   "bs": 0,
+   "blankOld": 0,
+   "bs": 1,
    "drugs": {
     "al": [
      2,
@@ -380,194 +572,10 @@
     ],
     "dha": [
      1,
-     0
-    ],
-    "none": [
-     2,
      1
     ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 5,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 0
-   },
-   "neg": 9,
-   "pending": 0,
-   "pos": 5,
-   "positivePatients": 5,
-   "positivity": 35.7,
-   "rdt": 16,
-   "retestVisits": 0,
-   "retestedNegative": 0,
-   "retestedNoResult": 0,
-   "retestedPeople": 0,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 16,
-   "treated": 3
-  },
-  "F00|202610": {
-   "al": 4,
-   "blankOld": 2,
-   "bs": 3,
-   "drugs": {
-    "al": [
-     4,
-     0
-    ],
-    "dha": [
-     0,
-     0
-    ],
-    "none": [
-     2,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 6,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 1
-   },
-   "neg": 15,
-   "pending": 0,
-   "pos": 7,
-   "positivePatients": 6,
-   "positivity": 31.8,
-   "rdt": 21,
-   "retestVisits": 5,
-   "retestedNegative": 3,
-   "retestedNoResult": 0,
-   "retestedPeople": 4,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 1,
-   "suspectedPatients": 1,
-   "tests": 24,
-   "treated": 4
-  },
-  "F00|202611": {
-   "al": 3,
-   "blankOld": 1,
-   "bs": 0,
-   "drugs": {
-    "al": [
-     0,
-     0
-    ],
-    "dha": [
-     0,
-     0
-    ],
     "none": [
      0,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 5,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 0
-   },
-   "neg": 13,
-   "pending": 5,
-   "pos": 5,
-   "positivePatients": 5,
-   "positivity": 27.8,
-   "rdt": 19,
-   "retestVisits": 0,
-   "retestedNegative": 0,
-   "retestedNoResult": 0,
-   "retestedPeople": 0,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 19,
-   "treated": 4
-  },
-  "F00|all": {
-   "al": 9,
-   "blankOld": 5,
-   "bs": 7,
-   "drugs": {
-    "al": [
-     6,
-     0
-    ],
-    "dha": [
-     2,
-     0
-    ],
-    "none": [
-     6,
-     2
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 19,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 1
-   },
-   "neg": 43,
-   "pending": 5,
-   "pos": 22,
-   "positivePatients": 17,
-   "positivity": 33.8,
-   "rdt": 68,
-   "retestVisits": 8,
-   "retestedNegative": 3,
-   "retestedNoResult": 2,
-   "retestedPeople": 7,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 75,
-   "treated": 12
-  },
-  "F11|202607": {
-   "al": 1,
-   "blankOld": 2,
-   "bs": 3,
-   "drugs": {
-    "al": [
-     1,
-     0
-    ],
-    "dha": [
-     1,
-     0
-    ],
-    "none": [
-     1,
      0
     ],
     "other": [
@@ -583,34 +591,68 @@
     "4": 0,
     "5": 0
    },
-   "neg": 2,
+   "neg": 3,
    "pending": 0,
-   "pos": 5,
+   "pos": 3,
    "positivePatients": 3,
-   "positivity": 71.4,
-   "rdt": 6,
-   "retestVisits": 1,
+   "positivity": 50.0,
+   "rdt": 7,
+   "retestVisits": 0,
    "retestedNegative": 0,
-   "retestedNoResult": 1,
-   "retestedPeople": 1,
+   "retestedNoResult": 0,
+   "retestedPeople": 0,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 0
+   },
    "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
    "suspectedPairs": 0,
    "suspectedPatients": 0,
-   "tests": 9,
-   "treated": 2
+   "tests": 8,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 3
   },
-  "F11|202608": {
-   "al": 4,
-   "blankOld": 2,
+  "F00|202609": {
+   "al": 1,
+   "blankOld": 1,
    "bs": 1,
    "drugs": {
     "al": [
-     4,
-     1
-    ],
-    "dha": [
      1,
      0
+    ],
+    "dha": [
+     4,
+     1
     ],
     "none": [
      1,
@@ -627,28 +669,302 @@
     "2": 0,
     "3": 0,
     "4": 0,
-    "5": 1
+    "5": 2
    },
-   "neg": 8,
+   "neg": 9,
    "pending": 0,
-   "pos": 6,
+   "pos": 7,
    "positivePatients": 5,
-   "positivity": 42.9,
-   "rdt": 15,
+   "positivity": 43.8,
+   "rdt": 16,
    "retestVisits": 2,
-   "retestedNegative": 1,
+   "retestedNegative": 0,
    "retestedNoResult": 0,
    "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 1
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 1,
-   "suspectedPatients": 1,
-   "tests": 16,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 18,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
    "treated": 5
   },
-  "F11|202609": {
-   "al": 1,
-   "blankOld": 2,
+  "F00|202610": {
+   "al": 7,
+   "blankOld": 1,
+   "bs": 4,
+   "drugs": {
+    "al": [
+     7,
+     1
+    ],
+    "dha": [
+     1,
+     0
+    ],
+    "none": [
+     2,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 10,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "neg": 13,
+   "pending": 0,
+   "pos": 13,
+   "positivePatients": 9,
+   "positivity": 50.0,
+   "rdt": 23,
+   "retestVisits": 0,
+   "retestedNegative": 0,
+   "retestedNoResult": 0,
+   "retestedPeople": 0,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 0
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 0,
+   "suspectedPatients": 0,
+   "tests": 29,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 8
+  },
+  "F00|202611": {
+   "al": 4,
+   "blankOld": 1,
    "bs": 2,
+   "drugs": {
+    "al": [
+     0,
+     0
+    ],
+    "dha": [
+     0,
+     0
+    ],
+    "none": [
+     0,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 5,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1
+   },
+   "neg": 10,
+   "pending": 5,
+   "pos": 5,
+   "positivePatients": 4,
+   "positivity": 33.3,
+   "rdt": 15,
+   "retestVisits": 2,
+   "retestedNegative": 0,
+   "retestedNoResult": 0,
+   "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 2
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 1,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 17,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 4
+  },
+  "F00|all": {
+   "al": 14,
+   "blankOld": 3,
+   "bs": 11,
+   "drugs": {
+    "al": [
+     10,
+     1
+    ],
+    "dha": [
+     8,
+     2
+    ],
+    "none": [
+     4,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 27,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 3
+   },
+   "neg": 43,
+   "pending": 5,
+   "pos": 33,
+   "positivePatients": 22,
+   "positivity": 43.4,
+   "rdt": 72,
+   "retestVisits": 4,
+   "retestedNegative": 0,
+   "retestedNoResult": 0,
+   "retestedPeople": 4,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 3
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 1,
+   "suspectedPairs": 4,
+   "suspectedPatients": 4,
+   "tests": 86,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 22
+  },
+  "F11|202607": {
+   "al": 1,
+   "blankOld": 0,
+   "bs": 0,
    "drugs": {
     "al": [
      1,
@@ -672,7 +988,7 @@
     "1": 0,
     "2": 0,
     "3": 0,
-    "4": 0,
+    "4": 1,
     "5": 0
    },
    "neg": 5,
@@ -680,116 +996,58 @@
    "pos": 2,
    "positivePatients": 2,
    "positivity": 28.6,
-   "rdt": 7,
-   "retestVisits": 1,
-   "retestedNegative": 1,
+   "rdt": 8,
+   "retestVisits": 2,
+   "retestedNegative": 0,
    "retestedNoResult": 0,
    "retestedPeople": 1,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 0
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 9,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 1,
+   "suspectedPatients": 1,
+   "tests": 8,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
    "treated": 1
   },
-  "F11|202610": {
-   "al": 7,
-   "blankOld": 2,
-   "bs": 1,
+  "F11|202608": {
+   "al": 9,
+   "blankOld": 1,
+   "bs": 5,
    "drugs": {
     "al": [
-     7,
-     2
-    ],
-    "dha": [
-     0,
-     0
-    ],
-    "none": [
-     4,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 11,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 2
-   },
-   "neg": 12,
-   "pending": 0,
-   "pos": 11,
-   "positivePatients": 8,
-   "positivity": 47.8,
-   "rdt": 24,
-   "retestVisits": 6,
-   "retestedNegative": 3,
-   "retestedNoResult": 0,
-   "retestedPeople": 5,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 25,
-   "treated": 7
-  },
-  "F11|202611": {
-   "al": 3,
-   "blankOld": 0,
-   "bs": 3,
-   "drugs": {
-    "al": [
-     0,
-     0
-    ],
-    "dha": [
-     0,
-     0
-    ],
-    "none": [
-     1,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 6,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 0
-   },
-   "neg": 10,
-   "pending": 5,
-   "pos": 7,
-   "positivePatients": 6,
-   "positivity": 41.2,
-   "rdt": 13,
-   "retestVisits": 1,
-   "retestedNegative": 1,
-   "retestedNoResult": 0,
-   "retestedPeople": 1,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 17,
-   "treated": 4
-  },
-  "F11|all": {
-   "al": 16,
-   "blankOld": 8,
-   "bs": 10,
-   "drugs": {
-    "al": [
-     13,
+     9,
      3
     ],
     "dha": [
@@ -797,52 +1055,6 @@
      0
     ],
     "none": [
-     8,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 28,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 3
-   },
-   "neg": 37,
-   "pending": 5,
-   "pos": 31,
-   "positivePatients": 20,
-   "positivity": 45.6,
-   "rdt": 65,
-   "retestVisits": 11,
-   "retestedNegative": 6,
-   "retestedNoResult": 1,
-   "retestedPeople": 10,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 3,
-   "suspectedPatients": 3,
-   "tests": 76,
-   "treated": 19
-  },
-  "S0|202607": {
-   "al": 12,
-   "blankOld": 4,
-   "bs": 7,
-   "drugs": {
-    "al": [
-     12,
-     3
-    ],
-    "dha": [
-     6,
-     0
-    ],
-    "none": [
      4,
      1
     ],
@@ -851,7 +1063,87 @@
      0
     ]
    },
-   "encounters": 22,
+   "encounters": 15,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 2
+   },
+   "neg": 17,
+   "pending": 0,
+   "pos": 18,
+   "positivePatients": 12,
+   "positivity": 51.4,
+   "rdt": 31,
+   "retestVisits": 4,
+   "retestedNegative": 1,
+   "retestedNoResult": 0,
+   "retestedPeople": 3,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 1,
+    "none": 0,
+    "same": 1
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 1,
+   "suspectedPairs": 3,
+   "suspectedPatients": 2,
+   "tests": 36,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 11
+  },
+  "F11|202609": {
+   "al": 1,
+   "blankOld": 0,
+   "bs": 0,
+   "drugs": {
+    "al": [
+     1,
+     0
+    ],
+    "dha": [
+     2,
+     1
+    ],
+    "none": [
+     6,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 9,
    "evidence": {
     "1": 0,
     "2": 0,
@@ -859,37 +1151,71 @@
     "4": 0,
     "5": 2
    },
-   "neg": 16,
+   "neg": 13,
    "pending": 0,
-   "pos": 26,
-   "positivePatients": 19,
-   "positivity": 61.9,
-   "rdt": 41,
-   "retestVisits": 5,
-   "retestedNegative": 3,
+   "pos": 9,
+   "positivePatients": 6,
+   "positivity": 40.9,
+   "rdt": 21,
+   "retestVisits": 4,
+   "retestedNegative": 2,
    "retestedNoResult": 0,
-   "retestedPeople": 5,
+   "retestedPeople": 4,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 1,
+    "same": 0
+   },
    "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
    "suspectedPairs": 2,
    "suspectedPatients": 2,
-   "tests": 48,
-   "treated": 18
+   "tests": 22,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 3
   },
-  "S0|202608": {
-   "al": 3,
+  "F11|202610": {
+   "al": 10,
    "blankOld": 2,
-   "bs": 5,
+   "bs": 1,
    "drugs": {
     "al": [
-     3,
-     0
+     10,
+     3
     ],
     "dha": [
-     3,
+     1,
      0
     ],
     "none": [
-     7,
+     1,
      0
     ],
     "other": [
@@ -897,126 +1223,68 @@
      0
     ]
    },
-   "encounters": 13,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 1
-   },
-   "neg": 14,
-   "pending": 0,
-   "pos": 15,
-   "positivePatients": 12,
-   "positivity": 51.7,
-   "rdt": 32,
-   "retestVisits": 11,
-   "retestedNegative": 5,
-   "retestedNoResult": 4,
-   "retestedPeople": 11,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 37,
-   "treated": 6
-  },
-  "S0|202609": {
-   "al": 6,
-   "blankOld": 1,
-   "bs": 8,
-   "drugs": {
-    "al": [
-     6,
-     1
-    ],
-    "dha": [
-     7,
-     0
-    ],
-    "none": [
-     8,
-     1
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 21,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 1
-   },
-   "neg": 31,
-   "pending": 0,
-   "pos": 25,
-   "positivePatients": 18,
-   "positivity": 44.6,
-   "rdt": 53,
-   "retestVisits": 6,
-   "retestedNegative": 3,
-   "retestedNoResult": 1,
-   "retestedPeople": 6,
-   "slideAtRepeat": 1,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 61,
-   "treated": 13
-  },
-  "S0|202610": {
-   "al": 8,
-   "blankOld": 5,
-   "bs": 5,
-   "drugs": {
-    "al": [
-     8,
-     1
-    ],
-    "dha": [
-     4,
-     0
-    ],
-    "none": [
-     7,
-     2
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 19,
+   "encounters": 12,
    "evidence": {
     "1": 0,
     "2": 0,
     "3": 0,
     "4": 0,
-    "5": 5
+    "5": 2
    },
-   "neg": 28,
+   "neg": 9,
    "pending": 0,
-   "pos": 20,
-   "positivePatients": 16,
-   "positivity": 41.7,
-   "rdt": 46,
-   "retestVisits": 11,
-   "retestedNegative": 5,
-   "retestedNoResult": 0,
-   "retestedPeople": 10,
+   "pos": 12,
+   "positivePatients": 10,
+   "positivity": 57.1,
+   "rdt": 22,
+   "retestVisits": 6,
+   "retestedNegative": 2,
+   "retestedNoResult": 1,
+   "retestedPeople": 5,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 2
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 5,
-   "suspectedPatients": 5,
-   "tests": 53,
-   "treated": 12
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 23,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 11
   },
-  "S0|202611": {
-   "al": 9,
-   "blankOld": 2,
-   "bs": 3,
+  "F11|202611": {
+   "al": 3,
+   "blankOld": 0,
+   "bs": 1,
    "drugs": {
     "al": [
      1,
@@ -1028,6 +1296,246 @@
     ],
     "none": [
      0,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 5,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1
+   },
+   "neg": 4,
+   "pending": 4,
+   "pos": 6,
+   "positivePatients": 5,
+   "positivity": 60.0,
+   "rdt": 8,
+   "retestVisits": 2,
+   "retestedNegative": 0,
+   "retestedNoResult": 1,
+   "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 1
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 1,
+   "suspectedPatients": 1,
+   "tests": 11,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 4
+  },
+  "F11|all": {
+   "al": 24,
+   "blankOld": 3,
+   "bs": 7,
+   "drugs": {
+    "al": [
+     22,
+     6
+    ],
+    "dha": [
+     5,
+     1
+    ],
+    "none": [
+     12,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 43,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 7
+   },
+   "neg": 48,
+   "pending": 4,
+   "pos": 47,
+   "positivePatients": 30,
+   "positivity": 49.5,
+   "rdt": 90,
+   "retestVisits": 18,
+   "retestedNegative": 5,
+   "retestedNoResult": 2,
+   "retestedPeople": 15,
+   "returnTreatment": {
+    "changed": 2,
+    "firstNone": 1,
+    "none": 2,
+    "same": 4
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 1,
+   "suspectedPairs": 9,
+   "suspectedPatients": 8,
+   "tests": 100,
+   "transitions": {
+    "al": {
+     "al": 4,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 30
+  },
+  "S0|202607": {
+   "al": 7,
+   "blankOld": 2,
+   "bs": 6,
+   "drugs": {
+    "al": [
+     7,
+     2
+    ],
+    "dha": [
+     4,
+     0
+    ],
+    "none": [
+     4,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 15,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1
+   },
+   "neg": 18,
+   "pending": 0,
+   "pos": 19,
+   "positivePatients": 14,
+   "positivity": 51.4,
+   "rdt": 35,
+   "retestVisits": 2,
+   "retestedNegative": 1,
+   "retestedNoResult": 0,
+   "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 0
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 1,
+   "suspectedPatients": 1,
+   "tests": 41,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 11
+  },
+  "S0|202608": {
+   "al": 7,
+   "blankOld": 0,
+   "bs": 6,
+   "drugs": {
+    "al": [
+     7,
+     0
+    ],
+    "dha": [
+     4,
+     2
+    ],
+    "none": [
+     4,
      0
     ],
     "other": [
@@ -1043,37 +1551,311 @@
     "4": 0,
     "5": 0
    },
-   "neg": 29,
-   "pending": 14,
-   "pos": 16,
-   "positivePatients": 15,
-   "positivity": 35.6,
-   "rdt": 44,
-   "retestVisits": 0,
-   "retestedNegative": 0,
-   "retestedNoResult": 0,
-   "retestedPeople": 0,
+   "neg": 19,
+   "pending": 0,
+   "pos": 17,
+   "positivePatients": 14,
+   "positivity": 47.2,
+   "rdt": 37,
+   "retestVisits": 2,
+   "retestedNegative": 1,
+   "retestedNoResult": 1,
+   "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 0
+   },
    "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
    "suspectedPairs": 0,
    "suspectedPatients": 0,
-   "tests": 47,
-   "treated": 13
+   "tests": 43,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 11
   },
-  "S0|all": {
-   "al": 38,
-   "blankOld": 14,
-   "bs": 28,
+  "S0|202609": {
+   "al": 4,
+   "blankOld": 5,
+   "bs": 7,
    "drugs": {
     "al": [
-     30,
-     5
+     4,
+     0
     ],
     "dha": [
-     20,
+     7,
+     1
+    ],
+    "none": [
+     11,
+     2
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 22,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 5
+   },
+   "neg": 22,
+   "pending": 0,
+   "pos": 27,
+   "positivePatients": 18,
+   "positivity": 55.1,
+   "rdt": 47,
+   "retestVisits": 7,
+   "retestedNegative": 0,
+   "retestedNoResult": 2,
+   "retestedPeople": 7,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 1,
+    "none": 2,
+    "same": 2
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 5,
+   "suspectedPatients": 5,
+   "tests": 57,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 2,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 11
+  },
+  "S0|202610": {
+   "al": 15,
+   "blankOld": 5,
+   "bs": 10,
+   "drugs": {
+    "al": [
+     15,
+     2
+    ],
+    "dha": [
+     6,
      0
     ],
     "none": [
-     26,
+     9,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 30,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 1
+   },
+   "neg": 30,
+   "pending": 0,
+   "pos": 35,
+   "positivePatients": 25,
+   "positivity": 53.8,
+   "rdt": 61,
+   "retestVisits": 5,
+   "retestedNegative": 1,
+   "retestedNoResult": 2,
+   "retestedPeople": 5,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 1,
+    "none": 1,
+    "same": 0
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 1,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 74,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 21
+  },
+  "S0|202611": {
+   "al": 7,
+   "blankOld": 1,
+   "bs": 3,
+   "drugs": {
+    "al": [
+     0,
+     0
+    ],
+    "dha": [
+     1,
+     0
+    ],
+    "none": [
+     0,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 11,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 2
+   },
+   "neg": 26,
+   "pending": 10,
+   "pos": 11,
+   "positivePatients": 9,
+   "positivity": 29.7,
+   "rdt": 37,
+   "retestVisits": 6,
+   "retestedNegative": 2,
+   "retestedNoResult": 0,
+   "retestedPeople": 5,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 0,
+    "same": 2
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 1,
+   "suspectedPairs": 3,
+   "suspectedPatients": 3,
+   "tests": 40,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 8
+  },
+  "S0|all": {
+   "al": 40,
+   "blankOld": 13,
+   "bs": 32,
+   "drugs": {
+    "al": [
+     33,
+     4
+    ],
+    "dha": [
+     22,
+     3
+    ],
+    "none": [
+     28,
      4
     ],
     "other": [
@@ -1081,45 +1863,79 @@
      0
     ]
    },
-   "encounters": 90,
+   "encounters": 93,
    "evidence": {
-    "1": 0,
+    "1": 1,
     "2": 0,
     "3": 0,
-    "4": 2,
+    "4": 1,
     "5": 9
    },
-   "neg": 118,
-   "pending": 14,
-   "pos": 102,
-   "positivePatients": 74,
-   "positivity": 46.4,
-   "rdt": 216,
-   "retestVisits": 33,
-   "retestedNegative": 15,
-   "retestedNoResult": 3,
-   "retestedPeople": 29,
-   "slideAtRepeat": 2,
+   "neg": 115,
+   "pending": 10,
+   "pos": 109,
+   "positivePatients": 75,
+   "positivity": 48.7,
+   "rdt": 217,
+   "retestVisits": 22,
+   "retestedNegative": 5,
+   "retestedNoResult": 5,
+   "retestedPeople": 21,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 2,
+    "none": 4,
+    "same": 4
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 2,
    "suspectedPairs": 11,
    "suspectedPatients": 11,
-   "tests": 246,
+   "tests": 255,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 2,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 2,
+     "dha": 0,
+     "none": 2,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
    "treated": 62
   },
   "S1|202607": {
-   "al": 3,
-   "blankOld": 2,
-   "bs": 6,
+   "al": 6,
+   "blankOld": 1,
+   "bs": 5,
    "drugs": {
     "al": [
-     3,
+     6,
      0
     ],
     "dha": [
-     4,
+     3,
      0
     ],
     "none": [
-     5,
+     4,
      0
     ],
     "other": [
@@ -1127,45 +1943,239 @@
      0
     ]
    },
-   "encounters": 12,
+   "encounters": 13,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 0
+   },
+   "neg": 15,
+   "pending": 0,
+   "pos": 16,
+   "positivePatients": 12,
+   "positivity": 51.6,
+   "rdt": 28,
+   "retestVisits": 4,
+   "retestedNegative": 2,
+   "retestedNoResult": 0,
+   "retestedPeople": 3,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 0
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 1,
+   "suspectedPatients": 1,
+   "tests": 34,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 9
+  },
+  "S1|202608": {
+   "al": 14,
+   "blankOld": 3,
+   "bs": 8,
+   "drugs": {
+    "al": [
+     14,
+     3
+    ],
+    "dha": [
+     7,
+     0
+    ],
+    "none": [
+     4,
+     1
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 25,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 2
+   },
+   "neg": 37,
+   "pending": 0,
+   "pos": 28,
+   "positivePatients": 22,
+   "positivity": 43.1,
+   "rdt": 61,
+   "retestVisits": 6,
+   "retestedNegative": 3,
+   "retestedNoResult": 0,
+   "retestedPeople": 5,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 1,
+    "none": 0,
+    "same": 1
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 2,
+   "suspectedPairs": 3,
+   "suspectedPatients": 2,
+   "tests": 69,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 21
+  },
+  "S1|202609": {
+   "al": 7,
+   "blankOld": 2,
+   "bs": 5,
+   "drugs": {
+    "al": [
+     7,
+     0
+    ],
+    "dha": [
+     3,
+     2
+    ],
+    "none": [
+     13,
+     2
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 23,
    "evidence": {
     "1": 0,
     "2": 0,
     "3": 0,
     "4": 0,
-    "5": 0
+    "5": 3
    },
-   "neg": 14,
+   "neg": 27,
    "pending": 0,
-   "pos": 17,
-   "positivePatients": 10,
-   "positivity": 54.8,
-   "rdt": 26,
-   "retestVisits": 3,
-   "retestedNegative": 2,
-   "retestedNoResult": 1,
-   "retestedPeople": 3,
+   "pos": 25,
+   "positivePatients": 19,
+   "positivity": 48.1,
+   "rdt": 51,
+   "retestVisits": 7,
+   "retestedNegative": 4,
+   "retestedNoResult": 0,
+   "retestedPeople": 7,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 2,
+    "same": 0
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 33,
-   "treated": 7
+   "slidePositive": 0,
+   "slideRetested": 2,
+   "suspectedPairs": 3,
+   "suspectedPatients": 3,
+   "tests": 57,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 10
   },
-  "S1|202608": {
-   "al": 11,
-   "blankOld": 4,
-   "bs": 6,
+  "S1|202610": {
+   "al": 16,
+   "blankOld": 2,
+   "bs": 2,
    "drugs": {
     "al": [
-     11,
-     1
+     16,
+     4
     ],
     "dha": [
-     4,
+     3,
      0
     ],
     "none": [
-     4,
+     6,
      0
     ],
     "other": [
@@ -1173,7 +2183,327 @@
      0
     ]
    },
-   "encounters": 19,
+   "encounters": 25,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 3
+   },
+   "neg": 26,
+   "pending": 0,
+   "pos": 26,
+   "positivePatients": 21,
+   "positivity": 50.0,
+   "rdt": 52,
+   "retestVisits": 9,
+   "retestedNegative": 4,
+   "retestedNoResult": 1,
+   "retestedPeople": 8,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 3
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 3,
+   "suspectedPatients": 3,
+   "tests": 55,
+   "transitions": {
+    "al": {
+     "al": 3,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 19
+  },
+  "S1|202611": {
+   "al": 8,
+   "blankOld": 0,
+   "bs": 2,
+   "drugs": {
+    "al": [
+     1,
+     0
+    ],
+    "dha": [
+     2,
+     0
+    ],
+    "none": [
+     0,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 16,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 2
+   },
+   "neg": 22,
+   "pending": 13,
+   "pos": 17,
+   "positivePatients": 16,
+   "positivity": 43.6,
+   "rdt": 37,
+   "retestVisits": 6,
+   "retestedNegative": 3,
+   "retestedNoResult": 1,
+   "retestedPeople": 6,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 1,
+    "none": 0,
+    "same": 1
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 1,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 41,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 13
+  },
+  "S1|all": {
+   "al": 51,
+   "blankOld": 8,
+   "bs": 22,
+   "drugs": {
+    "al": [
+     44,
+     7
+    ],
+    "dha": [
+     18,
+     2
+    ],
+    "none": [
+     27,
+     3
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 102,
+   "evidence": {
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 10
+   },
+   "neg": 127,
+   "pending": 13,
+   "pos": 112,
+   "positivePatients": 80,
+   "positivity": 46.9,
+   "rdt": 229,
+   "retestVisits": 32,
+   "retestedNegative": 16,
+   "retestedNoResult": 2,
+   "retestedPeople": 29,
+   "returnTreatment": {
+    "changed": 2,
+    "firstNone": 2,
+    "none": 3,
+    "same": 5
+   },
+   "slideAtRepeat": 1,
+   "slidePositive": 1,
+   "slideRetested": 5,
+   "suspectedPairs": 12,
+   "suspectedPatients": 11,
+   "tests": 256,
+   "transitions": {
+    "al": {
+     "al": 5,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 1,
+     "dha": 1,
+     "none": 2,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 72
+  },
+  "S2|202607": {
+   "al": 6,
+   "blankOld": 1,
+   "bs": 4,
+   "drugs": {
+    "al": [
+     6,
+     2
+    ],
+    "dha": [
+     2,
+     1
+    ],
+    "none": [
+     2,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 10,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 1
+   },
+   "neg": 18,
+   "pending": 0,
+   "pos": 13,
+   "positivePatients": 8,
+   "positivity": 41.9,
+   "rdt": 27,
+   "retestVisits": 3,
+   "retestedNegative": 0,
+   "retestedNoResult": 0,
+   "retestedPeople": 2,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 1,
+    "same": 1
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 2,
+   "suspectedPatients": 2,
+   "tests": 32,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 8
+  },
+  "S2|202608": {
+   "al": 5,
+   "blankOld": 4,
+   "bs": 7,
+   "drugs": {
+    "al": [
+     5,
+     0
+    ],
+    "dha": [
+     4,
+     0
+    ],
+    "none": [
+     7,
+     0
+    ],
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 16,
    "evidence": {
     "1": 0,
     "2": 0,
@@ -1181,38 +2511,152 @@
     "4": 0,
     "5": 1
    },
-   "neg": 26,
+   "neg": 21,
    "pending": 0,
-   "pos": 21,
-   "positivePatients": 18,
-   "positivity": 44.7,
-   "rdt": 46,
+   "pos": 18,
+   "positivePatients": 16,
+   "positivity": 46.2,
+   "rdt": 39,
    "retestVisits": 3,
    "retestedNegative": 2,
    "retestedNoResult": 0,
    "retestedPeople": 3,
+   "returnTreatment": {
+    "changed": 0,
+    "firstNone": 0,
+    "none": 0,
+    "same": 1
+   },
    "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
    "suspectedPairs": 1,
    "suspectedPatients": 1,
-   "tests": 52,
-   "treated": 15
+   "tests": 46,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 9
   },
-  "S1|202609": {
-   "al": 4,
-   "blankOld": 4,
-   "bs": 9,
+  "S2|202609": {
+   "al": 13,
+   "blankOld": 3,
+   "bs": 3,
    "drugs": {
     "al": [
-     4,
-     0
+     13,
+     2
     ],
     "dha": [
+     5,
+     1
+    ],
+    "none": [
      3,
      0
     ],
-    "none": [
-     4,
+    "other": [
+     0,
+     0
+    ]
+   },
+   "encounters": 21,
+   "evidence": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 5
+   },
+   "neg": 23,
+   "pending": 0,
+   "pos": 22,
+   "positivePatients": 18,
+   "positivity": 48.9,
+   "rdt": 48,
+   "retestVisits": 8,
+   "retestedNegative": 2,
+   "retestedNoResult": 0,
+   "retestedPeople": 6,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 2,
+    "same": 2
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 5,
+   "suspectedPatients": 4,
+   "tests": 51,
+   "transitions": {
+    "al": {
+     "al": 2,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 18
+  },
+  "S2|202610": {
+   "al": 5,
+   "blankOld": 6,
+   "bs": 5,
+   "drugs": {
+    "al": [
+     5,
+     2
+    ],
+    "dha": [
+     3,
      1
+    ],
+    "none": [
+     3,
+     0
     ],
     "other": [
      0,
@@ -1225,40 +2669,74 @@
     "2": 0,
     "3": 0,
     "4": 0,
-    "5": 0
+    "5": 1
    },
-   "neg": 29,
+   "neg": 38,
    "pending": 0,
-   "pos": 12,
-   "positivePatients": 11,
-   "positivity": 29.3,
-   "rdt": 37,
-   "retestVisits": 2,
-   "retestedNegative": 2,
-   "retestedNoResult": 0,
-   "retestedPeople": 2,
+   "pos": 15,
+   "positivePatients": 9,
+   "positivity": 28.3,
+   "rdt": 55,
+   "retestVisits": 8,
+   "retestedNegative": 5,
+   "retestedNoResult": 2,
+   "retestedPeople": 8,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 0,
+    "same": 0
+   },
    "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 47,
-   "treated": 7
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 1,
+   "suspectedPatients": 1,
+   "tests": 60,
+   "transitions": {
+    "al": {
+     "al": 0,
+     "dha": 1,
+     "none": 0,
+     "other": 0
+    },
+    "dha": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 8
   },
-  "S1|202610": {
-   "al": 9,
+  "S2|202611": {
+   "al": 11,
    "blankOld": 2,
-   "bs": 2,
+   "bs": 7,
    "drugs": {
     "al": [
-     9,
-     2
+     1,
+     0
     ],
     "dha": [
      1,
      0
     ],
     "none": [
-     10,
-     1
+     2,
+     0
     ],
     "other": [
      0,
@@ -1270,456 +2748,190 @@
     "1": 0,
     "2": 0,
     "3": 0,
-    "4": 0,
+    "4": 1,
     "5": 2
-   },
-   "neg": 29,
-   "pending": 0,
-   "pos": 21,
-   "positivePatients": 17,
-   "positivity": 42.0,
-   "rdt": 49,
-   "retestVisits": 9,
-   "retestedNegative": 6,
-   "retestedNoResult": 0,
-   "retestedPeople": 8,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 52,
-   "treated": 10
-  },
-  "S1|202611": {
-   "al": 12,
-   "blankOld": 2,
-   "bs": 5,
-   "drugs": {
-    "al": [
-     0,
-     0
-    ],
-    "dha": [
-     0,
-     0
-    ],
-    "none": [
-     2,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 22,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 0
-   },
-   "neg": 24,
-   "pending": 20,
-   "pos": 23,
-   "positivePatients": 22,
-   "positivity": 48.9,
-   "rdt": 43,
-   "retestVisits": 3,
-   "retestedNegative": 3,
-   "retestedNoResult": 0,
-   "retestedPeople": 3,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 0,
-   "suspectedPatients": 0,
-   "tests": 50,
-   "treated": 15
-  },
-  "S1|all": {
-   "al": 39,
-   "blankOld": 14,
-   "bs": 28,
-   "drugs": {
-    "al": [
-     27,
-     3
-    ],
-    "dha": [
-     12,
-     0
-    ],
-    "none": [
-     25,
-     2
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 84,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 3
-   },
-   "neg": 122,
-   "pending": 20,
-   "pos": 94,
-   "positivePatients": 69,
-   "positivity": 43.5,
-   "rdt": 201,
-   "retestVisits": 20,
-   "retestedNegative": 15,
-   "retestedNoResult": 1,
-   "retestedPeople": 19,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 3,
-   "suspectedPatients": 3,
-   "tests": 234,
-   "treated": 54
-  },
-  "S2|202607": {
-   "al": 5,
-   "blankOld": 2,
-   "bs": 6,
-   "drugs": {
-    "al": [
-     5,
-     1
-    ],
-    "dha": [
-     3,
-     1
-    ],
-    "none": [
-     9,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 17,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 1
-   },
-   "neg": 21,
-   "pending": 0,
-   "pos": 18,
-   "positivePatients": 15,
-   "positivity": 46.2,
-   "rdt": 34,
-   "retestVisits": 1,
-   "retestedNegative": 0,
-   "retestedNoResult": 0,
-   "retestedPeople": 1,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 1,
-   "suspectedPatients": 1,
-   "tests": 41,
-   "treated": 8
-  },
-  "S2|202608": {
-   "al": 9,
-   "blankOld": 2,
-   "bs": 6,
-   "drugs": {
-    "al": [
-     9,
-     1
-    ],
-    "dha": [
-     6,
-     0
-    ],
-    "none": [
-     7,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 22,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 2
-   },
-   "neg": 22,
-   "pending": 0,
-   "pos": 25,
-   "positivePatients": 20,
-   "positivity": 53.2,
-   "rdt": 44,
-   "retestVisits": 6,
-   "retestedNegative": 1,
-   "retestedNoResult": 3,
-   "retestedPeople": 6,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 2,
-   "suspectedPatients": 2,
-   "tests": 51,
-   "treated": 15
-  },
-  "S2|202609": {
-   "al": 16,
-   "blankOld": 4,
-   "bs": 6,
-   "drugs": {
-    "al": [
-     16,
-     2
-    ],
-    "dha": [
-     11,
-     1
-    ],
-    "none": [
-     6,
-     1
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 33,
-   "evidence": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 1
    },
    "neg": 30,
-   "pending": 0,
-   "pos": 35,
-   "positivePatients": 29,
-   "positivity": 53.8,
-   "rdt": 65,
-   "retestVisits": 5,
-   "retestedNegative": 4,
-   "retestedNoResult": 0,
-   "retestedPeople": 5,
-   "slideAtRepeat": 0,
-   "suspectedPairs": 1,
-   "suspectedPatients": 1,
-   "tests": 72,
-   "treated": 27
-  },
-  "S2|202610": {
-   "al": 11,
-   "blankOld": 7,
-   "bs": 8,
-   "drugs": {
-    "al": [
-     11,
-     2
-    ],
-    "dha": [
-     4,
-     0
-    ],
-    "none": [
-     6,
-     0
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 21,
-   "evidence": {
-    "1": 0,
-    "2": 1,
-    "3": 1,
-    "4": 0,
-    "5": 2
-   },
-   "neg": 25,
-   "pending": 0,
-   "pos": 23,
-   "positivePatients": 18,
-   "positivity": 47.9,
-   "rdt": 48,
-   "retestVisits": 10,
-   "retestedNegative": 3,
-   "retestedNoResult": 1,
-   "retestedPeople": 7,
-   "slideAtRepeat": 2,
-   "suspectedPairs": 4,
-   "suspectedPatients": 3,
-   "tests": 56,
-   "treated": 15
-  },
-  "S2|202611": {
-   "al": 11,
-   "blankOld": 5,
-   "bs": 10,
-   "drugs": {
-    "al": [
-     2,
-     0
-    ],
-    "dha": [
-     2,
-     1
-    ],
-    "none": [
-     1,
-     1
-    ],
-    "other": [
-     0,
-     0
-    ]
-   },
-   "encounters": 25,
-   "evidence": {
-    "1": 2,
-    "2": 1,
-    "3": 0,
-    "4": 0,
-    "5": 3
-   },
-   "neg": 29,
-   "pending": 20,
-   "pos": 30,
+   "pending": 16,
+   "pos": 22,
    "positivePatients": 17,
-   "positivity": 50.8,
-   "rdt": 59,
-   "retestVisits": 8,
+   "positivity": 42.3,
+   "rdt": 50,
+   "retestVisits": 5,
    "retestedNegative": 2,
    "retestedNoResult": 0,
-   "retestedPeople": 8,
-   "slideAtRepeat": 3,
-   "suspectedPairs": 6,
-   "suspectedPatients": 6,
-   "tests": 70,
-   "treated": 18
+   "retestedPeople": 5,
+   "returnTreatment": {
+    "changed": 1,
+    "firstNone": 0,
+    "none": 1,
+    "same": 1
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 3,
+   "suspectedPatients": 3,
+   "tests": 57,
+   "transitions": {
+    "al": {
+     "al": 1,
+     "dha": 0,
+     "none": 1,
+     "other": 0
+    },
+    "dha": {
+     "al": 1,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 12
   },
   "S2|all": {
-   "al": 52,
-   "blankOld": 20,
-   "bs": 36,
+   "al": 40,
+   "blankOld": 16,
+   "bs": 26,
    "drugs": {
     "al": [
-     43,
+     30,
      6
     ],
     "dha": [
-     26,
+     15,
      3
     ],
     "none": [
-     29,
-     2
+     17,
+     0
     ],
     "other": [
      0,
      0
     ]
    },
-   "encounters": 118,
+   "encounters": 78,
    "evidence": {
-    "1": 2,
-    "2": 2,
-    "3": 1,
-    "4": 0,
-    "5": 9
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 2,
+    "5": 10
    },
-   "neg": 127,
-   "pending": 20,
-   "pos": 131,
-   "positivePatients": 85,
-   "positivity": 50.8,
-   "rdt": 250,
-   "retestVisits": 30,
-   "retestedNegative": 10,
-   "retestedNoResult": 3,
-   "retestedPeople": 26,
-   "slideAtRepeat": 5,
-   "suspectedPairs": 14,
-   "suspectedPatients": 13,
-   "tests": 290,
-   "treated": 83
+   "neg": 130,
+   "pending": 16,
+   "pos": 90,
+   "positivePatients": 64,
+   "positivity": 40.9,
+   "rdt": 219,
+   "retestVisits": 27,
+   "retestedNegative": 9,
+   "retestedNoResult": 2,
+   "retestedPeople": 22,
+   "returnTreatment": {
+    "changed": 3,
+    "firstNone": 0,
+    "none": 4,
+    "same": 5
+   },
+   "slideAtRepeat": 0,
+   "slidePositive": 0,
+   "slideRetested": 0,
+   "suspectedPairs": 12,
+   "suspectedPatients": 11,
+   "tests": 246,
+   "transitions": {
+    "al": {
+     "al": 4,
+     "dha": 1,
+     "none": 3,
+     "other": 0
+    },
+    "dha": {
+     "al": 2,
+     "dha": 1,
+     "none": 1,
+     "other": 0
+    },
+    "none": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    },
+    "other": {
+     "al": 0,
+     "dha": 0,
+     "none": 0,
+     "other": 0
+    }
+   },
+   "treated": 55
   }
  },
  "sameDay": [
   "P0006|2026-10-29",
-  "P0009|2026-10-23",
-  "P0011|2026-11-13",
-  "P0013|2026-09-23",
-  "P0017|2026-08-29",
-  "P0036|2026-08-28",
-  "P0051|2026-09-01",
-  "P0051|2026-09-30",
-  "P0053|2026-11-18",
-  "P0066|2026-08-04",
-  "P0079|2026-10-13",
-  "P0080|2026-07-04",
-  "P0088|2026-07-26",
-  "P0095|2026-11-27",
-  "P0098|2026-11-26",
-  "P0109|2026-09-05",
-  "P0112|2026-11-24",
-  "P0115|2026-10-01",
-  "P0118|2026-09-03",
-  "P0126|2026-10-02",
-  "P0132|2026-09-23",
-  "P0137|2026-07-14",
-  "P0142|2026-07-28",
-  "P0143|2026-11-24",
-  "P0146|2026-09-14",
-  "P0154|2026-10-16",
-  "P0157|2026-09-09",
-  "P0160|2026-09-20",
-  "P0162|2026-08-31",
-  "P0166|2026-07-21",
-  "P0166|2026-08-04",
-  "P0167|2026-08-12",
-  "P0168|2026-11-24",
-  "P0186|2026-10-02",
-  "P0194|2026-08-25",
-  "P0198|2026-10-08",
-  "P0205|2026-10-30",
-  "P0218|2026-09-20",
-  "P0223|2026-07-21",
-  "P0225|2026-11-29",
-  "P0231|2026-09-13",
-  "P0233|2026-11-27",
-  "P0240|2026-10-27",
-  "P0267|2026-09-05",
-  "P0271|2026-09-29",
-  "P0279|2026-07-11",
-  "P0287|2026-09-11",
-  "P0291|2026-11-13",
-  "P0292|2026-08-26",
-  "P0304|2026-09-16",
-  "P0316|2026-11-26",
-  "P0322|2026-11-05",
-  "P0334|2026-09-26",
-  "P0334|2026-09-29",
-  "P0344|2026-07-16",
-  "P0347|2026-10-04",
-  "P0350|2026-11-18",
-  "P0352|2026-08-26",
-  "P0352|2026-09-04",
-  "P0367|2026-10-20",
-  "P0371|2026-07-27",
-  "P0385|2026-09-02"
+  "P0015|2026-07-31",
+  "P0041|2026-08-28",
+  "P0058|2026-09-07",
+  "P0060|2026-10-03",
+  "P0065|2026-10-26",
+  "P0077|2026-09-12",
+  "P0078|2026-10-06",
+  "P0079|2026-07-04",
+  "P0086|2026-07-26",
+  "P0089|2026-07-24",
+  "P0090|2026-10-10",
+  "P0094|2026-08-12",
+  "P0102|2026-10-30",
+  "P0117|2026-09-07",
+  "P0119|2026-08-12",
+  "P0127|2026-10-25",
+  "P0133|2026-11-12",
+  "P0136|2026-10-29",
+  "P0137|2026-10-10",
+  "P0137|2026-11-06",
+  "P0145|2026-11-24",
+  "P0154|2026-09-28",
+  "P0160|2026-09-05",
+  "P0161|2026-10-08",
+  "P0178|2026-08-07",
+  "P0179|2026-11-27",
+  "P0187|2026-11-17",
+  "P0193|2026-10-02",
+  "P0199|2026-10-03",
+  "P0207|2026-07-10",
+  "P0208|2026-10-06",
+  "P0222|2026-10-13",
+  "P0242|2026-10-08",
+  "P0253|2026-11-12",
+  "P0256|2026-09-14",
+  "P0269|2026-09-05",
+  "P0283|2026-09-20",
+  "P0295|2026-08-15",
+  "P0308|2026-11-25",
+  "P0309|2026-11-19",
+  "P0320|2026-09-28",
+  "P0325|2026-10-31",
+  "P0327|2026-11-03",
+  "P0329|2026-10-09",
+  "P0347|2026-08-23",
+  "P0355|2026-11-03",
+  "P0357|2026-08-28",
+  "P0358|2026-08-20",
+  "P0393|2026-08-06"
  ]
 }

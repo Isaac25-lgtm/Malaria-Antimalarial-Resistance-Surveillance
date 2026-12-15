@@ -38,6 +38,8 @@ const descriptions: [RegExp, string][] = [
     [/^Counting by the place and month /, 'Repeat positives after AL and DHA-PPQ with completed follow-up.'],
     [/^(Test positivity rate|Positivity) (was unchanged|rose by|fell by)/, 'Change in test positivity from the previous period.'],
     [/^[\d,]+ of [\d,]+ repeats were confirmed/, 'Slide confirmation at the repeat visit.'],
+    [/^Of [\d,]+ people retested, /, 'Slide (B/s) results among people retested.'],
+    [/^At the return visit of the /, 'Antimalarials recorded at the return visit.'],
     [/^Open a district to see /, 'District selection is required for patient-level findings.'],
     [/^Malaria testing figures are unavailable for /, 'Malaria testing figures are unavailable.'],
     [/^No malaria tests are recorded /, 'No malaria tests were recorded.'],

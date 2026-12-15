@@ -11,14 +11,14 @@ describe('retests', () => {
         test('A', '2026-08-01', 'pos', { v: 'VA1' }), test('A', '2026-08-11', 'neg', { v: 'VA2' }), // negative retest
         test('B', '2026-08-01', 'pos', { v: 'VB1' }), test('B', '2026-08-15', 'pos', { v: 'VB2' }), // positive again
         test('C', '2026-08-01', 'pos', { v: 'VC1' }), test('C', '2026-08-21', 'nr', { v: 'VC2' }), // no valid result
-        test('D', '2026-08-01', 'pos', { v: 'VD1' }), test('D', '2026-08-03', 'neg', { v: 'VD2' }), // too soon (2 days)
+        test('D', '2026-08-01', 'pos', { v: 'VD1' }), test('D', '2026-08-01', 'neg', { v: 'VD2' }), // same day: not a retest
         test('E', '2026-08-01', 'pos', { v: 'VE1' }), test('E', '2026-09-10', 'neg', { v: 'VE2' }), // too late
         test('F', '2026-08-01', 'pos', { v: 'VF1' }), test('F', '2026-08-10', 'neg', { v: 'VF2' }), test('F', '2026-08-20', 'pos', { v: 'VF3' }), // negative then positive
         test('G', '2026-08-01', 'neg', { v: 'VG1' }), test('G', '2026-08-12', 'neg', { v: 'VG2' }), // never positive
     ]
     const eng = new Engine(makeDataset(UNITS, tests))
     const p = eng.patients('D', all)!
-    it('counts people retested 3–28 days after a positive, whatever the result', () => {
+    it('counts people retested 1–28 days after a positive, whatever the result', () => {
         expect(p.retestedPeople).toBe(4) // A, B, C, F
         expect(p.retestVisits).toBe(5) // A, B, C, F twice
     })
