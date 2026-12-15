@@ -610,7 +610,8 @@ export default {
             return Response.redirect(url.toString(), 301)
         }
         if (url.pathname === '/mars/config') return ok({ identified: identified(env), hmisCheck: env.MARS_HMIS_CHECK === '1' })
-        if (url.pathname.startsWith('/ai/')) return handleAI(request, env, url.pathname)
+        // MARS_ASK=0: Ask MARS is off (owner, 15 Dec 2026; Codex Round 8): no question reaches the AI provider
+        if (url.pathname.startsWith('/ai/')) return env.MARS_ASK === '0' ? ok({ enabled: false }, 404) : handleAI(request, env, url.pathname)
         if (url.pathname === HMIS_PREFIX || url.pathname.startsWith(HMIS_PREFIX + '/')) {
             try {
                 return await hmisProxy(request, url)

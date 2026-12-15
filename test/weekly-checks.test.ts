@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkWeek, CHECKS, unusualJump, type FacilityWeek } from '../src/engine/weeklyChecks'
 
-const f = (id: string, v: FacilityWeek['v'], reported = true): FacilityWeek => ({ id, name: 'Facility ' + id, district: 'District', v, reported })
+const f = (id: string, v: FacilityWeek['v'], reported = true): FacilityWeek => ({ id, name: 'Facility ' + id, district: 'District', v, status: reported ? 'sent' : 'missing' })
 
 describe('weekly checks', () => {
     const rows = [
@@ -37,6 +37,31 @@ describe('weekly checks', () => {
     it('describes every check in plain words, in a fixed order', () => {
         expect(Object.keys(out)).toEqual(CHECKS.map((c) => c.id))
         for (const c of CHECKS) expect(c.title.length && c.what.length && c.todo.length).toBeTruthy()
+    })
+})
+
+describe('a missing value is never read as 0 (Codex Round 8)', () => {
+    const one = (v: FacilityWeek['v'], status: FacilityWeek['status'] = 'sent') =>
+        Object.entries(checkWeek([{ id: 'X', name: 'X', district: 'D', v, status }], new Map())).filter(([, xs]) => xs.length).map(([k]) => k)
+    it('does not flag confirmed cases against positive tests that were never entered', () => {
+        expect(one({ confirmed: 30, suspected: 40 })).toEqual([])
+    })
+    it('treats an impossible test count as unknown, not as 0', () => {
+        // 10,001 RDTs is left out; "2 positives from 0 RDTs" must not follow
+        expect(one({ rdtTested: 10001, rdtPositive: 2, suspected: 50 })).toEqual(['impossible'])
+    })
+    it('does not compute negative tests below zero', () => {
+        expect(one({ rdtTested: 4, rdtPositive: 5, rdtNegativeTreated: 0 })).toEqual(['positivesOverTests'])
+    })
+    it('says when a positive-test figure was not entered', () => {
+        const out = checkWeek([{ id: 'X', name: 'X', district: 'D', v: { confirmed: 30, bsPositive: 5 }, status: 'sent' }], new Map())
+        expect(out.confirmedOverPositives[0].detail).toContain('RDT positives not entered')
+    })
+    it('keeps missing reports in step with the reports-received figure', () => {
+        expect(one({}, 'missing')).toEqual(['notReported'])
+        expect(one({ confirmed: 3, rdtTested: 5, rdtPositive: 3, suspected: 5 }, 'missing')).toEqual(['notReported'])
+        expect(one({}, 'sent')).toEqual(['sentEmpty'])
+        expect(one({}, 'unknown')).toEqual([])
     })
 })
 

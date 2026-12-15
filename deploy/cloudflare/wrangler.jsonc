@@ -3,7 +3,7 @@
     // Switches (Cloudflare variables): MARS_IDENTIFIED=0 hides personal details (owner, 14 Dec 2026, for the
     // presentation): names are never read, and sensitive conditions are left out of histories. "1" shows patient names
     // and every person detail, with nothing hidden;
-    // MARS_HMIS_CHECK=1 turns on the HMIS 105 comparison.
+    // MARS_HMIS_CHECK=1 turns on the HMIS 105 comparison. MARS_ASK=0 switches the Ask MARS server route off (owner, 15 Dec 2026).
     // Ask MARS with DeepSeek: the key is a Cloudflare secret, never in this file or the repository:
     //   npx wrangler secret put DEEPSEEK_API_KEY      (paste the key when asked; it takes effect at once)
     // Optional: DEEPSEEK_MODEL to pin a model. Without the secret, Ask MARS answers from the dashboard only.
@@ -18,7 +18,7 @@
         { "pattern": "healthanalytics2026.com", "custom_domain": true },
         { "pattern": "www.healthanalytics2026.com", "custom_domain": true }
     ],
-    "vars": { "MARS_IDENTIFIED": "0", "MARS_HMIS_CHECK": "0" },
+    "vars": { "MARS_IDENTIFIED": "0", "MARS_HMIS_CHECK": "0", "MARS_ASK": "0" },
     "assets": {
         "directory": "public",
         "binding": "ASSETS",

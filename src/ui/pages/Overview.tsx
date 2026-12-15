@@ -138,7 +138,7 @@ export function Overview() {
                     <span className="sec-tag">Malaria surveillance</span>
                     <h2 id="sv-h">Is malaria above normal, and where?</h2>
                     <p>
-                        Weekly confirmed malaria from the HMIS 033b report in eHMIS: this year against the same weeks of the 5 previous years (the normal channel), the places in upsurge, the latest week's figures and incidence by district. Choose any place your eHMIS account can see; point at <Info d={{ what: 'Each figure and section has an ⓘ explaining what it is, how it is calculated and where the data come from.', source: 'MARS' }} /> for definitions.
+                        Weekly confirmed malaria from the HMIS 033b report in eHMIS: this year against the same weeks of the 5 previous years (the normal channel), the places in upsurge, the latest week's figures and incidence by district. Choose any place your eHMIS account can see; point at <Info d={{ what: 'Each figure and section has an ⓘ explaining what it means and where the data come from.', source: 'MARS' }} /> for definitions.
                     </p>
                 </div>
                 <NormalChannelPanel c={ch} />
