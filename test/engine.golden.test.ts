@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { Engine, evidence, slideAtRepeat } from '../src/engine/engine'
+import { Engine, evidence, returnTreatmentSummary, slideAtRepeat } from '../src/engine/engine'
 import { makeDataset } from './helpers'
 
 const FX = join(__dirname, 'fixtures-synthetic')
@@ -31,6 +31,10 @@ describe('engine reproduces the Python reference', () => {
             for (const r of pairs) tiers[evidence(r)]++
             expect(tiers).toEqual(want.evidence)
             expect(pairs.filter(slideAtRepeat).length).toBe(want.slideAtRepeat)
+            expect({ slideRetested: s.slideRetested, slidePositive: s.slidePositive }).toEqual({ slideRetested: want.slideRetested, slidePositive: want.slidePositive })
+            const rt = returnTreatmentSummary(pairs)
+            expect(Object.fromEntries(rt.rows.map((r) => [r.id, r.n]))).toEqual(want.returnTreatment)
+            expect(rt.transitions).toEqual(want.transitions)
             const d = E.drugOutcomes(u, p)!
             expect(d.pending).toBe(want.pending)
             expect(Object.fromEntries(d.rows.map((r) => [r.id, [r.visits, r.repeats]]))).toEqual(want.drugs)
@@ -39,5 +43,7 @@ describe('engine reproduces the Python reference', () => {
     it('same-day issues and repeat pairs', () => {
         expect(E.sameDay.map((x) => `${x.p}|${x.d}`).sort()).toEqual(G.sameDay)
         expect(E.repeats.length).toBe(G.pairs)
+        // the fixture includes returns 1 and 2 days later, so the lower edge of the window is exercised
+        expect(E.repeats.some((r) => r.gap <= 2)).toBe(true)
     })
 })

@@ -2,7 +2,7 @@
 // PowerPoint and Excel are generated from this model only, so the numbers in every file equal the numbers on screen.
 // Exports are aggregate by default: patients appear as anonymous IDs, or by name when identified display is on.
 import { anonId } from '../data/transform'
-import { evidence, EVIDENCE, REPEAT, repeatSpecies, repeatSlideNote, type Engine } from '../engine/engine'
+import { DRUG_GROUPS, evidence, EVIDENCE, REPEAT, repeatSpecies, repeatSlideNote, returnTreatmentSummary, type Engine } from '../engine/engine'
 import { dataAudit } from '../engine/audit'
 import { dayLabel, mlab, reportingTime } from '../engine/periods'
 import type { Band, Period } from '../engine/types'
@@ -92,6 +92,7 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
             { label: 'People who tested positive', value: p ? fint(p.positivePatients) : '—', band: 'N', sub: p ? `${fint(p.encounters)} positive visits` : 'patient records not loaded' },
             { label: `Retested (${REPEAT.min}–${REPEAT.max} days)`, value: p ? fint(p.retestedPeople) : '—', band: 'N', sub: p ? `${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result` : '' },
             { label: `Positive again (${REPEAT.min}–${REPEAT.max} days)`, value: p ? fint(p.suspectedPatients) : '—', band: 'N', sub: p ? `${fmt(p.suspectedPct)}% of people positive` : '' },
+            { label: 'Positive by slide (B/s) on return', value: p ? fint(p.slidePositive) : '—', band: 'N', sub: p ? `${p.slidePositivePct == null ? '—' : fmt(p.slidePositivePct) + '%'} of people retested · ${p.slidePositiveOfSlidePct == null ? '—' : fmt(p.slidePositiveOfSlidePct) + '%'} of ${fint(p.slideRetested)} retested by slide` : '' },
             { label: 'Positive visits with an antimalarial recorded', value: p?.treatedPct != null ? `${fmt(p.treatedPct)}%` : '—', band: 'N', sub: p ? `AL ${fmt(p.alPct)}%` : '' },
             { label: 'Facilities with AL stock-outs', value: s.reporters.al ? fint(s.out.al) : '—', band: 'N', sub: s.reporters.al ? `of ${fint(s.reporters.al)} with valid AL data` : 'AL stock-out figures unavailable' },
         ],
@@ -126,10 +127,26 @@ export function buildReport(eng: Engine, unit: string, per: Period, M: string[],
             .sort((a, b) => a.ev - b.ev || b.second.d.localeCompare(a.second.d))
         m.tables.push({
             title: `Patients positive again within ${REPEAT.min}–${REPEAT.max} days${label === anonId ? ' (anonymous IDs)' : ''}, strongest evidence first`,
-            head: ['Evidence', 'Patient', 'Health facility', 'First positive', 'Positive again', 'Days apart', 'Test at first positive', 'Test at repeat', 'Species', 'Microscopy (B/s) client', 'Antimalarial at first visit'],
-            rows: pairs.map((r) => [{ v: `${r.ev} · ${EVIDENCE[r.ev].short}` }, { v: label(r.p) }, { v: ds.units[r.second.ou]?.name || '' }, { v: dayLabel(r.first.d) }, { v: dayLabel(r.second.d) }, { v: r.gap }, { v: testNames(r.first.methods) }, { v: testNames(r.second.methods) + (repeatSlideNote(r) ? ` (${repeatSlideNote(r)})` : '') }, { v: repeatSpecies(r) || 'not recorded' }, { v: usesBs(r) ? 'Yes' : 'No' }, { v: r.first.antimalarial ? r.first.meds.join(', ') : 'not recorded' }]),
+            head: ['Evidence', 'Patient', 'Health facility', 'First positive', 'Positive again', 'Days apart', 'Test at first positive', 'Test at repeat', 'Species', 'Microscopy (B/s) client', 'Antimalarial at first visit', 'Antimalarial at return visit'],
+            rows: pairs.map((r) => [{ v: `${r.ev} · ${EVIDENCE[r.ev].short}` }, { v: label(r.p) }, { v: ds.units[r.second.ou]?.name || '' }, { v: dayLabel(r.first.d) }, { v: dayLabel(r.second.d) }, { v: r.gap }, { v: testNames(r.first.methods) }, { v: testNames(r.second.methods) + (repeatSlideNote(r) ? ` (${repeatSlideNote(r)})` : '') }, { v: repeatSpecies(r) || 'not recorded' }, { v: usesBs(r) ? 'Yes' : 'No' }, { v: r.first.antimalarial ? r.first.meds.join(', ') : 'not recorded' }, { v: r.second.antimalarial ? r.second.meds.join(', ') : 'not recorded' }]),
             note: `${CAUTION} Species comes from the return visit when recorded, otherwise the earlier positive. Evidence levels 1–5 are explained in the notes.`,
         })
+        if (pairs.length) {
+            const rt = returnTreatmentSummary(pairs)
+            m.tables.push({
+                title: `Antimalarial at the return visit — ${name}`,
+                head: ['Recorded at the return visit', 'Repeats', '%'],
+                rows: rt.rows.map((r) => [{ v: r.label }, { v: r.n }, { v: r.pct }]),
+                note: 'Compared with the antimalarial recorded at the earlier positive visit. WHO advises a different ACT for a failure within 28 days; this shows what was recorded, not whether each return was a failure. "Not recorded" is not "not treated".',
+            })
+            const short: Record<string, string> = { al: 'AL', dha: 'DHA-PPQ', other: 'Other', none: 'None recorded' }
+            m.tables.push({
+                title: `Drug at the first positive and at the return visit — ${name}`,
+                head: ['At first positive / at return visit', ...DRUG_GROUPS.map((g) => short[g.id]), 'Total'],
+                rows: DRUG_GROUPS.map((g) => [{ v: short[g.id] }, ...DRUG_GROUPS.map((h) => ({ v: rt.transitions[g.id][h.id] })), { v: DRUG_GROUPS.reduce((a, h) => a + rt.transitions[g.id][h.id], 0) }]),
+                note: 'Repeats. Other = any other antimalarial, or both AL and DHA-PPQ. AL given with injectable artesunate counts as AL.',
+            })
+        }
         const drugs = eng.drugOutcomes(unit, per)
         if (drugs)
             m.tables.push({

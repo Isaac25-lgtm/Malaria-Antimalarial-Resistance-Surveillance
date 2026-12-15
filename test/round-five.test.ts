@@ -26,7 +26,7 @@ it('partitions people by return facility and month, including negative-only retu
     ]
     const engine = new Engine(makeDataset(units, tests))
     expect(engine.patients('D2',per(['202608']))).toMatchObject({ positivePatients:0, retestedPeople:2,
-        suspectedPatients:0, retestedNegative:1, retestedNoResult:1, retestVisits:3 })
+        suspectedPatients:0, retestedNegative:1, retestedNoResult:1, retestVisits:4 }) // A on days 2, 3 and 28; B on day 3
     const report = buildReport(engine, 'D2', per(['202608']), ['202608'], 'Synthetic')
     expect(report.kpis.find(k => k.label.startsWith('Retested'))).toMatchObject({
         value:'2', sub:'0 positive again, 1 negative, 1 no valid result',
@@ -106,7 +106,7 @@ it('asks staff to verify same-day attendances and explains counts and refresh ti
 it('provides definitions for report sections, map measures, audit groups and both monthly test charts', () => {
     for (const key of ['Antimalarial recorded by month', 'Antimalarials given', 'Days between positives',
         'Definitions', 'Evidence', 'HMIS 105 comparison', 'Journey', 'Live checks', 'Map ranking', 'Patients',
-        'People positive again within 3–28 days', 'Positive again by drug', 'Positive again by drug and month',
+        'People positive again within 1–28 days', 'Retested within 1–28 days', 'Map Patients positive again (1–28 days)', 'Positive by slide (B/s) on return', 'Retested by slide (B/s)', 'Antimalarial at the return visit', 'Drug at the first positive and at the return visit', 'Positive again by drug', 'Positive again by drug and month',
         'Positive again by drug and place', 'Positive again by place', 'Species by facility', 'Stock-out days',
         'Summary by place', 'Testing by place', 'Tests by method and month', 'Data audit Laboratory',
         'Map Test positivity rate']) expect(defOf(key), key).toBeDefined()

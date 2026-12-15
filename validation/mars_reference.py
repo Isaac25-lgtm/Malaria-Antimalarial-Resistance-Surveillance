@@ -3,7 +3,7 @@
 It implements the agreed rules (2 Dec 2026) directly from their wording:
   - positivity = positive / (positive + negative); blanks are not negatives;
   - tests under the same clinic visit (Parent Event) are one positive encounter;
-  - "positive again" = consecutive positive encounters of one person 3-28 days apart, counted where and when the second
+  - "positive again" = consecutive positive encounters of one person 1-28 days apart, counted where and when the second
     positive happened;
   - separate visits with malaria tests by one person on one day are a data issue (never a repeat);
   - treated = an antimalarial recorded on the same visit as the positive encounter.
@@ -16,10 +16,16 @@ Added 4 Dec 2026:
     the species is P. falciparum, otherwise 2;
   - slide at repeat: any slide (positive or not) recorded on the repeat visit.
 Added 10 Dec 2026:
-  - retest: a later clinic visit with any malaria test 3-28 days after the person's most recent earlier positive (for a
+  - retest: a later clinic visit with any malaria test 1-28 days after the person's most recent earlier positive (for a
     positive visit, the second half of a repeat pair; otherwise measured from the latest positive encounter on or before
     that day). Counted where and when the retest happened. Each retested person is classed by their best retest result:
     positive, else negative, else no valid result.
+Added 15 Dec 2026 (owner: every return 1-28 days; programme feedback):
+  - slide among people retested: people with a blood slide (any result) at any retest, and people with a positive
+    slide at any retest, counted where and when the retest happened;
+  - antimalarial at the return visit of each repeat pair, from the medicine groups on each visit: "none" if none at the
+    return visit; else "firstNone" if none at the earlier visit; else "same" if every group at the return visit was
+    also recorded at the earlier visit; otherwise "changed". Also the drug kind (al/dha/other/none) at each visit.
 
 Usage:
     python validation/mars_reference.py make-fixture test/fixtures-synthetic/dataset.json   # synthetic data, fixed seed
@@ -34,7 +40,7 @@ import sys
 from collections import defaultdict
 from datetime import date, timedelta
 
-MIN_GAP, MAX_GAP = 3, 28  # widened from 7-28 by the owner, 11 Dec 2026
+MIN_GAP, MAX_GAP = 1, 28  # 7-28, widened to 3-28 (11 Dec 2026) and to 1-28 (15 Dec 2026) by the owner
 
 
 def days(a: str, b: str) -> int:
@@ -77,7 +83,7 @@ def make_fixture(path: str) -> None:
             if r == "pos" and rnd.random() < 0.7:
                 code = rnd.choice(["M04A03501A730E", "M04A03501A731E", "M04A03507A745E"])
                 meds.append({"id": f"M{n:05d}", "p": p, "ou": ou, "d": d.isoformat(), "v": visit, "code": code, "qty": 24, "qtyRx": rnd.choice([24, 24, 18, None])})
-            d = d + timedelta(days=rnd.choice([0, 3, 9, 14, 21, 27, 28, 29, 40, 60]))
+            d = d + timedelta(days=rnd.choice([0, 1, 2, 3, 9, 14, 21, 27, 28, 29, 40, 60]))
             if d > date(2026, 11, 30):
                 break
     sp_rnd = random.Random(4122026)  # species on positive slides, drawn separately so the rest of the fixture is unchanged
@@ -103,6 +109,31 @@ def drug_kind(code: str) -> str:
     if "/" in n and ("artesunate" in n or "piperaquine" in n):
         return "act"
     return "x"
+
+
+def med_group(code: str) -> str:
+    n = NAMES.get(code, "").lower()
+    if "lumefantrine" in n:
+        return "AL"
+    if "dihydroartemisinin" in n:
+        return "DHA-PPQ"
+    if "artesunate" in n and ("injection" in n or "rectal" in n):
+        return "artesunate"
+    if "/" in n and ("artesunate" in n or "piperaquine" in n):
+        return "other ACT"
+    if "artemether" in n:
+        return "artemether injection"
+    if "quinine" in n:
+        return "quinine"
+    return "other"
+
+
+def return_class(a, b) -> str:
+    if not b["groups"]:
+        return "none"
+    if not a["groups"]:
+        return "firstNone"
+    return "same" if b["groups"] <= a["groups"] else "changed"
 
 
 def golden(src: str, out: str) -> None:
@@ -135,6 +166,7 @@ def golden(src: str, out: str) -> None:
         kinds = {drug_kind(m["code"]) for m in ms}
         e["drug"] = "al" if "al" in kinds and "dha" not in kinds else "dha" if "dha" in kinds and "al" not in kinds else "other" if ms else "none"
         e["act"] = bool(kinds & {"al", "dha", "act"})
+        e["groups"] = {med_group(m["code"]) for m in ms}
         e["methods"] = {t["m"] for _, _, t in e["pos"]}
         e["all"] = all_methods[key]
         e["sp"] = next((t["sp"] for _, _, t in sorted(e["pos"], key=lambda x: (x[0], x[1])) if t.get("sp")), None)
@@ -153,11 +185,12 @@ def golden(src: str, out: str) -> None:
     visits = {}
     for t in tests:
         key = (t["p"], t["v"] or "test:" + t["id"])
-        v = visits.setdefault(key, {"p": t["p"], "d": t["d"], "ou": t["ou"], "r": set()})
+        v = visits.setdefault(key, {"p": t["p"], "d": t["d"], "ou": t["ou"], "r": set(), "m": set()})
         v["r"].add(t["r"])
+        v["m"].add(t["m"])
         if t["d"] < v["d"]:
             v["d"], v["ou"] = t["d"], t["ou"]
-    retests = [{"p": x["p"], "ou": x["ou"], "d": x["second"], "res": "pos"} for x in pairs]
+    retests = [{"p": x["p"], "ou": x["ou"], "d": x["second"], "res": "pos", "slide": "bs" in x["b"]["all"], "slide_pos": "bs" in x["b"]["methods"]} for x in pairs]
     pos_days = defaultdict(list)
     for e in enc.values():
         pos_days[e["p"]].append(e["d"])
@@ -166,7 +199,7 @@ def golden(src: str, out: str) -> None:
             continue
         earlier = [d for d in pos_days.get(v["p"], []) if d <= v["d"]]
         if earlier and MIN_GAP <= days(max(earlier), v["d"]) <= MAX_GAP:
-            retests.append({"p": v["p"], "ou": v["ou"], "d": v["d"], "res": "neg" if "neg" in v["r"] else "none"})
+            retests.append({"p": v["p"], "ou": v["ou"], "d": v["d"], "res": "neg" if "neg" in v["r"] else "none", "slide": "bs" in v["m"], "slide_pos": False})
 
     def tier(x) -> int:
         sp = x["b"]["sp"] or x["a"]["sp"]
@@ -208,6 +241,9 @@ def golden(src: str, out: str) -> None:
                 "suspectedPatients": len({x["p"] for x in ps}), "suspectedPairs": len(ps),
                 "retestedPeople": len(best), "retestVisits": len(rt),
                 "retestedNegative": sum(v == 1 for v in best.values()), "retestedNoResult": sum(v == 2 for v in best.values()),
+                "slideRetested": len({x["p"] for x in rt if x["slide"]}), "slidePositive": len({x["p"] for x in rt if x["slide_pos"]}),
+                "returnTreatment": {k: sum(return_class(x["a"], x["b"]) == k for x in ps) for k in ("changed", "same", "firstNone", "none")},
+                "transitions": {g: {h: sum(1 for x in ps if x["a"]["drug"] == g and x["b"]["drug"] == h) for h in ("al", "dha", "other", "none")} for g in ("al", "dha", "other", "none")},
                 "treated": sum(e["treated"] for e in es), "al": sum(e["al"] for e in es),
                 "evidence": {str(k): sum(tier(x) == k for x in ps) for k in range(1, 6)},
                 "slideAtRepeat": sum("bs" in x["b"]["all"] for x in ps),

@@ -1,6 +1,6 @@
 // Plain-English findings and comparison rows, computed by the engine. The same sentences appear on screen, in exports and
 // as the verified facts Ask MARS may cite. Wording rule: a repeat positive "needs a look"; it never means the medicine failed.
-import { evidence, pct, REPEAT, slideAtRepeat, slidePositiveAtRepeat, type Engine } from '../engine/engine'
+import { evidence, pct, REPEAT, returnTreatmentSummary, slideAtRepeat, slidePositiveAtRepeat, type Engine } from '../engine/engine'
 import { mlab } from '../engine/periods'
 import type { Period, RepeatPair } from '../engine/types'
 import { fint, fmt } from './format'
@@ -123,6 +123,19 @@ export function findings(eng: Engine, uid: string, per: Period, M: string[]): st
                 `${fint(slide)} of ${fint(pairs.length)} repeats were confirmed by a positive slide (B/s) at the return visit` +
                     (slide ? `, ${fint(falc)} of them P. falciparum, mixed or species not recorded` : '') +
                     `; a slide was taken at ${fint(taken)} return visits (${fmt(pct(taken, pairs.length))}%).`
+            )
+        }
+        if (p.retestedPeople)
+            out.push(
+                p.slideRetested
+                    ? `Of ${fint(p.retestedPeople)} people retested, ${fint(p.slideRetested)} had a blood slide (B/s) and ${fint(p.slidePositive)} had a positive slide: ${fmt(p.slidePositivePct)}% of people retested and ${fmt(p.slidePositiveOfSlidePct)}% of those retested by slide.`
+                    : `Of ${fint(p.retestedPeople)} people retested, none had a blood slide (B/s).`
+            )
+        if (pairs.length) {
+            const r = returnTreatmentSummary(pairs)
+            const n = Object.fromEntries(r.rows.map((x) => [x.id, x.n]))
+            out.push(
+                `At the return visit of the ${fint(r.total)} repeats, an antimalarial was recorded for ${fint(r.treated)} (${fmt(pct(r.treated, r.total))}%): ${fint(n.changed)} a different one from the first time (or one added), ${fint(n.same)} the same, and ${fint(n.firstNone)} where none was recorded the first time; ${fint(n.none)} had none recorded.`
             )
         }
         const drugs = eng.drugOutcomes(uid, per)

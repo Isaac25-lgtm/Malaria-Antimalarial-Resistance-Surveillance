@@ -13,6 +13,7 @@ const ER105 = 'HMIS 105 monthly report in eRegisters'
 const H033 = 'HMIS 033b weekly surveillance report in eHMIS'
 const POS = 'A malaria positive is a malaria test (RDT, microscopy or PCR) with a positive result ("Positive" or "Malaria: Positive – species").'
 
+const W = `${REPEAT.min}–${REPEAT.max}`
 const drugComparison = 'Eligible earlier positive visits with a subsequent repeat divided by eligible earlier visits on that drug. The earlier visit sets the place and month. Follow-up must have reached 28 days.'
 export const DEFS: Record<string, Definition> = {
     'Tests by method and month': { what: 'Monthly malaria tests recorded as RDT or microscopy.', formula: 'Count records separately for each of the two methods. PCR is outside this chart.', source: ER_TEST },
@@ -36,7 +37,7 @@ export const DEFS: Record<string, Definition> = {
     'Map ranking': { what: 'Places ranked by the current map measure, with unavailable values last.', source: ER_TEST + ' or ' + H033 },
     'Data audit group': { what: 'Expand a check for its denominator, threshold, effect and suggested verification against facility source registers.', source: ER + ' and ' + ER105 },
     // ---------- follow-up after a positive (retests) ----------
-    'Retested within 3–28 days': {
+    [`Retested within ${W} days`]: {
         what: `People who came back and had another malaria test ${REPEAT.min}–${REPEAT.max} days after a positive, whatever the result. This is the follow-up that "positive again" depends on: a repeat positive can only be found among people who were retested.`,
         formula: `A retest is a later clinic visit with any malaria test, ${REPEAT.min}–${REPEAT.max} days after the person's most recent earlier positive. People are counted once, at the facility and in the month of the retest, and classed by their best retest result: positive (the "positive again" figure), else negative, else no valid result. Positives in the last ${REPEAT.max} days can still be retested, so recent months can still rise.`,
         source: ER,
@@ -118,8 +119,26 @@ export const DEFS: Record<string, Definition> = {
         formula: `distinct patients with consecutive positive visits ${REPEAT.min}–${REPEAT.max} days apart; % = ÷ people who tested positive × 100`,
         source: ER,
     },
-    'Confirmed by a positive slide (B/s)': { what: 'Repeats where the return visit had a positive blood slide, the stronger evidence (an RDT can stay positive after cure).', formula: 'repeat pairs with a positive microscopy test at the second visit', source: ER },
-    'Slide taken at the return visit': { what: 'How often a blood slide was done when a patient came back positive. Guidelines say a suspected treatment failure should be confirmed by microscopy.', formula: 'repeat pairs with any microscopy test at the second visit ÷ all repeat pairs × 100', source: ER },
+    'Positive by slide (B/s) on return': {
+        what: `People retested ${W} days after a positive whose return visit had a positive blood slide. A slide shows live parasites; an RDT can stay positive for weeks after cure. This is a rough signal, not a treatment-failure rate: without PCR a new infection cannot be told apart from a failed treatment, and people who did not come back are not counted.`,
+        formula: 'people with a positive slide at a retest ÷ people retested × 100; and ÷ people retested by slide × 100. People are counted once, at the facility and in the month of the retest.',
+        source: ER,
+    },
+    'Retested by slide (B/s)': {
+        what: `People retested ${W} days after a positive who had a blood slide at the return visit, whatever its result. Guidelines say a suspected treatment failure should be confirmed by microscopy.`,
+        formula: 'people with a slide at a retest ÷ people retested × 100',
+        source: ER,
+    },
+    'Antimalarial at the return visit': {
+        what: 'For each repeat (positive again), the antimalarial recorded on the return visit compared with the one recorded on the earlier positive visit. WHO guidance is to treat a failure within 28 days with a different ACT. This shows what was recorded, not whether each return was a treatment failure.',
+        formula: '"Different" = the return visit has a medicine group not recorded the first time (AL, DHA-PPQ, another ACT, injectable artesunate or artemether, quinine, other); "same" = only groups recorded the first time. "Not recorded" is not "not treated". % = ÷ repeats × 100',
+        source: ER,
+    },
+    'Drug at the first positive and at the return visit': {
+        what: 'Repeats counted by the drug recorded at the earlier positive (rows) and at the return visit (columns).',
+        formula: 'Drug groups as elsewhere on this page: AL only, DHA-PPQ only, any other antimalarial or both ACTs, none recorded. AL given with injectable artesunate counts as AL.',
+        source: ER,
+    },
     'Antimalarial recorded at the earlier visit': { what: 'Repeats where an antimalarial was entered on the first positive visit.', formula: 'repeat pairs with an antimalarial on the earlier visit ÷ all repeat pairs × 100', source: ER },
     'Positive visits with an antimalarial recorded': { what: 'Positive visits with an antimalarial entered on the same clinic visit. "Not recorded" is not "not treated", and a record does not show the medicine was taken.', formula: 'positive visits with an antimalarial ÷ positive visits × 100', source: ER },
     'Artemether/lumefantrine (AL)': { what: 'Positive visits where AL was entered on the same visit.', formula: 'positive visits with AL ÷ positive visits × 100', source: ER },
@@ -142,7 +161,7 @@ const mapDefinitions: Record<string, string> = {
     'Map Test positivity rate': 'Test positivity rate',
     'Map Malaria tests positive': 'Malaria tests positive',
     'Map Malaria tests conducted': 'Malaria tests conducted',
-    'Map Patients positive again (3–28 days)': 'Patients positive again',
+    [`Map Patients positive again (${W} days)`]: 'Patients positive again',
 }
 export function defOf(key: unknown): Definition | undefined {
     if (typeof key !== 'string') return undefined

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DRUG_GROUPS, EVIDENCE, evidence, REPEAT, repeatSpecies, repeatSlideNote, slideAtRepeat, slidePositiveAtRepeat, type DrugOutcome, type Evidence } from '../../engine/engine'
+import { DRUG_GROUPS, EVIDENCE, evidence, pct, REPEAT, repeatSpecies, repeatSlideNote, returnTreatmentSummary, type DrugGroup, type DrugOutcome, type Evidence } from '../../engine/engine'
 import { dataAudit } from '../../engine/audit'
 import { dayLabel } from '../../engine/periods'
 import { CountBars, DataTable, LineChart } from '../charts'
@@ -25,6 +25,7 @@ export function EvidenceTag({ tier }: { tier: Evidence }) {
     )
 }
 export const speciesLabel = (sp: string | undefined) => (sp ? sp.replace(/^Plasmodium /, 'P. ') : '')
+const SHORT_DRUG: Record<DrugGroup, string> = { al: 'AL', dha: 'DHA-PPQ', other: 'Other', none: 'None recorded' }
 const rate = (r: Pick<DrugOutcome, 'visits' | 'repeats' | 'pct'> | undefined) =>
     !r || !r.visits ? '—' : r.visits < SMALL ? <span className="muted">{fmt(r.pct)}</span> : fmt(r.pct)
 
@@ -46,12 +47,14 @@ export function Repeats() {
         .map((r) => ({ ...r, ev: evidence(r) }))
         .sort((a, b) => a.ev - b.ev || b.second.d.localeCompare(a.second.d))
     const gaps = [
-        { label: `${REPEAT.min}–14 days`, n: pairs.filter((r) => r.gap <= 14).length },
+        { label: `${REPEAT.min}–6 days`, n: pairs.filter((r) => r.gap <= 6).length },
+        { label: '7–14 days', n: pairs.filter((r) => r.gap >= 7 && r.gap <= 14).length },
         { label: '15–21 days', n: pairs.filter((r) => r.gap >= 15 && r.gap <= 21).length },
         { label: `22–${REPEAT.max} days`, n: pairs.filter((r) => r.gap >= 22).length },
     ]
     const treatedFirst = pairs.filter((r) => r.first.antimalarial).length
-    const slides = pairs.filter(slideAtRepeat).length
+    const returned = returnTreatmentSummary(pairs)
+    const W = `${REPEAT.min}–${REPEAT.max}`
     const subs = eng.subunits(u)
     const byPlace = subs
         .map((id) => ({ id, p: eng.patients(id, CUR) }))
@@ -81,14 +84,18 @@ export function Repeats() {
                 <Caution />
             </PageHead>
             <div className="kpis">
-                <Kpi label="Retested within 3–28 days" value={fint(p.retestedPeople)} sub={`${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
+                <Kpi label={`Retested within ${W} days`} value={fint(p.retestedPeople)} sub={`${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
                 <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive`} />
                 <Kpi
-                    label="Confirmed by a positive slide (B/s)"
-                    value={fint(pairs.filter(slidePositiveAtRepeat).length)}
-                    sub={`repeats with a positive slide at the return visit; ${fint(tiers[0].pairs.length + tiers[1].pairs.length + tiers[2].pairs.length)} P. falciparum, mixed or species not recorded`}
+                    label="Positive by slide (B/s) on return"
+                    value={fint(p.slidePositive)}
+                    sub={`${p.slidePositivePct == null ? '—' : fmt(p.slidePositivePct) + '%'} of ${fint(p.retestedPeople)} people retested · ${p.slidePositiveOfSlidePct == null ? '—' : fmt(p.slidePositiveOfSlidePct) + '%'} of ${fint(p.slideRetested)} retested by slide`}
                 />
-                <Kpi label="Slide taken at the return visit" value={pairs.length ? `${fmt((100 * slides) / pairs.length)}%` : '—'} sub={`${fint(slides)} of ${fint(pairs.length)} repeats. A suspected treatment failure should be confirmed by microscopy.`} />
+                <Kpi
+                    label="Retested by slide (B/s)"
+                    value={fint(p.slideRetested)}
+                    sub={`${p.retestedPeople ? fmt(pct(p.slideRetested, p.retestedPeople)) + '%' : '—'} of ${fint(p.retestedPeople)} people retested. A suspected treatment failure should be confirmed by microscopy.`}
+                />
                 <Kpi label="Antimalarial recorded at the earlier visit" value={pairs.length ? `${fmt((100 * treatedFirst) / pairs.length)}%` : '—'} sub={`${fint(treatedFirst)} of ${fint(pairs.length)}`} />
             </div>
 
@@ -136,7 +143,7 @@ export function Repeats() {
                                 <tr>
                                     <th style={{ textAlign: 'left' }}>Place</th>
                                     <th>Positive again</th>
-                                    <th title="People tested again 3–28 days after a positive, whatever the result">Retested</th>
+                                    <th title={`People tested again ${W} days after a positive, whatever the result`}>Retested</th>
                                     <th>People positive</th>
                                     <th>%</th>
                                 </tr>
@@ -161,6 +168,32 @@ export function Repeats() {
                 </Panel>
             </div>
 
+            <div className="grid3 g-two">
+                <Panel title="Antimalarial at the return visit" sub={`${fint(returned.total)} repeats · compared with the first positive visit`} name="Antimalarial at the return visit">
+                    {returned.total ? (
+                        <DataTable head={['Recorded at the return visit', 'Repeats', '%']} num={[1, 2]} rows={returned.rows.map((r) => [r.label, fint(r.n), fmt(r.pct)])} />
+                    ) : (
+                        <p className="muted">None in this period.</p>
+                    )}
+                    <p className="note">WHO advises a different ACT for a failure within 28 days. This shows what was recorded, not whether each return was a failure. &quot;Not recorded&quot; is not &quot;not treated&quot;.</p>
+                </Panel>
+                <Panel title="Drug at the first positive and at the return visit" sub="repeats · rows: first positive, columns: return visit" name="Drug at the first positive and at the return visit">
+                    {returned.total ? (
+                        <DataTable
+                            head={['First positive', ...DRUG_GROUPS.map((g) => SHORT_DRUG[g.id]), 'Total']}
+                            num={[1, 2, 3, 4, 5]}
+                            rows={DRUG_GROUPS.map((g) => {
+                                const row = returned.transitions[g.id]
+                                return [SHORT_DRUG[g.id], ...DRUG_GROUPS.map((h) => fint(row[h.id])), fint(DRUG_GROUPS.reduce((a, h) => a + row[h.id], 0))]
+                            })}
+                        />
+                    ) : (
+                        <p className="muted">None in this period.</p>
+                    )}
+                    <p className="note">Other = any other antimalarial, or both AL and DHA-PPQ. AL given with injectable artesunate counts as AL.</p>
+                </Panel>
+            </div>
+
             <Panel
                 title="Patients positive again"
                 sub={`${st.testFilter === 'all' ? fint(pairs.length) : `${fint(shownPairs.length)} of ${fint(pairs.length)}`} repeat pairs · strongest evidence first, then newest · open a journey to see every visit`}
@@ -174,7 +207,7 @@ export function Repeats() {
                 ) : (
                     <>
                         <DataTable
-                            head={['Evidence', 'Patient', 'Health facility', 'First positive', 'Positive again', 'Days apart', 'Tests', 'Species', 'Antimalarial at first visit', '']}
+                            head={['Evidence', 'Patient', 'Health facility', 'First positive', 'Positive again', 'Days apart', 'Tests', 'Species', 'Antimalarial at first visit', 'Antimalarial at return visit', '']}
                             num={[5]}
                             rows={list.map((r) => [
                                 <EvidenceTag tier={r.ev} />,
@@ -186,6 +219,7 @@ export function Repeats() {
                                 `${methods(r.first.methods)} → ${methods(r.second.methods)}` + (repeatSlideNote(r) ? ` (${repeatSlideNote(r)})` : ''),
                                 speciesLabel(repeatSpecies(r)) || <span className="muted">not recorded</span>,
                                 r.first.antimalarial ? r.first.meds.join(', ') : <span className="muted">not recorded</span>,
+                                r.second.antimalarial ? r.second.meds.join(', ') : <span className="muted">not recorded</span>,
                                 <button type="button" className="more-btn" onClick={() => openJourney(r.p)}>
                                     Journey →
                                 </button>,

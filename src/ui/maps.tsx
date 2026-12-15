@@ -5,7 +5,7 @@
 // Grey = no data, never zero.
 import type { ReactNode } from 'react'
 import geometry from '../assets/geometry.json'
-import type { Engine } from '../engine/engine'
+import { REPEAT, type Engine } from '../engine/engine'
 import type { Period } from '../engine/types'
 import { fint, fmt, shortName } from './format'
 import { useStore } from './store'
@@ -25,7 +25,7 @@ export const METRICS: Record<MapMetric, { label: string; unit: string; patient?:
     positivity: { label: 'Test positivity rate', unit: '%' },
     pos: { label: 'Malaria tests positive', unit: '' },
     tests: { label: 'Malaria tests conducted', unit: '' },
-    suspected: { label: 'Patients positive again (3–28 days)', unit: '', patient: true },
+    suspected: { label: `Patients positive again (${REPEAT.min}–${REPEAT.max} days)`, unit: '', patient: true },
 }
 const PALETTE = ['#e3eef4', '#b4d3e2', '#7fb1cc', '#4a88ad', '#1f5c82']
 export const RAG = { red: '#d64541', yellow: '#f2c94c', green: '#7cc47f', none: '#e9ebee' } as const
