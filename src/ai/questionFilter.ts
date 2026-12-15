@@ -25,7 +25,7 @@ const MALARIA = `malaria test tests tested testing rdt rdts microscopy slide sli
 negative negatives result results case cases confirmed suspected fever fevers death deaths died patient patients people
 facility facilities district districts region regions subcounty subcounties sub-county county counties parish health
 centre centres center hospital hospitals clinic clinics hc ii iii iv national uganda country nationally regional repeat
-repeats repeated again return returns returning returned recurrence recurrent journey journeys treatment treatments treated
+repeats repeated retest retests retested retesting again return returns returning returned recurrence recurrent journey journeys treatment treatments treated
 treat treating antimalarial antimalarials medicine medicines drug drugs al artemether lumefantrine dha ppq dha-ppq
 dihydroartemisinin piperaquine artesunate quinine act acts dose doses dosing dosage course courses tablet tablets stock stocks
 stockout stockouts stock-out stock-outs supply supplies upsurge upsurges epidemic epidemics outbreak outbreaks threshold

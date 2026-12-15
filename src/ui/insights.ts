@@ -128,14 +128,14 @@ export function findings(eng: Engine, uid: string, per: Period, M: string[]): st
         if (p.retestedPeople)
             out.push(
                 p.slideRetested
-                    ? `Of ${fint(p.retestedPeople)} people retested, ${fint(p.slideRetested)} had a blood slide (B/s) and ${fint(p.slidePositive)} had a positive slide: ${fmt(p.slidePositivePct)}% of people retested and ${fmt(p.slidePositiveOfSlidePct)}% of those retested by slide.`
+                    ? `Of ${fint(p.retestedPeople)} people retested, ${fint(p.slideRetested)} had a blood slide (B/s) and ${fint(p.slidePositive)} had a positive slide: ${fmt(p.slidePositivePct)}% of people retested and ${fmt(p.slidePositiveOfSlidePct)}% of those retested by slide. This is not a treatment failure rate.`
                     : `Of ${fint(p.retestedPeople)} people retested, none had a blood slide (B/s).`
             )
         if (pairs.length) {
             const r = returnTreatmentSummary(pairs)
             const n = Object.fromEntries(r.rows.map((x) => [x.id, x.n]))
             out.push(
-                `At the return visit of the ${fint(r.total)} repeats, an antimalarial was recorded for ${fint(r.treated)} (${fmt(pct(r.treated, r.total))}%): ${fint(n.changed)} a different one from the first time (or one added), ${fint(n.same)} the same, and ${fint(n.firstNone)} where none was recorded the first time; ${fint(n.none)} had none recorded.`
+                `At the return visit of the ${fint(r.total)} repeat pairs, ${fint(r.treated)} (${fmt(pct(r.treated, r.total))}%) had a linked antimalarial. Compared with the previous positive, ${fint(n.changed)} had a new group, ${fint(n.same)} only previous groups and ${fint(n.firstNone)} no previous record. ${fint(n.none)} had none linked at return.`
             )
         }
         const drugs = eng.drugOutcomes(uid, per)

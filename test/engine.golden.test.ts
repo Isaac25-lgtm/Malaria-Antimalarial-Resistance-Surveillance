@@ -34,6 +34,11 @@ describe('engine reproduces the Python reference', () => {
             expect({ slideRetested: s.slideRetested, slidePositive: s.slidePositive }).toEqual({ slideRetested: want.slideRetested, slidePositive: want.slidePositive })
             const rt = returnTreatmentSummary(pairs)
             expect(Object.fromEntries(rt.rows.map((r) => [r.id, r.n]))).toEqual(want.returnTreatment)
+            expect(s.slidePositive).toBeLessThanOrEqual(s.suspectedPatients)
+            expect(s.slidePositive).toBeLessThanOrEqual(s.slideRetested)
+            expect(s.slideRetested).toBeLessThanOrEqual(s.retestedPeople)
+            expect(rt.rows.reduce((sum, row) => sum + row.n, 0)).toBe(s.suspectedPairs)
+            expect(Object.values(rt.transitions).flatMap(row => Object.values(row)).reduce((a, b) => a + b, 0)).toBe(s.suspectedPairs)
             expect(rt.transitions).toEqual(want.transitions)
             const d = E.drugOutcomes(u, p)!
             expect(d.pending).toBe(want.pending)

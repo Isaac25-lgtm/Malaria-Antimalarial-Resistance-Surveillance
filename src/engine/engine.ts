@@ -80,7 +80,7 @@ const zero = (): Tally => ({ tests: 0, rdt: 0, bs: 0, pcr: 0, pos: 0, neg: 0, po
 export const visitKey = (parent: string | null | undefined, event: string) => parent?.trim() || 'test:' + event
 
 // ---------- the drug given at a positive visit (agreed 4 Dec 2026) ----------
-// AL and DHA-PPQ are the first-line ACTs in Uganda. A visit with both, or with any other antimalarial only, is "other".
+// AL and DHA-PPQ are tracked separately. A visit with both, or with any other antimalarial only, is "other".
 export type DrugGroup = 'al' | 'dha' | 'other' | 'none'
 export const DRUG_GROUPS: { id: DrugGroup; label: string }[] = [
     { id: 'al', label: 'Artemether/lumefantrine (AL)' },
@@ -185,10 +185,10 @@ export function retestSummary(rs: Retest[]): Pick<PatientSummary, RetestFigures>
 // groups recorded the first time. A missing record is "none recorded", never "not treated".
 export type ReturnTreatment = 'changed' | 'same' | 'firstNone' | 'none'
 export const RETURN_TREATMENT: { id: ReturnTreatment; label: string }[] = [
-    { id: 'changed', label: 'A different antimalarial from the first time (or one added)' },
-    { id: 'same', label: 'The same antimalarial as the first time' },
-    { id: 'firstNone', label: 'An antimalarial, but none was recorded the first time' },
-    { id: 'none', label: 'No antimalarial recorded at the return visit' },
+    { id: 'changed', label: 'New medicine group added or substituted' },
+    { id: 'same', label: 'Only previously recorded groups' },
+    { id: 'firstNone', label: 'Recorded now, none linked at previous positive' },
+    { id: 'none', label: 'No antimalarial linked to the return visit' },
 ]
 export function returnTreatment(r: Pick<RepeatPair, 'first' | 'second'>): ReturnTreatment {
     if (!r.second.antimalarial) return 'none'

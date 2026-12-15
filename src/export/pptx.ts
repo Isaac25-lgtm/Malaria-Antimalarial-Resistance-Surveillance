@@ -82,7 +82,10 @@ export async function buildPptx(m: SectionModel, mapPng?: string): Promise<Blob>
     m.findings.forEach((f) => {
         const s = pptx.addSlide({ masterName: 'MOH' })
         s.addText(f.heading, { x: 0.4, y: 0.25, w: 12.5, h: 0.5, fontSize: 18, bold: true, color: NAVY })
-        s.addText(f.items.flatMap((x, i) => [...runs(x).map((r, j) => ({ ...r, options: { ...(r as any).options, bullet: j === 0, breakLine: false } })), { text: i < f.items.length - 1 ? '\n' : '', options: { breakLine: true } }]) as any, { x: 0.5, y: 0.95, w: 12.3, h: 5.9, fontSize: f.items.length > 6 ? 12 : 14, color: '1B2733', valign: 'top', paraSpaceAfter: 6 })
+        const bullets = f.items.flatMap(x => runs(x).map((r, i, parts) => ({
+            ...r, options: { ...r.options, bullet: i === 0, breakLine: i === parts.length - 1 },
+        })))
+        s.addText(bullets, { x: 0.5, y: 0.95, w: 12.3, h: 5.9, fontSize: f.items.length > 6 ? 12 : 14, color: '1B2733', valign: 'top', paraSpaceAfter: 6 })
     })
     const sn = pptx.addSlide({ masterName: 'MOH' })
     sn.addText('Definitions and notes', { x: 0.4, y: 0.25, w: 12.5, h: 0.5, fontSize: 18, bold: true, color: NAVY })
