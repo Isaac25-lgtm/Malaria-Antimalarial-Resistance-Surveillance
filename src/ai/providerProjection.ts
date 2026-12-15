@@ -7,7 +7,7 @@ const topics: [RegExp, string][] = [
     [/\b(positive again|repeat\w*|retest\w*|recurrence)\b/i, 'repeat testing'],
     [/\b(positivity|positive tests?)\b/i, 'test positivity'],
     [/\b(resistan\w*|fail\w*|efficacy)\b/i, 'resistance and the limits of the evidence'],
-    [/\b(drug\w*|treat\w*|medicin\w*|dose\w*|al|dha-ppq)\b/i, 'medicines and recorded treatment'],
+    [/\b(antimalarials?|drug\w*|treat\w*|medicin\w*|dose\w*|al|dha-ppq)\b/i, 'medicines and recorded treatment'],
     [/\b(stock\w*|stock-out\w*)\b/i, 'stock availability'],
     [/\b(upsurg\w*|threshold\w*|channel|outbreak\w*)\b/i, 'the weekly normal channel'],
     [/\b(incidence|population)\b/i, 'incidence'],
@@ -18,6 +18,10 @@ const topics: [RegExp, string][] = [
 
 export function providerQuestion(input: string): string {
     const subjects = topics.filter(([pattern]) => pattern.test(input)).map(([, label]) => label)
+    if (/\breturn(?:s|ed|ing)?\b/i.test(input) && /\b(antimalarials?|drugs?|medicines?|treat\w*)\b/i.test(input))
+        subjects.push('medicines at the return visit')
+    if (/\bretest\w*\b/i.test(input) && /\b(slides?|microscopy|bs|b\/s)\b/i.test(input))
+        subjects.push('slides among people retested')
     const intent = /\b(why|explain|reason|cause)\b/i.test(input) ? 'Explain' :
         /\b(compare|versus|highest|lowest|rank)\b/i.test(input) ? 'Compare' :
         /\b(trend|rising|falling|change)\b/i.test(input) ? 'Describe the trend in' : 'Summarise'
