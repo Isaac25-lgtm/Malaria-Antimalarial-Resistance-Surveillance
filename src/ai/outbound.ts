@@ -23,7 +23,7 @@ injection investigation itself laboratory larger later left linked long-lasting 
 missing molecular monthly older packs patient-days patient-level plasmodium post-discharge prescribed problems programme
 quantity reach reached record rectal registered relapse required run separate signal single studies tablet-based
 therapeutic twice unavailable unchanged unlikely unmapped unreliable untreated use uses weekly worth wrong wrongly yet
-artemether/lumefantrine dihydroartemisinin/piperaquine art p points shown non-malaria retested added blood pairs group groups compared`
+artemether/lumefantrine dihydroartemisinin/piperaquine art p points shown non-malaria retested added blood pairs group groups compared switched kept`
 
 export const FACT_WORDS = new Set([...BASE, ...FACT_VOCAB.split(/\s+/)].filter(Boolean))
 /** Extra statement words can be added without touching the gateway code (tests keep this in step with askFacts). */

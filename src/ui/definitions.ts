@@ -100,7 +100,7 @@ export const DEFS: Record<string, Definition> = {
         what: `People who came back ${W} days after a positive and had a positive blood slide. A slide shows live parasites, while an RDT can stay positive for weeks after cure. It is shown as a share of everyone retested and of those retested by slide. A person retested at two places or in two months is counted in each. This is a rough signal, not a treatment-failure rate: a new infection cannot be told apart from a failed treatment, and people who did not come back are not counted.`,
         source: ER,
     },
-    'Retested by slide (B/s)': { what: `People who came back ${W} days after a positive and had a blood slide, including slides whose result was not entered. Guidelines say a suspected treatment failure should be confirmed by blood slide.`, source: ER },
+    'Retested by slide (B/s)': { what: `People who came back ${W} days after a positive and had a blood slide, including slides with a missing result. Guidelines say a suspected treatment failure should be confirmed by blood slide.`, source: ER },
     'Antimalarial at the return visit': {
         what: 'For each patient who tested positive again, the antimalarial entered at the return visit compared with the one entered at their previous positive visit. Only medicines linked to the visit count, so a missing link can hide treatment; "none entered" does not mean the patient was not treated. A repeat positive alone does not show that treatment failed.',
         source: ER,

@@ -25,7 +25,8 @@ Added 15 Dec 2026 (owner: every return 1-28 days; programme feedback):
     slide at any retest, counted where and when the retest happened;
   - antimalarial at the return visit of each repeat pair, from the medicine groups on each visit: "none" if none at the
     return visit; else "firstNone" if none at the earlier visit; else "same" if every group at the return visit was
-    also recorded at the earlier visit; otherwise "changed". Also the drug kind (al/dha/other/none) at each visit.
+    also recorded at the earlier visit; else "added" if any group was also recorded at the earlier visit; otherwise
+    "switched" (Codex Round 7: additions are not switches). Also the drug kind (al/dha/other/none) at each visit.
 
 Usage:
     python validation/mars_reference.py make-fixture test/fixtures-synthetic/dataset.json   # synthetic data, fixed seed
@@ -133,7 +134,9 @@ def return_class(a, b) -> str:
         return "none"
     if not a["groups"]:
         return "firstNone"
-    return "same" if b["groups"] <= a["groups"] else "changed"
+    if b["groups"] <= a["groups"]:
+        return "same"
+    return "added" if b["groups"] & a["groups"] else "switched"
 
 
 def golden(src: str, out: str) -> None:
@@ -242,7 +245,7 @@ def golden(src: str, out: str) -> None:
                 "retestedPeople": len(best), "retestVisits": len(rt),
                 "retestedNegative": sum(v == 1 for v in best.values()), "retestedNoResult": sum(v == 2 for v in best.values()),
                 "slideRetested": len({x["p"] for x in rt if x["slide"]}), "slidePositive": len({x["p"] for x in rt if x["slide_pos"]}),
-                "returnTreatment": {k: sum(return_class(x["a"], x["b"]) == k for x in ps) for k in ("changed", "same", "firstNone", "none")},
+                "returnTreatment": {k: sum(return_class(x["a"], x["b"]) == k for x in ps) for k in ("switched", "added", "same", "firstNone", "none")},
                 "transitions": {g: {h: sum(1 for x in ps if x["a"]["drug"] == g and x["b"]["drug"] == h) for h in ("al", "dha", "other", "none")} for g in ("al", "dha", "other", "none")},
                 "treated": sum(e["treated"] for e in es), "al": sum(e["al"] for e in es),
                 "evidence": {str(k): sum(tier(x) == k for x in ps) for k in range(1, 6)},

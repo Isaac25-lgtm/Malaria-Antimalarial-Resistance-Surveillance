@@ -12,6 +12,12 @@
     "compatibility_date": "2026-11-27",
     "observability": { "enabled": false },
     "workers_dev": true,
+    // Public address (owner, 15 Dec 2026): healthanalytics2026.com and www, moved here from the MNCAH dashboard "for now".
+    // workers.dev stays on until the owner decides to turn it off.
+    "routes": [
+        { "pattern": "healthanalytics2026.com", "custom_domain": true },
+        { "pattern": "www.healthanalytics2026.com", "custom_domain": true }
+    ],
     "vars": { "MARS_IDENTIFIED": "0", "MARS_HMIS_CHECK": "0" },
     "assets": {
         "directory": "public",
