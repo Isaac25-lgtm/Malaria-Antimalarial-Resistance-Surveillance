@@ -434,3 +434,16 @@ At src/ai/questionFilter.ts:24 and src/ai/providerProjection.ts:6–15, ask abou
 
 At src/export/xlsx.ts:41–73 generate a repeat report. The README includes findings but skips KPI cards. Long category labels overflow the 34-character column beside populated counts. Add the KPI summaries and wrap labels. Check the generated Word landscape table, PowerPoint pagination, six-column matrix and workbook cells using synthetic records. Native rendering remains a separate check.
 
+
+### Additional rendering findings before correction
+
+**Medium.** With two slide-only returns, src/ui/pages/Repeats.tsx:249 and src/export/model.ts:157 still say most repeats use RDTs. Remove the unsupported frequency claim while retaining the caution about persistent positivity.
+
+**Low.** In native PowerPoint, src/export/pptx.ts:85 inserts an empty bullet between findings by combining a newline and a paragraph break. Use one break per finding to leave room for the new sentences.
+
+### Verification and release handoff
+
+- Four new tests failed before the first fixes. The chain test confirmed existing attribution. The native rendering checks then exposed the RDT wording and empty bullets, reproduced by failing assertions before correction. Final suite passed 363 tests with one credential-dependent skip. Independent Python regeneration matched the checked-in JSON for all 36 selections and 35 pairs. Added subset and both pair-total assertions for every selection. No figure logic or fixture changed.
+- Synthetic standalone Chrome smoke passed. At 390 and 1366 CSS pixels the repeat page stayed within the viewport. At 390 the six-column table scrolled within 342 pixels, as did the 11-column on-screen list. Phone emulation does not cover a physical handset.
+- Generated reports locally and opened them in desktop Word, PowerPoint and Excel. Inspected Word and PowerPoint PDF renders including the repeat list and matrix. The landscape Word list fits with a heading that can land on the preceding page. PowerPoint fits but wraps IDs and medicines and uses small type. Use the matrix for projection. Confirmed the corrected findings slide has no intervening bullets. Excel opened the 12-, 3- and 6-column sheets and wrapped category labels. These files still contain exact dates, facilities and linkable IDs. Keep patient lists confidential.
+- No live sign-in, other accounts, deployed downloads or DeepSeek call. Verify the two Ask topics, linkage counts, long facility names and downloads with authorized accounts before release. The provider projection was tested locally. No new patient fields, loader changes, deployment or change to MARS_IDENTIFIED. Earlier clinical schedule, programme notes and exact-date decisions remain with their respective reviewers.

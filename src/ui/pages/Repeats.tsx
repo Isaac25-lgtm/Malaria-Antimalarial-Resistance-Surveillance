@@ -80,7 +80,7 @@ export function Repeats() {
 
     return (
         <div className="page">
-            <PageHead title="Positive again" lede={<>{SUSPECTED_DEF}. Each patient is counted where and when the second positive test happened.</>}>
+            <PageHead title="Positive again" lede={<>{SUSPECTED_DEF}. People count once per selection. Each pair compares the return with the immediately previous positive. A return after 1–2 days may be part of the same illness.</>}>
                 <Caution />
             </PageHead>
             <div className="kpis">
@@ -89,12 +89,12 @@ export function Repeats() {
                 <Kpi
                     label="Positive by slide (B/s) on return"
                     value={fint(p.slidePositive)}
-                    sub={`${p.slidePositivePct == null ? '—' : fmt(p.slidePositivePct) + '%'} of ${fint(p.retestedPeople)} people retested · ${p.slidePositiveOfSlidePct == null ? '—' : fmt(p.slidePositiveOfSlidePct) + '%'} of ${fint(p.slideRetested)} retested by slide`}
+                    sub={`${p.slidePositivePct == null ? '—' : fmt(p.slidePositivePct) + '%'} of ${fint(p.retestedPeople)} people retested · ${p.slidePositiveOfSlidePct == null ? '—' : fmt(p.slidePositiveOfSlidePct) + '%'} of ${fint(p.slideRetested)} retested by slide. These shares cannot establish treatment failure.`}
                 />
                 <Kpi
                     label="Retested by slide (B/s)"
                     value={fint(p.slideRetested)}
-                    sub={`${p.retestedPeople ? fmt(pct(p.slideRetested, p.retestedPeople)) + '%' : '—'} of ${fint(p.retestedPeople)} people retested. A suspected treatment failure should be confirmed by microscopy.`}
+                    sub={`${p.retestedPeople ? fmt(pct(p.slideRetested, p.retestedPeople)) + '%' : '—'} of ${fint(p.retestedPeople)} people retested. Includes slides with missing or unmapped results.`}
                 />
                 <Kpi label="Antimalarial recorded at the earlier visit" value={pairs.length ? `${fmt((100 * treatedFirst) / pairs.length)}%` : '—'} sub={`${fint(treatedFirst)} of ${fint(pairs.length)}`} />
             </div>
@@ -169,18 +169,18 @@ export function Repeats() {
             </div>
 
             <div className="grid3 g-two">
-                <Panel title="Antimalarial at the return visit" sub={`${fint(returned.total)} repeats · compared with the first positive visit`} name="Antimalarial at the return visit">
+                <Panel title="Antimalarial at the return visit" sub={`${fint(returned.total)} repeats · compared with the previous positive visit`} name="Antimalarial at the return visit">
                     {returned.total ? (
                         <DataTable head={['Recorded at the return visit', 'Repeats', '%']} num={[1, 2]} rows={returned.rows.map((r) => [r.label, fint(r.n), fmt(r.pct)])} />
                     ) : (
                         <p className="muted">None in this period.</p>
                     )}
-                    <p className="note">WHO advises a different ACT for a failure within 28 days. This shows what was recorded, not whether each return was a failure. &quot;Not recorded&quot; is not &quot;not treated&quot;.</p>
+                    <p className="note">Only medicines linked to each visit count. A missing link can hide treatment. An added group counts even if the previous medicine continues.</p>
                 </Panel>
-                <Panel title="Drug at the first positive and at the return visit" sub="repeats · rows: first positive, columns: return visit" name="Drug at the first positive and at the return visit">
+                <Panel title="Drug at the previous positive and at the return visit" sub="repeats · rows: previous positive, columns: return visit" name="Drug at the previous positive and at the return visit">
                     {returned.total ? (
                         <DataTable
-                            head={['First positive', ...DRUG_GROUPS.map((g) => SHORT_DRUG[g.id]), 'Total']}
+                            head={['Previous positive', ...DRUG_GROUPS.map((g) => SHORT_DRUG[g.id]), 'Total']}
                             num={[1, 2, 3, 4, 5]}
                             rows={DRUG_GROUPS.map((g) => {
                                 const row = returned.transitions[g.id]
@@ -190,7 +190,7 @@ export function Repeats() {
                     ) : (
                         <p className="muted">None in this period.</p>
                     )}
-                    <p className="note">Other = any other antimalarial, or both AL and DHA-PPQ. AL given with injectable artesunate counts as AL.</p>
+                    <p className="note">Other = any other antimalarial, or both AL and DHA-PPQ. Adding injectable artesunate to AL counts as a new group above but stays AL here.</p>
                 </Panel>
             </div>
 
@@ -207,12 +207,12 @@ export function Repeats() {
                 ) : (
                     <>
                         <DataTable
-                            head={['Evidence', 'Patient', 'Health facility', 'First positive', 'Positive again', 'Days apart', 'Tests', 'Species', 'Antimalarial at first visit', 'Antimalarial at return visit', '']}
+                            head={['Evidence', 'Patient', 'Health facility', 'Previous positive', 'Positive again', 'Days apart', 'Tests', 'Species', 'Antimalarial at previous visit', 'Antimalarial at return visit', '']}
                             num={[5]}
                             rows={list.map((r) => [
                                 <EvidenceTag tier={r.ev} />,
                                 <PersonCell p={r.p} on={on} />,
-                                ds.units[r.second.ou]?.name + (r.first.ou !== r.second.ou ? ` (first: ${ds.units[r.first.ou]?.name})` : ''),
+                                ds.units[r.second.ou]?.name + (r.first.ou !== r.second.ou ? ` (previous: ${ds.units[r.first.ou]?.name})` : ''),
                                 dayLabel(r.first.d),
                                 dayLabel(r.second.d),
                                 r.gap,
@@ -246,7 +246,7 @@ export function Repeats() {
                         num={[1, 2, 3]}
                         rows={drugs.rows.map((r) => [r.label, fint(r.visits), fint(r.repeats), rate(r)])}
                     />
-                    <p className="note">Most repeats are by RDT, which can stay positive after cure, so a higher figure for one drug is a reason to look closer, not proof that the drug is failing.</p>
+                    <p className="note">RDTs can stay positive after cure. A higher percentage for one drug calls for review and cannot establish treatment failure.</p>
                 </Panel>
                 <Panel title="By month" sub="% of visits with each drug followed by a positive" name="Positive again by drug and month">
                     <LineChart

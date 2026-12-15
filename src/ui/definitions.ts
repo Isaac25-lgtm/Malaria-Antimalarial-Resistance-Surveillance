@@ -121,25 +121,25 @@ export const DEFS: Record<string, Definition> = {
     },
     'Positive by slide (B/s) on return': {
         what: `People retested ${W} days after a positive whose return visit had a positive blood slide. A slide shows live parasites; an RDT can stay positive for weeks after cure. This is a rough signal, not a treatment-failure rate: without PCR a new infection cannot be told apart from a failed treatment, and people who did not come back are not counted.`,
-        formula: 'people with a positive slide at a retest ÷ people retested × 100; and ÷ people retested by slide × 100. People are counted once, at the facility and in the month of the retest.',
+        formula: 'people with a positive slide at a retest ÷ people retested × 100; and ÷ people retested by slide × 100. Count once per selection by retest place and month. A person can appear in more than one site or month.',
         source: ER,
     },
     'Retested by slide (B/s)': {
-        what: `People retested ${W} days after a positive who had a blood slide at the return visit, whatever its result. Guidelines say a suspected treatment failure should be confirmed by microscopy.`,
+        what: `People retested ${W} days after a positive who had a blood slide at the return visit, including slides with missing or unmapped results.`,
         formula: 'people with a slide at a retest ÷ people retested × 100',
         source: ER,
     },
     'Antimalarial at the return visit': {
-        what: 'For each repeat (positive again), the antimalarial recorded on the return visit compared with the one recorded on the earlier positive visit. WHO guidance is to treat a failure within 28 days with a different ACT. This shows what was recorded, not whether each return was a treatment failure.',
-        formula: '"Different" = the return visit has a medicine group not recorded the first time (AL, DHA-PPQ, another ACT, injectable artesunate or artemether, quinine, other); "same" = only groups recorded the first time. "Not recorded" is not "not treated". % = ÷ repeats × 100',
+        what: 'For each repeat (positive again), the antimalarial recorded on the return visit compared with the one recorded on the immediately previous positive visit. Only medicines linked to the visit count. A repeat does not establish treatment failure.',
+        formula: 'New group = the return visit has a medicine group not recorded at the previous positive (AL, DHA-PPQ, another ACT, injectable artesunate or artemether, quinine, other); Previously recorded = only groups recorded at the previous positive. "Not recorded" is not "not treated". % = ÷ repeats × 100',
         source: ER,
     },
-    'Drug at the first positive and at the return visit': {
+    'Drug at the previous positive and at the return visit': {
         what: 'Repeats counted by the drug recorded at the earlier positive (rows) and at the return visit (columns).',
         formula: 'Drug groups as elsewhere on this page: AL only, DHA-PPQ only, any other antimalarial or both ACTs, none recorded. AL given with injectable artesunate counts as AL.',
         source: ER,
     },
-    'Antimalarial recorded at the earlier visit': { what: 'Repeats where an antimalarial was entered on the first positive visit.', formula: 'repeat pairs with an antimalarial on the earlier visit ÷ all repeat pairs × 100', source: ER },
+    'Antimalarial recorded at the earlier visit': { what: 'Repeats where an antimalarial was entered on the previous positive visit.', formula: 'repeat pairs with an antimalarial on the earlier visit ÷ all repeat pairs × 100', source: ER },
     'Positive visits with an antimalarial recorded': { what: 'Positive visits with an antimalarial entered on the same clinic visit. "Not recorded" is not "not treated", and a record does not show the medicine was taken.', formula: 'positive visits with an antimalarial ÷ positive visits × 100', source: ER },
     'Artemether/lumefantrine (AL)': { what: 'Positive visits where AL was entered on the same visit.', formula: 'positive visits with AL ÷ positive visits × 100', source: ER },
     'Given less than prescribed': { what: 'Antimalarial records where the quantity given was below the quantity prescribed.', formula: 'records with given < prescribed ÷ records with both quantities × 100', source: ER },

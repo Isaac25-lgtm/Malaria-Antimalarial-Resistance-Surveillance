@@ -106,7 +106,7 @@ it('asks staff to verify same-day attendances and explains counts and refresh ti
 it('provides definitions for report sections, map measures, audit groups and both monthly test charts', () => {
     for (const key of ['Antimalarial recorded by month', 'Antimalarials given', 'Days between positives',
         'Definitions', 'Evidence', 'HMIS 105 comparison', 'Journey', 'Live checks', 'Map ranking', 'Patients',
-        'People positive again within 1–28 days', 'Retested within 1–28 days', 'Map Patients positive again (1–28 days)', 'Positive by slide (B/s) on return', 'Retested by slide (B/s)', 'Antimalarial at the return visit', 'Drug at the first positive and at the return visit', 'Positive again by drug', 'Positive again by drug and month',
+        'People positive again within 1–28 days', 'Retested within 1–28 days', 'Map Patients positive again (1–28 days)', 'Positive by slide (B/s) on return', 'Retested by slide (B/s)', 'Antimalarial at the return visit', 'Drug at the previous positive and at the return visit', 'Positive again by drug', 'Positive again by drug and month',
         'Positive again by drug and place', 'Positive again by place', 'Species by facility', 'Stock-out days',
         'Summary by place', 'Testing by place', 'Tests by method and month', 'Data audit Laboratory',
         'Map Test positivity rate']) expect(defOf(key), key).toBeDefined()
