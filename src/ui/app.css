@@ -203,17 +203,18 @@ html,.viz-root{color-scheme:light}
 .mtr svg{overflow:visible}.mtr{padding-right:14px}
 
 /* ---- install-the-app bar (browser visits only) ---- */
-.install-bar{position:fixed;left:12px;right:12px;top:14px;z-index:200;animation:instdrop .4s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:14px;max-width:540px;margin:0 auto;padding:12px 12px 12px 14px;
-  background:rgba(255,253,247,.94);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);color:#24403a;
-  border:1px solid rgba(18,51,47,.10);border-radius:16px;box-shadow:0 18px 40px -12px rgba(15,43,40,.35),0 2px 6px rgba(15,43,40,.08)}
-.install-bar::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,transparent,#c9a04a 30%,#c9a04a 70%,transparent);opacity:.75}
-.install-bar img{flex:none;width:42px;height:42px;padding:3px;border-radius:12px!important;background:#fff!important;box-shadow:0 0 0 1px rgba(18,51,47,.08),0 3px 8px rgba(15,43,40,.12)}
-.install-bar .ib-text{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.4;flex:1;min-width:0;color:#5b6f69}
-.install-bar .ib-text b{font-size:14.5px;color:#12332f;letter-spacing:-.005em}
-.install-bar .ib-go{background:#12332f;color:#fff;border:0;border-radius:999px;font-weight:700;padding:9px 18px;font-size:13.5px;cursor:pointer;flex:none;box-shadow:0 4px 10px -2px rgba(18,51,47,.35);transition:background .15s,transform .15s}
-.install-bar .ib-go:hover{background:#1f4c45;transform:translateY(-1px)}
-.install-bar .ib-x{background:none;border:0;color:#8a9a95;font-size:20px;line-height:1;cursor:pointer;width:30px;height:30px;border-radius:50%;flex:none;transition:background .15s,color .15s}
-.install-bar .ib-x:hover{background:rgba(18,51,47,.07);color:#12332f}
+/* install card: the frame's evergreen over the same natural photo, softened (owner, 15 Dec 2026: "pale green ... subtle") */
+.install-bar{position:fixed;left:12px;right:12px;top:14px;z-index:200;animation:instdrop .4s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:14px;max-width:540px;margin:0 auto;padding:12px 12px 12px 14px;overflow:hidden;
+  background-color:#2b564d;background-image:linear-gradient(100deg,rgba(28,66,59,.80) 0%,rgba(38,82,73,.66) 60%,rgba(48,94,82,.55) 100%),var(--frame-img,none);background-size:cover;background-position:center 40%;
+  color:#e9f1ec;border:1px solid rgba(232,207,143,.30);border-radius:16px;box-shadow:0 16px 36px -14px rgba(12,32,28,.55),0 2px 6px rgba(12,32,28,.12)}
+.install-bar::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1.5px;background:linear-gradient(90deg,transparent,rgba(232,207,143,.75) 30%,rgba(232,207,143,.75) 70%,transparent)}
+.install-bar img{flex:none;width:42px;height:42px;padding:3px;border-radius:12px!important;background:#fff!important;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.18)}
+.install-bar .ib-text{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.4;flex:1;min-width:0;color:#d5e4dd;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.install-bar .ib-text b{font-size:14.5px;color:#f6efdc;letter-spacing:-.005em}
+.install-bar .ib-go{background:rgba(250,246,234,.94);color:#1d4740;border:0;border-radius:999px;font-weight:700;padding:8px 18px;font-size:13.5px;cursor:pointer;flex:none;box-shadow:0 3px 10px -3px rgba(0,0,0,.30);transition:background .15s,transform .15s}
+.install-bar .ib-go:hover{background:#fff;transform:translateY(-1px)}
+.install-bar .ib-x{background:none;border:0;color:rgba(233,241,236,.70);font-size:20px;line-height:1;cursor:pointer;width:30px;height:30px;border-radius:50%;flex:none;transition:background .15s,color .15s}
+.install-bar .ib-x:hover{background:rgba(255,255,255,.12);color:#fff}
 @keyframes instdrop{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
 
 /* ---- loading screen on rotating photos ---- */

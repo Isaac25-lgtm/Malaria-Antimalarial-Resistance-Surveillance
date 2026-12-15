@@ -140,6 +140,15 @@ export async function loadPlacesUnder(district: string): Promise<void> {
 }
 
 export const ehmisPlace = (id: string): EhmisPlace | undefined => places.get(id)
+/** Whether a place sits inside one of the account's eHMIS roots (walking up the places already loaded). */
+export function insideRoots(id: string, rootIds: string[]): boolean {
+    let p = places.get(id)
+    for (let i = 0; p && i < 8; i++) {
+        if (rootIds.includes(p.id)) return true
+        p = p.parent ? places.get(p.parent) : undefined
+    }
+    return false
+}
 export const ehmisPlaceNames = (): string[] => [...places.values()].map((p) => p.name)
 export const ehmisChildren = (id: string): EhmisPlace[] => [...places.values()].filter((p) => p.parent === id).sort((a, b) => a.name.localeCompare(b.name))
 /** Every loaded place under `id` at the given level. */
@@ -162,7 +171,18 @@ export const cachedSeries = (id: string): WeekSeries | undefined => cache.get(id
 const popCache = new Map<string, number | null>()
 
 /** Projected population for these places in a year (falls back to the previous year where a value is missing). */
-export async function loadPopulation(ids: string[], year: number): Promise<Map<string, number | null>> {
+const popPending = new Map<string, Promise<Map<string, number | null>>>()
+export function loadPopulation(ids: string[], year: number): Promise<Map<string, number | null>> {
+    // the start-up prefetch and the incidence panel ask for the same places: share one download
+    const key = [...new Set(ids)].sort().join(',') + '|' + year
+    let job = popPending.get(key)
+    if (!job) {
+        job = fetchPopulation(ids, year).finally(() => popPending.get(key) === job && popPending.delete(key))
+        popPending.set(key, job)
+    }
+    return job
+}
+async function fetchPopulation(ids: string[], year: number): Promise<Map<string, number | null>> {
     const missing = [...new Set(ids)].filter((id) => !popCache.has(id + '|' + year))
     for (let i = 0; i < missing.length; i += BATCH) {
         const batch = missing.slice(i, i + BATCH)
@@ -200,7 +220,7 @@ export function loadWeekTotals(place: string, isFacility: boolean, wk: string): 
     // the start-up prefetch and the panel ask for the same week: share one download
     let job = weekPending.get(key)
     if (!job) {
-        job = fetchWeekTotals(place, isFacility, wk).finally(() => weekPending.delete(key))
+        job = fetchWeekTotals(place, isFacility, wk).finally(() => weekPending.get(key) === job && weekPending.delete(key))
         weekPending.set(key, job)
     }
     return job
@@ -294,7 +314,7 @@ export async function loadWeekDetail(place: string, isFacility: boolean, wk: str
     }
     const row = (id: string) => {
         let r = facilities.get(id)
-        if (!r) facilities.set(id, (r = { id, name: String(names[id]?.name || ehmisPlace(id)?.name || id).trim(), district: districtName(id), v: {}, reported: false }))
+        if (!r) facilities.set(id, (r = { id, name: String(names[id]?.name || ehmisPlace(id)?.name || id).trim(), district: districtName(id), v: {}, status: 'unknown' }))
         return r
     }
     {
@@ -304,27 +324,31 @@ export async function loadWeekDetail(place: string, isFacility: boolean, wk: str
             const item = byId.get(r[dx])
             const x = Number(r[v])
             if (!item || !String(r[v] ?? '').trim() || !Number.isFinite(x)) continue
-            const f = row(r[o])
-            f.v[item] = x
-            f.reported = true
+            row(r[o]).v[item] = x
         }
     }
     let expected = 0
     let reported = 0
     {
         const [o, v] = ['ou', 'value'].map((h) => col(reporting, h))
+        // 100 = sent, 0 = expected and not sent; a blank value is "unknown" and is not counted either way
         for (const r of reporting.rows || []) {
+            const raw = String(r[v] ?? '').trim()
+            const x = Number(raw)
+            if (!raw || !Number.isFinite(x)) continue
             const f = row(r[o])
             expected++
-            if (Number(r[v]) > 0) (f.reported = true), reported++
+            if (x > 0) (f.status = 'sent'), reported++
+            else f.status = 'missing'
         }
     }
     const history = new Map<string, number[]>()
     {
         const [o, v] = ['ou', 'value'].map((h) => col(past, h))
         for (const r of past.rows || []) {
-            const x = Number(r[v])
-            if (!Number.isFinite(x) || x < 0 || x > FACILITY_WEEK_CAPS.confirmed) continue
+            const raw = String(r[v] ?? '').trim()
+            const x = Number(raw)
+            if (!raw || !Number.isFinite(x) || x < 0 || x > FACILITY_WEEK_CAPS.confirmed) continue
             history.set(r[o], [...(history.get(r[o]) || []), x])
         }
     }
@@ -343,6 +367,8 @@ export function clearWeekly() {
     loadedUnder.clear()
     popCache.clear()
     weekCache.clear()
+    weekPending.clear()
+    popPending.clear()
     detailCache.clear()
 }
 

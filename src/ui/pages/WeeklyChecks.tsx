@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isoWeekOf } from '../../engine/channel'
 import { checkWeek, CHECKS, type CheckId } from '../../engine/weeklyChecks'
-import { ehmisPlace, ehmisSignedIn, loadEhmisPlaces, loadWeekDetail, weeksBefore, type WeekDetail } from '../../data/weekly'
+import { ehmisPlace, ehmisSignedIn, insideRoots, loadEhmisPlaces, loadWeekDetail, weeksBefore, type WeekDetail } from '../../data/weekly'
 import { DataTable } from '../charts'
 import { channelFor, useChannel, usePlaceName } from '../channel'
 import { fint, fmt } from '../format'
@@ -25,7 +25,7 @@ export function WeeklyChecks() {
     const { ds, st } = useStore()
     const name = usePlaceName()
     const [signed, setSigned] = useState<boolean | null>(null)
-    const [national, setNational] = useState<string | null>(null)
+    const [roots, setRoots] = useState<string[] | null>(null)
     const asked = useMemo(fromHash, [])
     useEffect(() => {
         let live = true
@@ -34,8 +34,8 @@ export function WeeklyChecks() {
                 if (!live) return
                 setSigned(ok)
                 if (ok) {
-                    const roots = await loadEhmisPlaces().catch(() => [] as string[])
-                    if (live) setNational(roots.find((r) => ehmisPlace(r)?.level === 1) ?? null)
+                    const rs = await loadEhmisPlaces().catch(() => [] as string[])
+                    if (live) setRoots(rs)
                 }
             })
             .catch(() => live && setSigned(false))
@@ -43,10 +43,15 @@ export function WeeklyChecks() {
             live = false
         }
     }, [])
-    // the place: from the link, else the whole country when the account can see it, else the dashboard's place
-    const place = asked.place ?? national ?? st.unit
+    // The place: from the link only when it is inside the account's own places (Codex Round 8), else the whole country
+    // when the account can see it, else the dashboard's place, else the account's first eHMIS place. The dashboard's
+    // place for an account with several districts is a made-up "__mine__", never sent to eHMIS.
+    const rs = roots ?? []
+    const national = rs.find((r) => ehmisPlace(r)?.level === 1) ?? null
+    const own = (id: string | null) => !!id && !id.startsWith('__') && (insideRoots(id, rs) || !!ds.units[id])
+    const place = (own(asked.place) ? asked.place : null) ?? national ?? (own(st.unit) ? st.unit : null) ?? rs[0] ?? ''
     const level = ehmisPlace(place)?.level ?? ds.units[place]?.level ?? 3
-    const { state, series } = useChannel(signed ? [place] : [])
+    const { state, series } = useChannel(signed && place ? [place] : [])
     const latest = channelFor(series.get(place), isoWeekOf(ds.today).year, level).status.latest?.period ?? null
     const [chosen, setChosen] = useState<string | null>(asked.week)
     const week = chosen ?? latest
@@ -56,7 +61,7 @@ export function WeeklyChecks() {
     const [detail, setDetail] = useState<{ key: string; data: WeekDetail | null; error?: boolean } | null>(null)
     const key = place + '|' + week
     useEffect(() => {
-        if (!signed || !week) return
+        if (!signed || !week || !place) return
         let live = true
         loadWeekDetail(place, level >= 6, week)
             .then((data) => live && setDetail({ key, data }))

@@ -12,7 +12,7 @@ const ER_TEST = 'eRegisters malaria test records'
 const ER105 = 'HMIS 105 monthly report, in eRegisters'
 const H033 = 'HMIS 033b weekly surveillance report, in eHMIS'
 const W = `${REPEAT.min}–${REPEAT.max}`
-const BY_DRUG = `Of the positive visits where each drug was given, how many were followed by another positive ${W} days later. Only visits more than 28 days ago are counted, so every patient has had time to come back. A higher figure for one drug is a reason to look closer, not proof that the drug is failing.`
+const BY_DRUG = `Of the positive visits where each drug was given, how many were followed by another positive ${W} days later. Only visits at least 28 days ago are counted, so every patient has had time to come back. A higher figure for one drug is a reason to look closer, not proof that the drug is failing.`
 const NOT_FAILURE = 'It is a reason to look closer, not proof that the medicine failed.'
 
 export const DEFS: Record<string, Definition> = {
@@ -22,14 +22,14 @@ export const DEFS: Record<string, Definition> = {
     'Antimalarials given': { what: 'The antimalarials entered in the medicine register, by product. One visit can have more than one entry.', source: ER },
     'Stock-out days': { what: 'Days each facility reported being out of stock, added up over the months selected.', source: ER105 },
     'Days between positives': { what: 'For patients who tested positive again, how many days passed between the two positive tests. Returns in the first few days may still be the first illness.', source: ER },
-    'Evidence': { what: 'Patients positive again, sorted by how strong the evidence is. A positive blood slide at the return visit, with P. falciparum, after an ACT is the strongest. An RDT alone is the weakest, because an RDT can stay positive for weeks after cure. This order is for follow-up, not a threshold.', source: ER },
+    'Evidence': { what: 'Each return that was positive again (a patient who came back positive more than once is counted for each return), sorted by how strong the evidence is. A positive blood slide at the return visit, with P. falciparum, after an ACT is the strongest. An RDT alone is the weakest, because an RDT can stay positive for weeks after cure. This order is for follow-up, not a threshold.', source: ER },
     'Positive again by place': { what: 'For each place: people who tested positive again, everyone who came back and was retested, and everyone who tested positive. People are counted where they came back.', source: ER },
     'Positive again by drug': { what: BY_DRUG, source: ER },
     'Positive again by drug and month': { what: BY_DRUG, source: ER },
     'Positive again by drug and place': { what: BY_DRUG, source: ER },
     'Definitions': { what: 'The counting rules and notes on how to read this report.', source: ER },
     'Summary by place': { what: 'Testing, patients positive again, treatment and data quality side by side for each place in the period.', source: ER_TEST },
-    'Patients': { what: 'The patients you can open to see their full history of visits, tests and medicines, for the place, period and filter chosen.', source: ER },
+    'Patients': { what: 'The patients you can open to see the visits, tests and medicines entered for them in eRegisters at the places your account can see, for the place, period and filter chosen. Visits elsewhere, or not entered, are not shown.', source: ER },
     'Journey': { what: 'One patient\'s visits, malaria tests and medicines over time, oldest first.', source: ER },
     'HMIS 105 comparison': { what: 'Positive malaria tests from patient records next to the confirmed malaria cases in the monthly HMIS 105 report. Small differences are expected because the two are entered and updated at different times.', source: `${ER} and ${ER105}` },
     'Species by facility': { what: 'The malaria species entered on positive blood slides at each facility. P. falciparum causes more than 90% of malaria in Uganda, so a facility with many other species is flagged for checking.', source: ER },
@@ -46,7 +46,7 @@ export const DEFS: Record<string, Definition> = {
         source: `${ER}: weight, age, medicine, quantity, dose, times a day and days`,
     },
     'Weight recorded at positive visits': {
-        what: `How often a weight was entered at a positive malaria visit, by facility. Without a weight the dose cannot be checked. The visits are those just before a person came back ${W} days later.`,
+        what: `How often a weight was entered at a positive malaria visit, by facility. Without a weight the dose cannot be fully checked; for AL the age is used instead. The visits are those just before a person came back ${W} days later.`,
         source: `${ER}: weight at the visit`,
     },
     'How to read data quality': { what: 'A guide to this page: how much eRegisters is used, missing results, double entries and patients seen at more than one facility, and what to do about each.', source: ER },
@@ -59,14 +59,14 @@ export const DEFS: Record<string, Definition> = {
     },
     // ---------- weekly surveillance (eHMIS HMIS 033b) ----------
     'Malaria normal channel': {
-        what: 'This year\'s weekly confirmed malaria cases drawn against what is usual for the same week in the past 5 years. The shaded band is the normal range; above the top line (the 75th percentile) is above the epidemic threshold. Weeks with poor reporting are skipped.',
+        what: 'This year\'s weekly confirmed malaria cases drawn against what is usual for the same week in the past 5 years. The shaded band is the normal range; above the top line (the 75th percentile) is above the epidemic threshold. For a district, sub-county or facility, weeks where fewer than 80% of reports came in are left out; national and regional lines use every week. Where reporting was poor in past years, the normal range can be lower than it should be.',
         source: `${H033}: confirmed malaria cases and reporting rate`,
     },
     'Places in upsurge': { what: 'Places whose confirmed cases have been above their own epidemic threshold for at least 2 weeks in a row, in weeks with adequate reporting.', source: H033 },
     'Weekly malaria status': { what: 'The latest week with adequate reporting for the place chosen, with its main malaria figures.', source: H033 },
     'Confirmed cases': { what: 'Malaria cases confirmed by RDT or blood slide in the week.', source: H033 },
     'Suspected (fever)': { what: 'Patients with fever suspected to be malaria in the week.', source: H033 },
-    'Tested (RDT + microscopy)': { what: 'Suspected cases tested for malaria by RDT or blood slide.', source: H033 },
+    'Tested (RDT + microscopy)': { what: 'RDTs and blood slides done in the week, added together. A patient tested both ways counts twice.', source: H033 },
     'Test positivity': { what: 'The share of malaria tests that were positive.', source: H033 },
     'Malaria deaths': { what: 'Deaths from confirmed malaria in the week.', source: H033 },
     'Negatives treated': { what: 'Patients who tested negative but were still given an antimalarial, and their share of all negative tests.', source: H033 },
@@ -74,7 +74,7 @@ export const DEFS: Record<string, Definition> = {
     'AL 20/120 stock on hand': { what: 'Artemether/lumefantrine 20/120 mg tablets in stock at the end of the week, added up over the facilities that reported.', source: H033 },
     'RDT stock on hand': { what: 'Malaria rapid diagnostic tests in stock at the end of the week, added up over the facilities that reported.', source: H033 },
     'Malaria incidence by district': {
-        what: 'Confirmed malaria cases per 1,000 people in the latest week with adequate reporting, by district. Green is under 4, yellow 4 to 5.9 and red 6 or more cases per 1,000 per week, following the Ministry\'s weekly malaria report.',
+        what: 'Confirmed malaria cases per 1,000 people in the latest week with adequate reporting, by district. Green is under 4, yellow 4 to 5.9 and red 6 or more cases per 1,000 per week, following the Ministry\'s weekly malaria report. The week shown is the latest in which most districts reported; a district that sent few reports that week can look lower than it is.',
         source: `${H033}; population from the projected population (107a) in eHMIS`,
     },
     'Incidence over the last 5 weeks': {
@@ -102,11 +102,11 @@ export const DEFS: Record<string, Definition> = {
     },
     'Retested by slide (B/s)': { what: `People who came back ${W} days after a positive and had a blood slide, including slides with a missing result. Guidelines say a suspected treatment failure should be confirmed by blood slide.`, source: ER },
     'Antimalarial at the return visit': {
-        what: 'For each patient who tested positive again, the antimalarial entered at the return visit compared with the one entered at their previous positive visit. Only medicines linked to the visit count, so a missing link can hide treatment; "none entered" does not mean the patient was not treated. A repeat positive alone does not show that treatment failed.',
+        what: 'For each return that was positive again (a patient can count more than once), the antimalarial groups entered at the return visit compared with those entered at the previous positive visit. It shows changes in what was recorded, not why a clinician chose them. Only medicines linked to the visit count, so a missing link can hide treatment; "none entered" does not mean the patient was not treated. A repeat positive alone does not show that treatment failed.',
         source: ER,
     },
-    'Drug at the previous positive and at the return visit': { what: 'Patients who tested positive again, by the drug entered at their previous positive visit (rows) and at the return visit (columns). "Other" means any other antimalarial, or both AL and DHA-PPQ; AL given with injectable artesunate stays AL here.', source: ER },
-    'Antimalarial recorded at the earlier visit': { what: 'Of the patients who tested positive again, the share with an antimalarial entered at their previous positive visit.', source: ER },
+    'Drug at the previous positive and at the return visit': { what: 'Returns that were positive again (a patient can count more than once), by the drug entered at their previous positive visit (rows) and at the return visit (columns). "Other" means any other antimalarial, or both AL and DHA-PPQ; AL given with injectable artesunate stays AL here.', source: ER },
+    'Antimalarial recorded at the earlier visit': { what: 'Of the returns that were positive again (a patient can count more than once), the share with an antimalarial entered at their previous positive visit.', source: ER },
     'Positive visits with an antimalarial recorded': { what: 'The share of positive visits where an antimalarial was entered on the same visit. "Not entered" does not mean "not treated", and an entry does not show the medicine was taken.', source: ER },
     'Artemether/lumefantrine (AL)': { what: 'The share of positive visits where AL was entered on the same visit.', source: ER },
     'Given less than prescribed': { what: 'Antimalarial entries where less was given than was prescribed.', source: ER },

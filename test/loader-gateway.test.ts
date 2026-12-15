@@ -140,6 +140,7 @@ describe('gateway (worker.js)', async () => {
     it('forwards caller text only with a key and a signed-in eRegisters session', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 302 })))
         const e = env({ DEEPSEEK_API_KEY: 'synthetic-key', DEEPSEEK_MODEL: 'synthetic-model' })
+        expect((await call('/ai/ask', 'POST', env({ DEEPSEEK_API_KEY: 'synthetic-key', MARS_ASK: '0' }))).status).toBe(404) // Ask MARS switched off
         expect(await (await call('/ai/status', 'GET', e)).json()).toEqual({ enabled: true })
         const response = await worker.fetch(new Request('https://mars.example/ai/ask', {
             method: 'POST', headers: { cookie: 'JSESSIONID=synthetic' }, body: JSON.stringify({ question: 'Synthetic Person' }),

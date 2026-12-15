@@ -235,3 +235,25 @@ a.wk-link.has b{color:#b03a2e}
 .howto{margin:4px 0 8px 18px;padding:0;line-height:1.6;font-size:13.5px;color:#34495e}
 .howto li{margin-bottom:4px}
 .audit-do{background:#eef6f0;border-left:3px solid #2e8b57;padding:6px 10px;border-radius:4px}
+
+/* ===== Evergreen over the natural photo, softened (owner, 15 Dec 2026): panel headers, footer, report menu and hero
+   share the install card's look in place of the navy bars. Overlays stay dark enough on the left, where the words are,
+   for clear white text. ===== */
+.viz-root{--leaf-wash:linear-gradient(100deg,rgba(24,58,51,.90) 0%,rgba(33,74,66,.82) 55%,rgba(43,88,77,.74) 100%)}
+.panel .ph,footer,.rep-side{background-color:#24504a!important;background-image:var(--leaf-wash),var(--frame-img,none)!important;background-size:cover!important;background-position:center 42%!important}
+.panel .ph{color:#fff;border-bottom:1px solid rgba(232,207,143,.32)}
+.panel .ph h3{text-shadow:0 1px 1px rgba(0,0,0,.22)}
+.panel .ph .muted{color:#dbe8e2!important}
+.panel .det{color:#f3d88f}
+.panel .ph .png-btn{border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.12)}
+.panel .ph .png-btn:hover{background:rgba(255,255,255,.22)}
+.info{color:inherit}
+.panel .ph .info{opacity:.9}
+footer{color:#dbe8e2!important;border-top:1px solid rgba(232,207,143,.30)}
+footer b{color:#f6efdc!important}
+.more-btn{background:#24504a}
+.more-btn:hover{background:#2f6158;opacity:1}
+.mars-hero{background:#1f4a43;box-shadow:0 14px 34px rgba(15,43,40,.26)}
+.mars-hero::after{background:linear-gradient(90deg,rgba(18,46,41,.95) 0%,rgba(24,60,53,.90) 42%,rgba(31,74,65,.68) 68%,rgba(38,86,75,.36) 100%),
+             radial-gradient(120% 90% at 0% 0%,rgba(224,189,108,.14),transparent 55%)}
+.mars-hero p{color:#e3eee9}

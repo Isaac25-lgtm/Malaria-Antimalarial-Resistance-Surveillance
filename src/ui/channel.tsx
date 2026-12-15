@@ -285,7 +285,7 @@ function districtOf(id: string): string | null {
 export async function prefetchOverview(today: string, fallback?: { id: string; level: number }): Promise<void> {
     if (!(await ehmisSignedIn())) return
     const roots = await loadEhmisPlaces()
-    const place = roots.find((r) => ehmisPlace(r)?.level === 1) ?? fallback?.id
+    const place = roots.find((r) => ehmisPlace(r)?.level === 1) ?? fallback?.id ?? roots[0]
     if (!place) return
     const lvl = levelOf(place, fallback?.id === place ? fallback.level : undefined)
     const year = isoWeekOf(today).year
@@ -317,8 +317,10 @@ export function useChannelChoice(): ChannelChoice {
     // undefined: not chosen yet (the country); null: follow the dashboard's place; a string: the place chosen here
     const [place, setPlace] = useState<string | null | undefined>(undefined)
     const [year, setYear] = useState<number | null>(null)
-    const shown = place === undefined ? (national ?? st.unit) : (place ?? st.unit)
-    return { place: shown, year: year ?? isoWeekOf(ds.today).year, setPlace, setYear, following: shown === st.unit }
+    // an account with several districts has the made-up place "__mine__", which eHMIS does not know: use its first eHMIS place
+    const home = st.unit.startsWith('__') ? (roots[0] ?? st.unit) : st.unit
+    const shown = place === undefined ? (national ?? home) : (place ?? home)
+    return { place: shown, year: year ?? isoWeekOf(ds.today).year, setPlace, setYear, following: shown === home }
 }
 
 function ChannelControls({ c }: { c: ChannelChoice }) {
@@ -658,6 +660,7 @@ export function WeeklyStatus({ c }: { c: ChannelChoice }) {
 // ---------- weekly incidence by district (map + last 5 weeks) ----------
 const bandOf = incidenceBand
 const incColour = (v: number | null) => bandOf(v)?.colour || '#e9ebee'
+const FEW_REPORTS = '#c9ced6'
 
 /** Districts to show for the chosen place: all under the country or a region; for a district or below, its region. */
 export function incidenceDistricts(place: string, level: number): { root: string; ids: string[]; highlight: string | null } {
@@ -709,11 +712,17 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
     const f1 = (v: number | null) => (v == null ? '—' : incRound(v).toFixed(1))
     const unavailable = state === 'error' || (state === 'ready' && (!ids.length || popError || (pop.size > 0 && !mapWeek)))
     const loading = !unavailable && (state !== 'ready' || !pop.size)
+    // a district that sent few reports that week is shown apart, not coloured as if its incidence were known (Codex Round 8)
+    const fewReports = (id: string) => {
+        const rr = mapWeek ? series.get(id)?.get(period(c.year, mapWeek))?.rr : null
+        return rr != null && rr < CHANNEL.minReporting
+    }
     const legend = (
         <>
             {INCIDENCE_BANDS.map((b) => (
                 <span key={b.label}><i style={{ background: b.colour }} />{b.label}</span>
             ))}
+            <span><i style={{ background: FEW_REPORTS }} />under {CHANNEL.minReporting}% of reports</span>
             <span><i style={{ background: '#e9ebee' }} />no data</span>
             <span className="muted">confirmed cases per 1,000 people in week {mapWeek ?? '—'}</span>
         </>
@@ -730,7 +739,7 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                         ids={ids}
                         name={name}
                         highlight={highlight}
-                        colour={(id) => (mapWeek ? incColour(inc(id, mapWeek)) : '#e9ebee')}
+                        colour={(id) => (!mapWeek ? '#e9ebee' : fewReports(id) ? FEW_REPORTS : incColour(inc(id, mapWeek)))}
                         label={(id) => {
                             const pt = mapWeek ? series.get(id)?.get(period(c.year, mapWeek)) : undefined
                             const v = mapWeek ? inc(id, mapWeek) : null
@@ -742,6 +751,12 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                                     {pt?.cases != null && <> · {fint(pt.cases)} confirmed cases</>}
                                     <br />
                                     Population {pop.get(id) ? fint(pop.get(id)!) : 'not available'} · reports received {pt?.rr == null ? '—' : `${fmt(pt.rr)}%`}
+                                    {fewReports(id) && (
+                                        <>
+                                            <br />
+                                            Few reports this week: incidence may be lower than it is
+                                        </>
+                                    )}
                                 </>
                             )
                         }}
