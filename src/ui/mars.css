@@ -7,6 +7,8 @@
 .click{cursor:pointer;color:#1f5c82;text-decoration:underline dotted}
 .mapwrap svg path:hover{stroke:#0b2545;stroke-width:2}
 .maplab{font-size:10px;fill:#0b2545;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+.maptag{font-size:9px;font-weight:600;fill:#23323f;stroke:rgba(255,255,255,.85);stroke-width:2.5px;stroke-linejoin:round}
+.maptag-sub{font-size:8.5px;font-weight:500;fill:#4a5a69}
 .insel{font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid #c3cfdc;color:#0b2545}
 .signout{color:#ffd54d;text-decoration:none;font-weight:600}
 .signout:hover{text-decoration:underline}
@@ -156,16 +158,29 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .inc-tbl td.lowrr{text-decoration:underline dotted;text-underline-offset:3px}
 .inc-tbl tr.hl td:first-child{font-weight:800}
 .mars-sec{margin-top:30px;padding-top:4px;border-top:3px solid #e0bd6c}
-.mars-hero{display:flex;gap:22px;align-items:flex-start;margin:18px 0 16px;padding:22px 26px;border-radius:16px;color:#fff;
-  background:linear-gradient(120deg,#0b2545 0%,#13406b 55%,#1f5c82 100%);box-shadow:0 10px 26px rgba(11,37,69,.22)}
-.mars-hero h2{margin:4px 0 8px;font-size:26px;color:#fff}
-.mars-hero p{margin:0 0 14px;max-width:900px;line-height:1.6;font-size:14px;color:#e4edf5}
-.mars-badge{flex:none;width:86px;height:86px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;letter-spacing:.06em;color:#0b2545;background:linear-gradient(135deg,#ffe08a,#c9a04a);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+/* MARS introduction (owner, 15 Dec 2026: a natural feel and the MoH emblem): a real ward photo on the right, fading into
+   deep navy under the text, so the words stay readable; the emblem sits on a light disc with a thin gold ring. */
+.mars-hero{position:relative;overflow:hidden;isolation:isolate;display:flex;gap:24px;align-items:flex-start;margin:18px 0 16px;padding:26px 28px;border-radius:18px;color:#fff;
+  background:#0b2545;box-shadow:0 14px 34px rgba(11,37,69,.24)}
+.mars-hero::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--hero-img) 78% 40%/cover no-repeat;filter:saturate(.85)}
+.mars-hero::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,rgba(9,30,56,.97) 0%,rgba(11,37,69,.93) 42%,rgba(13,48,84,.72) 68%,rgba(15,56,95,.38) 100%),
+             radial-gradient(120% 90% at 0% 0%,rgba(224,189,108,.16),transparent 55%)}
+.mars-hero h2{margin:4px 0 8px;font-size:27px;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.mars-hero p{margin:0 0 16px;max-width:860px;line-height:1.65;font-size:14px;color:#e6eef6}
+.mars-hero-body{min-width:0}
+.mars-hero .sec-tag.light{display:inline-block;padding-bottom:4px;border-bottom:1px solid rgba(224,189,108,.55)}
+.mars-badge{flex:none;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 38%,#ffffff 0%,#f4efe2 70%,#e9dfc6 100%);
+  box-shadow:0 0 0 2px rgba(224,189,108,.85),0 0 0 7px rgba(255,255,255,.08),0 10px 22px rgba(0,0,0,.28)}
+.mars-badge img{width:72%;height:72%;object-fit:contain}
 .mars-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.mars-pillars a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#fff;text-decoration:none}
-.mars-pillars a:hover{background:rgba(255,255,255,.16)}
-.mars-pillars a span{font-size:12px;color:#cfe0ee}
-@media (max-width:700px){.mars-hero{flex-direction:column}.mars-badge{width:64px;height:64px;font-size:18px}}
+.mars-pillars a{position:relative;display:flex;flex-direction:column;gap:3px;padding:11px 13px;border-radius:12px;color:#fff;text-decoration:none;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .2s,border-color .2s,transform .2s}
+.mars-pillars a::before{content:"";position:absolute;left:13px;right:13px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#e0bd6c,rgba(224,189,108,0));opacity:.7}
+.mars-pillars a:hover{background:rgba(255,255,255,.15);border-color:rgba(224,189,108,.55);transform:translateY(-1px)}
+.mars-pillars a span{font-size:12px;color:#d3e2ef}
+@media (max-width:700px){.mars-hero{flex-direction:column;padding:20px}.mars-hero::before{background-position:70% 30%}.mars-badge{width:68px;height:68px}}
 
 .kpi-content{flex:1;align-self:stretch;color:inherit;text-decoration:none}
 .kpi > .info{position:absolute;top:10px;right:10px}

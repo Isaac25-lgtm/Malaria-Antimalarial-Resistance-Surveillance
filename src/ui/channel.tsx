@@ -276,7 +276,11 @@ function districtOf(id: string): string | null {
     return p && p.level === 3 ? p.id : null
 }
 
-/** The normal channel's own place and year (any place the eHMIS account can see), defaulting to the dashboard's. */
+/**
+ * The normal channel's own place and year (any place the eHMIS account can see). It starts at the whole country when
+ * the eHMIS account can see it (owner, 15 Dec 2026), otherwise at the dashboard's place. `setPlace(null)` follows the
+ * dashboard's place.
+ */
 export interface ChannelChoice {
     place: string
     year: number
@@ -286,9 +290,13 @@ export interface ChannelChoice {
 }
 export function useChannelChoice(): ChannelChoice {
     const { st, ds } = useStore()
-    const [place, setPlace] = useState<string | null>(null)
+    const { roots } = useEhmisPlaces()
+    const national = roots.find((r) => ehmisPlace(r)?.level === 1) ?? null
+    // undefined: not chosen yet (the country); null: follow the dashboard's place; a string: the place chosen here
+    const [place, setPlace] = useState<string | null | undefined>(undefined)
     const [year, setYear] = useState<number | null>(null)
-    return { place: place ?? st.unit, year: year ?? isoWeekOf(ds.today).year, setPlace, setYear, following: place == null }
+    const shown = place === undefined ? (national ?? st.unit) : (place ?? st.unit)
+    return { place: shown, year: year ?? isoWeekOf(ds.today).year, setPlace, setYear, following: shown === st.unit }
 }
 
 function ChannelControls({ c }: { c: ChannelChoice }) {
@@ -354,7 +362,7 @@ function ChannelControls({ c }: { c: ChannelChoice }) {
             </label>
             {!c.following && (
                 <button type="button" className="more-btn ghost" onClick={() => c.setPlace(null)}>
-                    Back to the dashboard's place
+                    Show the dashboard's place
                 </button>
             )}
         </div>
@@ -714,6 +722,13 @@ export function IncidenceSection({ c }: { c: ChannelChoice }) {
                         }}
                         legend={legend}
                         onPick={(id) => c.setPlace(id)}
+                        tags={(id) => {
+                            // name the districts at moderate or high incidence (and the chosen one), quietly
+                            const v = mapWeek ? inc(id, mapWeek) : null
+                            const high = v != null && incRound(v) >= INCIDENCE_BANDS[0].max
+                            if (!high && id !== highlight) return null
+                            return { text: '', sub: v == null ? undefined : f1(v), rank: id === highlight ? Infinity : v ?? 0 }
+                        }}
                     />
                 )}
             </Panel>

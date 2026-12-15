@@ -71,7 +71,11 @@ try {
     await page.keyboard.press('Escape')
     const definition = page.locator('.kpi').filter({ hasText: 'Malaria tests positive' }).first().getByRole('button')
     await definition.focus()
-    await page.getByRole('tooltip').filter({ hasText: 'positives ÷ (positives + negatives)' }).waitFor()
+    // plain explanation and source only (owner, 15 Dec 2026): no calculation line
+    const tooltip = page.getByRole('tooltip').filter({ hasText: 'not counted as negative' })
+    await tooltip.waitFor()
+    assert.doesNotMatch(await tooltip.innerText(), /How it is calculated|÷/)
+    assert.match(await tooltip.innerText(), /Source:/)
     await page.keyboard.press('Escape')
     await page.getByRole('tooltip').waitFor({ state: 'hidden' })
     await page.locator('.ask-fab').click()
