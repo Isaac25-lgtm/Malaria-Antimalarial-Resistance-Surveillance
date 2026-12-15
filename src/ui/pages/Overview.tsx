@@ -77,7 +77,6 @@ function RepeatAlertPanel() {
 
 /** Follow-up after a positive (owner, 10 Dec 2026: "a big deal", so it sits right under the headline figures). */
 export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof useStore>['eng']['patients']>; extra?: React.ReactNode }) {
-    const { go } = useStore()
     if (!p) return null
     const pos = p.suspectedPatients
     const neg = p.retestedNegative
@@ -92,7 +91,6 @@ export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof us
         <section className="fu" aria-label="Follow-up after a positive">
             <div className="fu-head">
                 <b>Follow-up after a positive</b> <Info k="Follow-up after a positive" />
-                <a className="fu-open" href="#/repeats" onClick={(e) => (e.preventDefault(), go('repeats'))}>Open Positive again →</a>
             </div>
             <div className="fu-body">
                 <div className="fu-big">

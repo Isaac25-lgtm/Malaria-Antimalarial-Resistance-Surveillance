@@ -4,7 +4,7 @@
 // conditions, tests and medicines are left out (src/config/privacy.ts).
 import { useDataEngine } from '@dhis2/app-runtime'
 import { useEffect, useMemo, useState } from 'react'
-import { ANTIMALARIALS, classifyResult, DE, DETAIL, MALARIA_DIAGNOSES, MALARIA_TESTS, MEDICINE_OPTION_SET, patientLink, PROGRAM, STAGES } from '../../config/eregisters'
+import { ANTIMALARIALS, classifyResult, DE, DETAIL, MALARIA_DIAGNOSES, MALARIA_TESTS, MEDICINE_OPTION_SET, PROGRAM, STAGES } from '../../config/eregisters'
 import { SENSITIVE_MEDICINE_NAMES, withoutSensitive } from '../../config/privacy'
 import { loadJourney } from '../../data/loader'
 import { loadPeople, personDetail, personLabel, personOf } from '../../data/people'
@@ -260,14 +260,9 @@ export function Journeys() {
     )
 }
 
-/** Opens the patient's own record, which carries the name, so it is offered only when names are on. */
-export function RecordLink({ person, orgUnit, identified }: { person: string; orgUnit: string; identified: boolean }) {
-    if (!identified) return null
-    return (
-        <a className="det no-export" href={patientLink(person, orgUnit)} target="_blank" rel="noopener noreferrer">
-            Open in eRegisters ↗
-        </a>
-    )
+/** Links out to the live eRegisters record were removed (owner, 15 Dec 2026); MARS stays self-contained. */
+export function RecordLink(_: { person: string; orgUnit: string; identified: boolean }) {
+    return null
 }
 
 function Timeline({ person, identified }: { person: string; identified: boolean }) {
