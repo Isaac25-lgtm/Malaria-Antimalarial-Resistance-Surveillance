@@ -133,6 +133,12 @@ details summary{cursor:pointer;margin:8px 0;font-size:13px;color:#1f5c82}
 .wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .wk-item{border:1px solid #e3e9f0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:#fafcfe}
 .wk-item span{font-size:12px;color:var(--ink2)}.wk-item b{font-size:20px;color:#0b2545;font-variant-numeric:tabular-nums}.wk-item small{font-size:11px;color:var(--ink2)}
+.wk-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:#1f5c82;text-decoration:none;border-bottom:1px solid rgba(31,92,130,.35)}
+.wk-more:hover{color:#0b2545;border-bottom-color:#0b2545}
+a.wk-link{text-decoration:none;color:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+a.wk-link:hover{border-color:#9fb7cc;background:#fff}
+a.wk-link.has b{color:#b03a2e}
+.wk-check{scroll-margin-top:80px}
 .bad{color:#b3261e;font-weight:700}
 .ch-row .mini-tbl th,.ch-row .mini-tbl td{white-space:nowrap}
 .ch-row .mini-tbl td:first-child{white-space:normal}

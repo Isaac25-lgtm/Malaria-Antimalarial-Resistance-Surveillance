@@ -6,6 +6,7 @@ import { DATA_START_YEAR, INCIDENCE_BANDS, incidenceBand, incRound, W033B } from
 import { ehmisChildren, ehmisDescendants, ehmisPlace, ehmisSignedIn, loadChannelSeries, loadEhmisPlaces, loadPlacesUnder, loadPopulation, loadWeekTotals, type WeekTotals } from '../data/weekly'
 import { nice } from './charts'
 import { DistrictMap } from './maps'
+import { weeklyChecksHref } from '../engine/weeklyChecks'
 import { Info } from './Info'
 import { fint, fmt } from './format'
 import { Panel } from './Layout'
@@ -626,6 +627,9 @@ export function WeeklyStatus({ c }: { c: ChannelChoice }) {
                     {week.excluded.length > 8 ? '; …' : ''}. These are likely typing errors in 033b and should be corrected at the facility.
                 </p>
             )}
+            <a className="wk-more" href={weeklyChecksHref(u, wk.period)} onClick={() => window.scrollTo({ top: 0 })}>
+                All data checks for this week: impossible figures, unusual jumps, figures that do not add up, missing reports →
+            </a>
         </Panel>
     )
 }

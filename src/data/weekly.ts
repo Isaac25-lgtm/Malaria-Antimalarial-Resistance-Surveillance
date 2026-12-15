@@ -2,6 +2,7 @@
 // eRegisters). Aggregate figures only; held in memory for this tab.
 import { DATA_START_YEAR, FACILITY_WEEK_CAPS, POPULATION, W033B, WEEKLY_REPORTING } from '../config/ehmis'
 import { channelPeriods, isoWeekOf, selectableYears, toWeekSeries, windowPeriods, type WeekSeries } from '../engine/channel'
+import type { FacilityWeek, Item } from '../engine/weeklyChecks'
 
 const BATCH = 50
 const cache = new Map<string, WeekSeries>()
@@ -230,6 +231,97 @@ export async function loadWeekTotals(place: string, isFacility: boolean, wk: str
     return out
 }
 
+// ---------- one week's figures facility by facility, for the weekly data checks (owner, 15 Dec 2026) ----------
+const detailCache = new Map<string, WeekDetail>()
+export interface WeekDetail {
+    rows: FacilityWeek[]
+    /** confirmed cases per facility in the 12 weeks before, for unusual jumps */
+    history: Map<string, number[]>
+    /** facilities expected to report, and those that did */
+    expected: number
+    reported: number
+}
+
+/** The ISO weeks before `wk` ("2026W50"), newest first. */
+export function weeksBefore(wk: string, count: number): string[] {
+    const m = /^(\d{4})W(\d{1,2})$/.exec(wk)
+    if (!m) return []
+    const jan4 = new Date(Date.UTC(+m[1], 0, 4))
+    const monday = jan4.getTime() - ((jan4.getUTCDay() + 6) % 7) * 864e5 + (+m[2] - 1) * 7 * 864e5
+    return Array.from({ length: count }, (_, i) => {
+        const { year, week } = isoWeekOf(new Date(monday - (i + 1) * 7 * 864e5).toISOString().slice(0, 10))
+        return `${year}W${week}`
+    })
+}
+
+/**
+ * Everything the weekly checks need for a place the account can see: every 033b malaria value by facility, which
+ * facilities were expected to report and did, each facility's confirmed cases in the 12 weeks before, and the
+ * facility's district. Four read-only requests; eHMIS itself limits them to the account's own places.
+ */
+export async function loadWeekDetail(place: string, isFacility: boolean, wk: string): Promise<WeekDetail> {
+    const key = place + '|' + wk
+    const hit = detailCache.get(key)
+    if (hit) return hit
+    const ou = isFacility ? place : place + ';LEVEL-6'
+    const byId = new Map<string, Item>(Object.entries(W033B).map(([k, v]) => [v, k as Item]))
+    const started = generation
+    const [values, reporting, past] = await Promise.all([
+        getJson('analytics', [['dimension', `dx:${Object.values(W033B).join(';')}`], ['dimension', `ou:${ou}`], ['filter', `pe:${wk}`], ['skipMeta', 'false']]),
+        getJson('analytics', [['dimension', `dx:${WEEKLY_REPORTING}`], ['dimension', `ou:${ou}`], ['filter', `pe:${wk}`], ['skipMeta', 'false']]),
+        getJson('analytics', [['dimension', `dx:${W033B.confirmed}`], ['dimension', `ou:${ou}`], ['dimension', `pe:${weeksBefore(wk, 12).join(';')}`], ['skipMeta', 'true']]),
+        isFacility ? Promise.resolve() : loadPlacesUnder(place).catch(() => {}),
+    ])
+    if (started !== generation) throw new Error('signed-out')
+    const col = (g: any, name: string) => (g.headers || []).findIndex((h: { name: string }) => h.name === name)
+    const facilities = new Map<string, FacilityWeek>()
+    const names: Record<string, { name?: string }> = { ...(reporting.metaData?.items || {}), ...(values.metaData?.items || {}) }
+    const districtName = (id: string) => {
+        let p = ehmisPlace(id)
+        while (p && p.level > 3) p = ehmisPlace(p.parent || '')
+        return p && p.level === 3 ? p.name : ''
+    }
+    const row = (id: string) => {
+        let r = facilities.get(id)
+        if (!r) facilities.set(id, (r = { id, name: String(names[id]?.name || ehmisPlace(id)?.name || id).trim(), district: districtName(id), v: {}, reported: false }))
+        return r
+    }
+    {
+        const [dx, o, v] = ['dx', 'ou', 'value'].map((h) => col(values, h))
+        if ([dx, o, v].includes(-1)) throw new Error('Unexpected eHMIS weekly columns')
+        for (const r of values.rows || []) {
+            const item = byId.get(r[dx])
+            const x = Number(r[v])
+            if (!item || !String(r[v] ?? '').trim() || !Number.isFinite(x)) continue
+            const f = row(r[o])
+            f.v[item] = x
+            f.reported = true
+        }
+    }
+    let expected = 0
+    let reported = 0
+    {
+        const [o, v] = ['ou', 'value'].map((h) => col(reporting, h))
+        for (const r of reporting.rows || []) {
+            const f = row(r[o])
+            expected++
+            if (Number(r[v]) > 0) (f.reported = true), reported++
+        }
+    }
+    const history = new Map<string, number[]>()
+    {
+        const [o, v] = ['ou', 'value'].map((h) => col(past, h))
+        for (const r of past.rows || []) {
+            const x = Number(r[v])
+            if (!Number.isFinite(x) || x < 0 || x > FACILITY_WEEK_CAPS.confirmed) continue
+            history.set(r[o], [...(history.get(r[o]) || []), x])
+        }
+    }
+    const out = { rows: [...facilities.values()], history, expected, reported }
+    detailCache.set(key, out)
+    return out
+}
+
 export function clearWeekly() {
     generation++
     signedIn = null
@@ -240,6 +332,7 @@ export function clearWeekly() {
     loadedUnder.clear()
     popCache.clear()
     weekCache.clear()
+    detailCache.clear()
 }
 
 function checkSession(response: Response, started: number) {

@@ -1,0 +1,157 @@
+// Weekly report checks (owner, 15 Dec 2026): every suspected problem in one week's HMIS 033b malaria reports, facility
+// by facility, for a place the signed-in eHMIS account can see: a national account sees the country, a district account
+// its district, a facility account its own facility. Opened from the weekly section on the Overview.
+import { useEffect, useMemo, useState } from 'react'
+import { isoWeekOf } from '../../engine/channel'
+import { checkWeek, CHECKS, type CheckId } from '../../engine/weeklyChecks'
+import { ehmisPlace, ehmisSignedIn, loadEhmisPlaces, loadWeekDetail, weeksBefore, type WeekDetail } from '../../data/weekly'
+import { DataTable } from '../charts'
+import { channelFor, useChannel, usePlaceName } from '../channel'
+import { fint, fmt } from '../format'
+import { Panel } from '../Layout'
+import { useStore } from '../store'
+
+const SHOW = 25
+
+/** Place and week from the link (#/weekly?place=…&week=2026W50), if any. */
+function fromHash(): { place: string | null; week: string | null } {
+    const q = new URLSearchParams(window.location.hash.split('?')[1] || '')
+    const place = q.get('place')
+    const week = q.get('week')
+    return { place: place && /^[A-Za-z][A-Za-z0-9]{10}$/.test(place) ? place : null, week: week && /^\d{4}W\d{1,2}$/.test(week) ? week : null }
+}
+
+export function WeeklyChecks() {
+    const { ds, st } = useStore()
+    const name = usePlaceName()
+    const [signed, setSigned] = useState<boolean | null>(null)
+    const [national, setNational] = useState<string | null>(null)
+    const asked = useMemo(fromHash, [])
+    useEffect(() => {
+        let live = true
+        ehmisSignedIn()
+            .then(async (ok) => {
+                if (!live) return
+                setSigned(ok)
+                if (ok) {
+                    const roots = await loadEhmisPlaces().catch(() => [] as string[])
+                    if (live) setNational(roots.find((r) => ehmisPlace(r)?.level === 1) ?? null)
+                }
+            })
+            .catch(() => live && setSigned(false))
+        return () => {
+            live = false
+        }
+    }, [])
+    // the place: from the link, else the whole country when the account can see it, else the dashboard's place
+    const place = asked.place ?? national ?? st.unit
+    const level = ehmisPlace(place)?.level ?? ds.units[place]?.level ?? 3
+    const { state, series } = useChannel(signed ? [place] : [])
+    const latest = channelFor(series.get(place), isoWeekOf(ds.today).year, level).status.latest?.period ?? null
+    const [chosen, setChosen] = useState<string | null>(asked.week)
+    const week = chosen ?? latest
+    const weeks = latest ? [latest, ...weeksBefore(latest, 7)] : []
+    if (week && !weeks.includes(week)) weeks.unshift(week)
+
+    const [detail, setDetail] = useState<{ key: string; data: WeekDetail | null; error?: boolean } | null>(null)
+    const key = place + '|' + week
+    useEffect(() => {
+        if (!signed || !week) return
+        let live = true
+        loadWeekDetail(place, level >= 6, week)
+            .then((data) => live && setDetail({ key, data }))
+            .catch(() => live && setDetail({ key, data: null, error: true }))
+        return () => {
+            live = false
+        }
+    }, [signed, place, week, level])
+    const d = detail?.key === key ? detail.data : null
+    const found = useMemo(() => (d ? checkWeek(d.rows, d.history) : null), [d])
+
+    const head = (
+        <div className="pagehead">
+            <h2>
+                Weekly report checks <span className="muted">· {name(place)}{week ? ` · week ${week.split('W')[1]} of ${week.split('W')[0]}` : ''} · HMIS 033b</span>
+            </h2>
+            <p className="lede">
+                Every suspected problem in this week's malaria reports, facility by facility: impossible figures, unusual jumps, figures that do not add up and missing reports. Each one should be checked against the facility's register and corrected in eHMIS. Only places your eHMIS account can see are included.
+            </p>
+            {weeks.length > 1 && (
+                <div className="ch-controls no-export">
+                    <label>
+                        Week
+                        <select value={week ?? ''} onChange={(e) => setChosen(e.target.value)}>
+                            {weeks.map((w) => (
+                                <option key={w} value={w}>Week {w.split('W')[1]} of {w.split('W')[0]}</option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            )}
+        </div>
+    )
+    if (signed === false)
+        return (
+            <div className="page">
+                {head}
+                <p className="muted">
+                    Sign in to eHMIS to see the weekly checks. <a href="./signin.html?ehmis=1">Sign in to eHMIS</a>
+                </p>
+            </div>
+        )
+    if (!d || !found)
+        return (
+            <div className="page">
+                {head}
+                <p className="muted">{detail?.key === key && detail.error ? 'eHMIS did not answer. Try again in a moment.' : state === 'ready' && !week ? 'No week with reports was found for this place.' : 'Loading this week\'s reports from eHMIS…'}</p>
+            </div>
+        )
+    const showDistrict = d.rows.some((r) => r.district) && level < 3
+    return (
+        <div className="page">
+            {head}
+            <div className="wk-grid">
+                <div className="wk-item">
+                    <span>Reports received</span>
+                    <b>{d.expected ? `${fmt((100 * d.reported) / d.expected)}%` : '—'}</b>
+                    <small>{fint(d.reported)} of {fint(d.expected)} facilities</small>
+                </div>
+                {CHECKS.filter((c) => c.id !== 'notReported').map((c) => (
+                    <a key={c.id} className={`wk-item wk-link${found[c.id].length ? ' has' : ''}`} href={`#check-${c.id}`} onClick={(e) => (e.preventDefault(), document.getElementById('check-' + c.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+                        <span>{c.title}</span>
+                        <b>{fint(found[c.id].length)}</b>
+                        <small>{found[c.id].length === 1 ? 'facility' : 'facilities'}</small>
+                    </a>
+                ))}
+            </div>
+            {CHECKS.map((c) => (
+                <CheckPanel key={c.id} id={c.id} title={c.title} what={c.what} todo={c.todo} rows={found[c.id]} showDistrict={showDistrict} usual={c.id === 'unusualJump'} />
+            ))}
+        </div>
+    )
+}
+
+function CheckPanel({ id, title, what, todo, rows, showDistrict, usual }: { id: CheckId; title: string; what: string; todo: string; rows: ReturnType<typeof checkWeek>[CheckId]; showDistrict: boolean; usual: boolean }) {
+    const [all, setAll] = useState(false)
+    const list = all ? rows : rows.slice(0, SHOW)
+    return (
+        <div id={'check-' + id} className="wk-check">
+            <Panel title={title} sub={rows.length ? `${fint(rows.length)} ${rows.length === 1 ? 'facility' : 'facilities'}` : 'none found'} name={'Weekly check ' + title}>
+                <p className="note">{what} <b>What to do:</b> {todo}</p>
+                {rows.length > 0 && (
+                    <>
+                        <DataTable
+                            head={[ 'Health facility', ...(showDistrict ? ['District'] : []), usual ? 'This week and the usual week' : 'What was entered' ]}
+                            rows={list.map((r) => [r.name, ...(showDistrict ? [r.district || '—'] : []), r.detail])}
+                        />
+                        {rows.length > SHOW && (
+                            <button type="button" className="more-btn ghost" onClick={() => setAll(!all)}>
+                                {all ? `Show the first ${SHOW}` : `Show all ${fint(rows.length)}`}
+                            </button>
+                        )}
+                    </>
+                )}
+            </Panel>
+        </div>
+    )
+}
