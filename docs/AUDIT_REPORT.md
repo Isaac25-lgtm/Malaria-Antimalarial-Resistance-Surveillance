@@ -399,3 +399,38 @@ Run by Claude from this branch in a local gateway against eRegisters, read-only,
 - **Pages and downloads:** nine pages with no script errors, no person-record requests and no record links. Word, PowerPoint and Excel carried MARS IDs only.
 - **Not covered:** Ask MARS with DeepSeek (the key exists only on the live site) and a second account.
 - **Owner decisions:** the wider exclusion list is accepted. "Malaria in Pregnancy" shows as "Malaria" in histories while names are off. Exact dates stay for now. Aggregate pages are recommended for the presentation.
+
+## Round 7
+
+15 December 2026 · PR #22 at 9c4fe3c · findings before fixes. No change proposed to the approved 1–28 day count, evidence order, clinical schedules or names-off setting.
+
+### High — a pair can be mistaken for a treatment episode
+
+At src/engine/engine.ts:392–400 and :117, take a positive with AL on day 0, a positive without a linked drug on day 1 and a positive falciparum slide with AL on day 20. The gaps are 1 and 19. The latter is tier 3 and firstNone despite the earlier AL. The former is none. The day-20 comparator was already day 1 under the old minimum. The minimum gates the gap after sorting, without skipping intervening positives. At :529–544, once follow-up is complete, day 0 earns an AL repeat and day 1 a no-record repeat, each in the preceding visit's place and month. Day 20 adds an AL visit without a repeat. These are visits, not unique people. Same-day pairs stay excluded. Multiple positives on one date can still make the next comparator depend on key order.
+
+At src/engine/dosing.ts:187–197 the best result wins (positive, negative, unavailable), then the earliest such retest. All three visits in scope select day 1 and check day 0. Selecting only the final return checks day 1. The wider window can therefore move the dose check **back** to day 0. Do not carry a drug forward or silently assign an episode.
+
+Fix src/ui/pages/Repeats.tsx:81,172–210, src/ui/definitions.ts:132–142, src/export/model.ts:130–147 and src/ui/insights.ts:138 to say previous positive and distinguish pairs. Flag the potential for referral or continuing illness. Owner recommendation — retain all returns and show a separate 1–2 day breakdown before considering any clinical merge. A next-day slide at a referral site may describe the same illness. The supplied 19/98 covers days 1–6 and cannot estimate either days 1–2 or misclassification. Keep a separate reviewed episode analysis if needed.
+
+### High — medicine categories can be mistaken for treatment decisions
+
+At src/engine/engine.ts:94,193,314,382 remove the Parent Event from a return medicine. It no longer counts. A different date alone does **not** break a matching link among loaded records. No linked recognised antimalarial cannot establish non-treatment. Conversely a linked entry need not mean dispensing or completion. For a live linkage audit count returns lacking a link with a same-person, same-day unlinked entry separately from nearby dates and other parents. Do not attach candidates by proximity. No credentials were available to estimate this.
+
+AL then AL plus injectable artesunate adds a group but remains AL → AL. Reversing this removes a group while still classified same. Artesunate alone followed by AL also adds a group and can reflect sequential care. Label the classes new group and only previously recorded groups, explain the broader matrix buckets, and keep both pair-based. Recommend separate reporting of additions and injectable sequences before using any switch indicator. Programme approval required. The supplied counts reconcile to 98 pairs, 73 with a linked return medicine. Matrix row totals are 43, 30, 3 and 22. The no-record column totals 25. Agreement of margins cannot prove linkage quality.
+
+The advice at src/ui/pages/Repeats.tsx:178 and src/export/model.ts:140 can imply that every early positive requires a switch. Replace it with a descriptive linkage caveat. Proposed clinical note for reviewer approval — “For recurrent falciparum malaria assessed as treatment failure within 28 days, WHO recommends another ACT effective locally. A repeat test alone cannot establish failure.” [WHO guidelines, 13 August 2025, §5.2.1.2](https://iris.who.int/bitstream/handle/10665/382254/B09514-eng.pdf#page=177) also discusses microscopy or LDH-based tests. [Uganda Clinical Guidelines 2023, printed pp. 168–169](https://library.health.go.ug/sites/default/files/resources/Uganda%20Clinical%20Guidelines%202023.pdf#page=234) prefer microscopy for persistent symptoms after treatment or return within three weeks of completion and specify DHA-PPQ second line for uncomplicated malaria, with quinine tablets if unavailable. The national policy specifies agents. I found no 14-day drug switch in this section. Three weeks concerns testing.
+
+### Medium — slide denominators and interpretation
+
+At src/engine/engine.ts:165–178,400–414 a blank slide adds to slide coverage but never to positive slides. Keep it for coverage, disclose it, and seek approval for a separate valid-result positivity measure. Each person counts once per selection, potentially in multiple months or sites. Child counts cannot be summed. Slide positives are a subset of both people positive again and slide retests. Slide retests are a subset of retested people. The older slide finding counts pairs. Keep both people denominators and distinguish them from visits. If the reviewer means tests performed, neither person share measures that.
+
+The supplied 96 + 166 + 7 = 269 people across 279 visits. 4/269 rounds to 1.5% and 4/20 to 20.0%. One person changes the latter by five percentage points at fixed denominator. Recommend muting only percentages whose own denominator is below 30, pending owner agreement. Retain counts. At src/ui/pages/Repeats.tsx:90–97 the rough-signal caveat is in the definition, absent from the KPI. Make the limitation visible including in reports and local Ask findings. Neither share measures treatment failure given selective return and no PCR correction.
+
+### Medium — Ask loses the requested comparison
+
+At src/ai/questionFilter.ts:24 and src/ai/providerProjection.ts:6–15, ask about antimalarials at return or slides among people retested. Filtering can drop retested and the projection misses return and antimalarial. Add fixed topics while retaining the two fixed descriptions at :41–42. The provider can select a statement by reference for local display. It cannot calculate new comparisons from these descriptions or guarantee relevant selection. Neither new sentence requires patient details. Other approved summaries can still include aggregate counts.
+
+### Medium — Excel omits the KPI and clips labels
+
+At src/export/xlsx.ts:41–73 generate a repeat report. The README includes findings but skips KPI cards. Long category labels overflow the 34-character column beside populated counts. Add the KPI summaries and wrap labels. Check the generated Word landscape table, PowerPoint pagination, six-column matrix and workbook cells using synthetic records. Native rendering remains a separate check.
+
