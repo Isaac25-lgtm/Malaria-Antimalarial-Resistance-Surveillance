@@ -8,7 +8,7 @@ import { buildPeriods, customPeriod, type PeriodSets } from '../engine/periods'
 import type { Dataset, Period } from '../engine/types'
 import type { TestFilter } from './insights'
 
-export const PAGES = ['overview', 'testing', 'repeats', 'journeys', 'treatment', 'map', 'dq', 'audit', 'report'] as const
+export const PAGES = ['overview', 'testing', 'repeats', 'journeys', 'treatment', 'map', 'dq', 'audit', 'report', 'weekly'] as const
 export type Page = (typeof PAGES)[number]
 
 export interface AppConfig {

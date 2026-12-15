@@ -180,20 +180,23 @@ export function retestSummary(rs: Retest[]): Pick<PatientSummary, RetestFigures>
 }
 
 // ---------- the antimalarial recorded at the return visit (programme feedback, 15 Dec 2026) ----------
-// For each "positive again" pair, compare the medicine groups recorded on the return visit with those recorded on the
-// earlier positive visit. "Changed" means at least one medicine group not recorded the first time; "same" means only
-// groups recorded the first time. A missing record is "none recorded", never "not treated".
-export type ReturnTreatment = 'changed' | 'same' | 'firstNone' | 'none'
+// For each "positive again" pair, compare the medicine groups linked to the return visit with those linked to the
+// previous positive visit. "Switched": nothing in common with before; "added": something from before kept and another
+// group added (Codex Round 7: additions are not switches); "same": only groups from before. A missing link is "none
+// linked", never "not treated".
+export type ReturnTreatment = 'switched' | 'added' | 'same' | 'firstNone' | 'none'
 export const RETURN_TREATMENT: { id: ReturnTreatment; label: string }[] = [
-    { id: 'changed', label: 'New medicine group added or substituted' },
-    { id: 'same', label: 'Only previously recorded groups' },
-    { id: 'firstNone', label: 'Recorded now, none linked at previous positive' },
+    { id: 'switched', label: 'Switched to a different antimalarial' },
+    { id: 'added', label: 'Same antimalarial, with another added' },
+    { id: 'same', label: 'Same antimalarial as before' },
+    { id: 'firstNone', label: 'Antimalarial given; none linked to the previous positive' },
     { id: 'none', label: 'No antimalarial linked to the return visit' },
 ]
 export function returnTreatment(r: Pick<RepeatPair, 'first' | 'second'>): ReturnTreatment {
     if (!r.second.antimalarial) return 'none'
     if (!r.first.antimalarial) return 'firstNone'
-    return r.second.meds.every((m) => r.first.meds.includes(m)) ? 'same' : 'changed'
+    if (r.second.meds.every((m) => r.first.meds.includes(m))) return 'same'
+    return r.second.meds.some((m) => r.first.meds.includes(m)) ? 'added' : 'switched'
 }
 export interface ReturnTreatmentSummary {
     /** repeat pairs */

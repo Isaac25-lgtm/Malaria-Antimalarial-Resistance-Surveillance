@@ -75,23 +75,23 @@ describe('antimalarial at the return visit', () => {
         ...second.map((c) => med(p, '2026-08-15', p + '2', c)),
     ]
     const people = {
-        A: pair('A', [AL], [DHA]), // changed
+        A: pair('A', [AL], [DHA]), // switched: nothing in common with the previous visit
         B: pair('B', [AL], [AL]), // same
         C: pair('C', [], [AL]), // none recorded the first time
         D: pair('D', [AL], []), // none recorded at the return visit
-        E: pair('E', [AL], [AL, ARTESUNATE_INJ]), // another medicine added: changed
+        E: pair('E', [AL], [AL, ARTESUNATE_INJ]), // the same one kept and another added
         F: pair('F', [AL, ARTESUNATE_INJ], [AL]), // only medicines given the first time: same
     }
     const eng = new Engine(makeDataset(UNITS, Object.values(people).flatMap((x) => x.filter((r) => 'r' in r)) as any, Object.values(people).flatMap((x) => x.filter((r) => 'code' in r)) as any))
     const of = (p: string) => returnTreatment(eng.repeats.find((r) => r.p === p)!)
     it('classes each repeat by the medicine recorded at the return visit', () => {
-        expect(['A', 'B', 'C', 'D', 'E', 'F'].map(of)).toEqual(['changed', 'same', 'firstNone', 'none', 'changed', 'same'])
+        expect(['A', 'B', 'C', 'D', 'E', 'F'].map(of)).toEqual(['switched', 'same', 'firstNone', 'none', 'added', 'same'])
     })
     it('summarises the classes and the drug-to-drug table', () => {
         const s = returnTreatmentSummary(eng.repeatsIn('D', all))
         expect(s.total).toBe(6)
         expect(s.treated).toBe(5)
-        expect(Object.fromEntries(s.rows.map((r) => [r.id, r.n]))).toEqual({ changed: 2, same: 2, firstNone: 1, none: 1 })
+        expect(Object.fromEntries(s.rows.map((r) => [r.id, r.n]))).toEqual({ switched: 1, added: 1, same: 2, firstNone: 1, none: 1 })
         expect(s.rows.map((r) => r.id)).toEqual(RETURN_TREATMENT.map((x) => x.id))
         // rows: drug at the first positive; columns: drug at the return visit (AL, DHA-PPQ, other, none)
         // AL with injectable artesunate is in the AL group (the existing drug groups), so E and F stay AL -> AL there

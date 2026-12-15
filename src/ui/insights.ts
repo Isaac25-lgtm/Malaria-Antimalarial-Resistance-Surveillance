@@ -135,7 +135,7 @@ export function findings(eng: Engine, uid: string, per: Period, M: string[]): st
             const r = returnTreatmentSummary(pairs)
             const n = Object.fromEntries(r.rows.map((x) => [x.id, x.n]))
             out.push(
-                `At the return visit of the ${fint(r.total)} repeat pairs, ${fint(r.treated)} (${fmt(pct(r.treated, r.total))}%) had a linked antimalarial. Compared with the previous positive, ${fint(n.changed)} had a new group, ${fint(n.same)} only previous groups and ${fint(n.firstNone)} no previous record. ${fint(n.none)} had none linked at return.`
+                `At the return visit of the ${fint(r.total)} repeat pairs, ${fint(r.treated)} (${fmt(pct(r.treated, r.total))}%) had a linked antimalarial. Compared with the previous positive, ${fint(n.switched)} switched to a different antimalarial, ${fint(n.added)} kept the same one with another added, ${fint(n.same)} had the same one and ${fint(n.firstNone)} had none linked before. ${fint(n.none)} had none linked at return.`
             )
         }
         const drugs = eng.drugOutcomes(uid, per)

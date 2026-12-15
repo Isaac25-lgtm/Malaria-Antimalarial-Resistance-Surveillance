@@ -39,7 +39,7 @@ async function askAI(question: string, place: string, period: string, facts: str
     const page = (PAGES as readonly string[]).includes(j.page) ? (j.page as Page) : null
     return selected.length ? { lines, page } : null
 }
-const PAGE_NAME: Record<Page, string> = { overview: 'Overview', testing: 'Testing', repeats: 'Positive again', journeys: 'Patient journeys', treatment: 'Treatment & stock', map: 'Map', dq: 'Data quality', audit: 'Data audit', report: 'Report' }
+const PAGE_NAME: Record<Page, string> = { overview: 'Overview', testing: 'Testing', repeats: 'Positive again', journeys: 'Patient journeys', treatment: 'Treatment & stock', map: 'Map', dq: 'Data quality', audit: 'Data audit', report: 'Report', weekly: 'Weekly report checks' }
 
 export function findPeriod(t: string, P: PeriodSets): Period | null {
     let m: RegExpMatchArray | null

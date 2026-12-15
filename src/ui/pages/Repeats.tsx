@@ -26,6 +26,10 @@ export function EvidenceTag({ tier }: { tier: Evidence }) {
 }
 export const speciesLabel = (sp: string | undefined) => (sp ? sp.replace(/^Plasmodium /, 'P. ') : '')
 const SHORT_DRUG: Record<DrugGroup, string> = { al: 'AL', dha: 'DHA-PPQ', other: 'Other', none: 'None recorded' }
+/** A percentage, in grey when its denominator is under SMALL (Codex Round 7): one person moves it a lot. */
+const share = (v: number | null, denominator: number) => (v == null ? '—' : denominator < SMALL ? <span className="muted" title={`from only ${denominator}`}>{fmt(v)}%</span> : `${fmt(v)}%`)
+/** Returns after 1–2 days may still be the first illness, or a referral (Codex Round 7). */
+export const EARLY = 2
 const rate = (r: Pick<DrugOutcome, 'visits' | 'repeats' | 'pct'> | undefined) =>
     !r || !r.visits ? '—' : r.visits < SMALL ? <span className="muted">{fmt(r.pct)}</span> : fmt(r.pct)
 
@@ -47,12 +51,14 @@ export function Repeats() {
         .map((r) => ({ ...r, ev: evidence(r) }))
         .sort((a, b) => a.ev - b.ev || b.second.d.localeCompare(a.second.d))
     const gaps = [
-        { label: `${REPEAT.min}–6 days`, n: pairs.filter((r) => r.gap <= 6).length },
+        { label: `${REPEAT.min}–${EARLY} days (may be the same illness)`, n: pairs.filter((r) => r.gap <= EARLY).length },
+        { label: `${EARLY + 1}–6 days`, n: pairs.filter((r) => r.gap > EARLY && r.gap <= 6).length },
         { label: '7–14 days', n: pairs.filter((r) => r.gap >= 7 && r.gap <= 14).length },
         { label: '15–21 days', n: pairs.filter((r) => r.gap >= 15 && r.gap <= 21).length },
         { label: `22–${REPEAT.max} days`, n: pairs.filter((r) => r.gap >= 22).length },
     ]
     const treatedFirst = pairs.filter((r) => r.first.antimalarial).length
+    const early = new Set(pairs.filter((r) => r.gap <= EARLY).map((r) => r.p)).size
     const returned = returnTreatmentSummary(pairs)
     const W = `${REPEAT.min}–${REPEAT.max}`
     const subs = eng.subunits(u)
@@ -85,16 +91,16 @@ export function Repeats() {
             </PageHead>
             <div className="kpis">
                 <Kpi label={`Retested within ${W} days`} value={fint(p.retestedPeople)} sub={`${fint(p.suspectedPatients)} positive again, ${fint(p.retestedNegative)} negative, ${fint(p.retestedNoResult)} no valid result`} />
-                <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive`} />
+                <Kpi label="Patients positive again" value={fint(p.suspectedPatients)} sub={`${fmt(p.suspectedPct)}% of ${fint(p.positivePatients)} people who tested positive · ${fint(early)} returned within ${EARLY} days`} />
                 <Kpi
                     label="Positive by slide (B/s) on return"
                     value={fint(p.slidePositive)}
-                    sub={`${p.slidePositivePct == null ? '—' : fmt(p.slidePositivePct) + '%'} of ${fint(p.retestedPeople)} people retested · ${p.slidePositiveOfSlidePct == null ? '—' : fmt(p.slidePositiveOfSlidePct) + '%'} of ${fint(p.slideRetested)} retested by slide. These shares cannot establish treatment failure.`}
+                    sub={<>{share(p.slidePositivePct, p.retestedPeople)} of {fint(p.retestedPeople)} people retested · {share(p.slidePositiveOfSlidePct, p.slideRetested)} of {fint(p.slideRetested)} retested by slide. A rough signal, not a treatment-failure rate.</>}
                 />
                 <Kpi
                     label="Retested by slide (B/s)"
                     value={fint(p.slideRetested)}
-                    sub={`${p.retestedPeople ? fmt(pct(p.slideRetested, p.retestedPeople)) + '%' : '—'} of ${fint(p.retestedPeople)} people retested. Includes slides with missing or unmapped results.`}
+                    sub={<>{share(pct(p.slideRetested, p.retestedPeople), p.retestedPeople)} of {fint(p.retestedPeople)} people retested, including slides with a missing result.</>}
                 />
                 <Kpi label="Antimalarial recorded at the earlier visit" value={pairs.length ? `${fmt((100 * treatedFirst) / pairs.length)}%` : '—'} sub={`${fint(treatedFirst)} of ${fint(pairs.length)}`} />
             </div>
@@ -171,7 +177,7 @@ export function Repeats() {
             <div className="grid3 g-two">
                 <Panel title="Antimalarial at the return visit" sub={`${fint(returned.total)} repeats · compared with the previous positive visit`} name="Antimalarial at the return visit">
                     {returned.total ? (
-                        <DataTable head={['Recorded at the return visit', 'Repeats', '%']} num={[1, 2]} rows={returned.rows.map((r) => [r.label, fint(r.n), fmt(r.pct)])} />
+                        <DataTable head={['Recorded at the return visit', 'Repeats', '%']} num={[1, 2]} rows={returned.rows.map((r) => [r.label, fint(r.n), share(r.pct, returned.total)])} />
                     ) : (
                         <p className="muted">None in this period.</p>
                     )}
@@ -215,7 +221,7 @@ export function Repeats() {
                                 ds.units[r.second.ou]?.name + (r.first.ou !== r.second.ou ? ` (previous: ${ds.units[r.first.ou]?.name})` : ''),
                                 dayLabel(r.first.d),
                                 dayLabel(r.second.d),
-                                r.gap,
+                                r.gap <= EARLY ? <span title="A return this soon may still be the first illness, or a referral">{r.gap} <small className="muted">early</small></span> : r.gap,
                                 `${methods(r.first.methods)} → ${methods(r.second.methods)}` + (repeatSlideNote(r) ? ` (${repeatSlideNote(r)})` : ''),
                                 speciesLabel(repeatSpecies(r)) || <span className="muted">not recorded</span>,
                                 r.first.antimalarial ? r.first.meds.join(', ') : <span className="muted">not recorded</span>,

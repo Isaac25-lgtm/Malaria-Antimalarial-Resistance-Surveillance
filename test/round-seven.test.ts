@@ -74,7 +74,7 @@ it('exports the KPI, pair categories and matrix across Office formats', async ()
     for (const blob of [await buildDocx(report, []), await buildPptx(report)]) {
         const zip = await JSZip.loadAsync(await blob.arrayBuffer())
         const xml = (await Promise.all(zip.file(/^(word\/document|ppt\/slides\/slide\d+)\.xml$/).map(f => f.async('text')))).join('')
-        for (const phrase of [label, 'Antimalarial at the return visit', 'Drug at the previous positive', 'Only previously recorded groups'])
+        for (const phrase of [label, 'Antimalarial at the return visit', 'Drug at the previous positive', 'Same antimalarial as before', 'Switched to a different antimalarial'])
             expect.soft(xml.includes(phrase), phrase).toBe(true)
         expect.soft(xml.includes('Most repeats are by RDT')).toBe(false)
         expect.soft(/<a:t>\s*[\r\n]+\s*<\/a:t>/.test(xml)).toBe(false)

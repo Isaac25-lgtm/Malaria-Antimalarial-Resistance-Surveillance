@@ -85,9 +85,9 @@ describe('the screen', () => {
         const details = renderToStaticMarkup(createElement(HiddenDetails))
         for (const label of ['Name', 'Phone', 'Village', 'Date of birth']) expect(details).toContain(label)
     })
-    it('offers the link to the named eRegisters record only when names are on', () => {
+    it('never links out to the live eRegisters record (owner, 15 Dec 2026)', () => {
         const link = (on: boolean) => renderToStaticMarkup(createElement(RecordLink, { person: 'Synthetic01', orgUnit: 'F1', identified: on }))
         expect(link(false)).toBe('')
-        expect(link(true)).toContain('Synthetic01')
+        expect(link(true)).toBe('')
     })
 })

@@ -11,6 +11,10 @@ import { Info } from '../Info'
 import { UnderDoseLine } from '../dose'
 import { useStore } from '../store'
 
+// A real ward photo behind the MARS introduction (Pexels licence, Speak Media Uganda; see deploy/cloudflare/bg/SOURCES.md),
+// resolved against the page so it works under any path.
+const HERO_PHOTO = typeof document === 'undefined' ? undefined : ({ '--hero-img': `url("${new URL('./bg/5.jpg', document.baseURI).href}")` } as React.CSSProperties)
+
 /** Front-page alert: patients positive again and where they are. The dot pulses while there are any. */
 function RepeatAlertPanel() {
     const { eng, st, CUR, select, go } = useStore()
@@ -73,7 +77,6 @@ function RepeatAlertPanel() {
 
 /** Follow-up after a positive (owner, 10 Dec 2026: "a big deal", so it sits right under the headline figures). */
 export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof useStore>['eng']['patients']>; extra?: React.ReactNode }) {
-    const { go } = useStore()
     if (!p) return null
     const pos = p.suspectedPatients
     const neg = p.retestedNegative
@@ -88,7 +91,6 @@ export function FollowUpStrip({ p, extra }: { p: ReturnType<ReturnType<typeof us
         <section className="fu" aria-label="Follow-up after a positive">
             <div className="fu-head">
                 <b>Follow-up after a positive</b> <Info k="Follow-up after a positive" />
-                <a className="fu-open" href="#/repeats" onClick={(e) => (e.preventDefault(), go('repeats'))}>Open Positive again →</a>
             </div>
             <div className="fu-body">
                 <div className="fu-big">
@@ -145,9 +147,11 @@ export function Overview() {
             </section>
 
             <section className="mars-sec" aria-labelledby="mars-h">
-                <div className="mars-hero">
-                    <div className="mars-badge">MARS</div>
-                    <div>
+                <div className="mars-hero" style={HERO_PHOTO}>
+                    <div className="mars-badge">
+                        <img src="./moh-emblem.png" alt="Ministry of Health, Uganda" />
+                    </div>
+                    <div className="mars-hero-body">
                         <span className="sec-tag light">Malaria Antimalarial Resistance Surveillance</span>
                         <h2 id="mars-h">Are our antimalarials still working?</h2>
                         <p>

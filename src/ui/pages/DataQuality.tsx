@@ -35,7 +35,9 @@ export function DataQuality() {
     const showGrid = facs.length <= 120
     return (
         <div className="page">
-            <PageHead title="Data quality" lede="Is eRegisters being used, and is it complete? Facility use by month, results never entered, double entries, patients registered twice and impossible stock values, each with the facility that can fix it. The Data audit page goes further, checking every entry that cannot be right." />
+            <PageHead title="Data quality" lede="Is eRegisters being used, and is it complete? Facility use by month, results never entered, double entries, patients registered twice and impossible stock values, each with the facility that can fix it. The Data audit page goes further, checking every entry that cannot be right.">
+                <a className="wk-more" href="#/weekly">Weekly malaria reports (HMIS 033b): impossible figures, unusual jumps, figures that do not add up, missing reports →</a>
+            </PageHead>
             <Panel title="How to read data quality" name="How to read data quality">
                 <ol className="howto">
                     <li><b>Use first.</b> "Facilities using eRegisters" shows how many facilities recorded malaria tests last month. Figures from facilities not using eRegisters are missing, not zero.</li>

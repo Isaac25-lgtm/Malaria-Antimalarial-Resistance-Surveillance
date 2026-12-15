@@ -220,6 +220,33 @@ export function MapView({ metric, per, H = 460, W = 640, showPoints = true, over
     )
 }
 
+/** Tags for a busy map: highest rank first; a tag whose box would overlap one already placed is left out. */
+function placeTags(feats: Feature[], tags: (id: string) => MapTag | null, P: ReturnType<typeof projector>, name: (id: string) => string): ReactNode[] {
+    const want = feats
+        .map((f) => ({ f, t: tags(f.id), c: labelPoint(f.coordinates) }))
+        .filter((x): x is { f: Feature; t: MapTag; c: Pt } => !!x.t && !!x.c)
+        .sort((a, b) => b.t.rank - a.t.rank)
+    const boxes: [number, number, number, number][] = []
+    const out: ReactNode[] = []
+    for (const { f, t, c } of want) {
+        const x = P.px(c[0])
+        const y = P.py(c[1])
+        const text = t.text || districtShort(name(f.id))
+        const w = Math.max(text.length, (t.sub || '').length) * 5.4 + 6
+        const h = t.sub ? 22 : 12
+        const box: [number, number, number, number] = [x - w / 2, y - 9, x + w / 2, y - 9 + h]
+        if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue
+        boxes.push(box)
+        out.push(
+            <text key={'t' + f.id} x={x} y={y} textAnchor="middle" className="maplab maptag">
+                {text}
+                {t.sub && <tspan x={x} dy="10" className="maptag-sub">{t.sub}</tspan>}
+            </text>
+        )
+    }
+    return out
+}
+
 /** A rough label position: the average of the largest ring's points. */
 function labelPoint(c: any): Pt | null {
     let best: Pt[] = []
@@ -239,7 +266,15 @@ function labelPoint(c: any): Pt | null {
 
 /** Districts from the bundled boundaries (same IDs as eHMIS and eRegisters), for surveillance maps beyond the
  *  eRegisters account's own scope. */
-export function DistrictMap({ ids, colour, label, name, legend, onPick, highlight, H = 440, W = 560 }: { ids: string[]; colour: (id: string) => string; label: (id: string) => ReactNode; name: (id: string) => string; legend: ReactNode; onPick?: (id: string) => void; highlight?: string | null; H?: number; W?: number }) {
+/** A small label on a busy map: shown for the places that matter, highest rank first, skipping any that would overlap. */
+export interface MapTag {
+    text: string
+    sub?: string
+    rank: number
+}
+const districtShort = (n: string) => shortName(n).replace(/ (District|City)$/i, '')
+
+export function DistrictMap({ ids, colour, label, name, legend, onPick, highlight, tags, H = 440, W = 560 }: { ids: string[]; colour: (id: string) => string; label: (id: string) => ReactNode; name: (id: string) => string; legend: ReactNode; onPick?: (id: string) => void; highlight?: string | null; tags?: (id: string) => MapTag | null; H?: number; W?: number }) {
     const tip = useTip()
     const set = new Set(ids)
     const feats = GEO.districts.filter((f) => set.has(f.id))
@@ -255,8 +290,9 @@ export function DistrictMap({ ids, colour, label, name, legend, onPick, highligh
                 {feats.length <= 40 &&
                     feats.map((f) => {
                         const c = labelPoint(f.coordinates)
-                        return c ? <text key={'l' + f.id} x={P.px(c[0])} y={P.py(c[1])} textAnchor="middle" className="maplab">{shortName(name(f.id)).replace(/ (District|City)$/i, '')}</text> : null
+                        return c ? <text key={'l' + f.id} x={P.px(c[0])} y={P.py(c[1])} textAnchor="middle" className="maplab">{districtShort(name(f.id))}</text> : null
                     })}
+                {feats.length > 40 && tags && placeTags(feats, tags, P, name)}
             </svg>
             <div className="legend">{legend}</div>
         </div>
