@@ -257,3 +257,5 @@ footer b{color:#f6efdc!important}
 .mars-hero::after{background:linear-gradient(90deg,rgba(18,46,41,.95) 0%,rgba(24,60,53,.90) 42%,rgba(31,74,65,.68) 68%,rgba(38,86,75,.36) 100%),
              radial-gradient(120% 90% at 0% 0%,rgba(224,189,108,.14),transparent 55%)}
 .mars-hero p{color:#e3eee9}
+/* the DHIS2 header bar at the very top, in the same soft evergreen over the photo (owner, 15 Dec 2026) */
+header[class*="jsx-"]{background-color:#24504a!important;background-image:linear-gradient(100deg,rgba(20,50,44,.92) 0%,rgba(30,70,62,.84) 55%,rgba(40,84,74,.76) 100%),var(--frame-img,none)!important;background-size:cover!important;background-position:center 30%!important;border-bottom:1px solid rgba(232,207,143,.35)}

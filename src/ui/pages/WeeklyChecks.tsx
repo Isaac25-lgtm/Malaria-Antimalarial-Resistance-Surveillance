@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { isoWeekOf } from '../../engine/channel'
 import { checkWeek, CHECKS, type CheckId } from '../../engine/weeklyChecks'
-import { ehmisPlace, ehmisSignedIn, insideRoots, loadEhmisPlaces, loadWeekDetail, weeksBefore, type WeekDetail } from '../../data/weekly'
+import { ehmisDescendants, ehmisPlace, ehmisSignedIn, insideRoots, loadEhmisPlaces, loadWeekDetail, weeksBefore, type WeekDetail } from '../../data/weekly'
 import { DataTable } from '../charts'
 import { channelFor, useChannel, usePlaceName } from '../channel'
 import { fint, fmt } from '../format'
@@ -49,10 +49,17 @@ export function WeeklyChecks() {
     const rs = roots ?? []
     const national = rs.find((r) => ehmisPlace(r)?.level === 1) ?? null
     const own = (id: string | null) => !!id && !id.startsWith('__') && (insideRoots(id, rs) || !!ds.units[id])
-    const place = (own(asked.place) ? asked.place : null) ?? national ?? (own(st.unit) ? st.unit : null) ?? rs[0] ?? ''
-    const level = ehmisPlace(place)?.level ?? ds.units[place]?.level ?? 3
+    const area = (own(asked.place) ? asked.place : null) ?? national ?? (own(st.unit) ? st.unit : null) ?? rs[0] ?? ''
+    const areaLevel = ehmisPlace(area)?.level ?? ds.units[area]?.level ?? 3
+    // The country or a region holds thousands of facilities: checking them all at once takes minutes, so a district is
+    // chosen first, starting with the dashboard's own district when it is one of them.
+    const districts = areaLevel < 3 ? ehmisDescendants(area, 3).sort((a, b) => a.name.localeCompare(b.name)) : []
+    const [picked, setPicked] = useState<string | null>(null)
+    const homeDistrict = districts.some((x) => x.id === st.unit) ? st.unit : null
+    const place = areaLevel < 3 ? (picked ?? homeDistrict ?? '') : area
+    const level = place ? (ehmisPlace(place)?.level ?? ds.units[place]?.level ?? 3) : 0
     const { state, series } = useChannel(signed && place ? [place] : [])
-    const latest = channelFor(series.get(place), isoWeekOf(ds.today).year, level).status.latest?.period ?? null
+    const latest = place ? (channelFor(series.get(place), isoWeekOf(ds.today).year, level).status.latest?.period ?? null) : null
     const [chosen, setChosen] = useState<string | null>(asked.week)
     const week = chosen ?? latest
     const weeks = latest ? [latest, ...weeksBefore(latest, 7)] : []
@@ -76,21 +83,34 @@ export function WeeklyChecks() {
     const head = (
         <div className="pagehead">
             <h2>
-                Weekly report checks <span className="muted">· {name(place)}{week ? ` · week ${week.split('W')[1]} of ${week.split('W')[0]}` : ''} · HMIS 033b</span>
+                Weekly report checks <span className="muted">· {name(place || area)}{week ? ` · week ${week.split('W')[1]} of ${week.split('W')[0]}` : ''} · HMIS 033b</span>
             </h2>
             <p className="lede">
                 Every suspected problem in this week's malaria reports, facility by facility: impossible figures, unusual jumps, figures that do not add up and missing reports. Each one should be checked against the facility's register and corrected in eHMIS. Only places your eHMIS account can see are included.
             </p>
-            {weeks.length > 1 && (
+            {(districts.length > 0 || weeks.length > 1) && (
                 <div className="ch-controls no-export">
-                    <label>
-                        Week
-                        <select value={week ?? ''} onChange={(e) => setChosen(e.target.value)}>
-                            {weeks.map((w) => (
-                                <option key={w} value={w}>Week {w.split('W')[1]} of {w.split('W')[0]}</option>
-                            ))}
-                        </select>
-                    </label>
+                    {districts.length > 0 && (
+                        <label>
+                            District
+                            <select value={place} onChange={(e) => (setPicked(e.target.value || null), setChosen(null))}>
+                                <option value="">Choose a district…</option>
+                                {districts.map((x) => (
+                                    <option key={x.id} value={x.id}>{x.name}</option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    {weeks.length > 1 && (
+                        <label>
+                            Week
+                            <select value={week ?? ''} onChange={(e) => setChosen(e.target.value)}>
+                                {weeks.map((w) => (
+                                    <option key={w} value={w}>Week {w.split('W')[1]} of {w.split('W')[0]}</option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                 </div>
             )}
         </div>
@@ -102,6 +122,13 @@ export function WeeklyChecks() {
                 <p className="muted">
                     Sign in to eHMIS to see the weekly checks. <a href="./signin.html?ehmis=1">Sign in to eHMIS</a>
                 </p>
+            </div>
+        )
+    if (signed && roots && !place)
+        return (
+            <div className="page">
+                {head}
+                <p className="muted">Choose a district to see its facilities' reports for the week.</p>
             </div>
         )
     if (!d || !found)
